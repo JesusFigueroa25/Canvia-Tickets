@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -25,7 +26,7 @@ export class RequirementCategorizationSolutions implements OnChanges {
   @Input() error: string | null = null;
 
   readonly chartType: 'bar' = 'bar';
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   private readonly condiciones = [
     {
@@ -124,7 +125,7 @@ export class RequirementCategorizationSolutions implements OnChanges {
           backgroundColor: this.resumen.map(item => item.color),
           borderColor: this.resumen.map(item => item.color),
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           maxBarThickness: 65,
           categoryPercentage: 0.8,
@@ -155,8 +156,17 @@ export class RequirementCategorizationSolutions implements OnChanges {
           display: false
         },
         tooltip: {
-          backgroundColor: '#101828',
-          titleColor: '#FFFFFF',
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
           bodyColor: '#FFFFFF',
           padding: 12,
           displayColors: true,
@@ -228,9 +238,10 @@ export class RequirementCategorizationSolutions implements OnChanges {
           beginAtZero: true,
           grace: '15%',
           grid: {
-            color: '#EDF0F2'
+            color: '#DCE8E2'
           },
           border: {
+      dash: [2, 5],
             display: false
           },
           ticks: {
@@ -262,3 +273,5 @@ export class RequirementCategorizationSolutions implements OnChanges {
     return this.totalTickets > 0 && !this.datosInconsistentes;
   }
 }
+
+

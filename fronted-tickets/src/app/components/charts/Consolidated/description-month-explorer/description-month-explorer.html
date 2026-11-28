@@ -1,4 +1,4 @@
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
     <!-- HEADER -->
     <div class="table-header">
@@ -23,7 +23,7 @@
             </button>
 
             <!-- BUSCADOR -->
-            <mat-form-field appearance="outline" class="search-field">
+            <mat-form-field appearance="outline" class="search-field canvia-tokens canvia-material-project">
 
                 <mat-icon matPrefix>search</mat-icon>
 
@@ -81,7 +81,8 @@
     </div>
 
     <!-- MATRIZ DE DESCRIPCIONES -->
-    <div class="table-container">
+    <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila (no cumplimiento).</span></div>
+<div class="table-container">
 
         <table mat-table [dataSource]="datos?.descripciones ?? []" class="description-table">
 
@@ -120,14 +121,14 @@
 
                 </th>
 
-                <td mat-cell *matCellDef="let fila" class="numeric-cell">
+                <td mat-cell *matCellDef="let fila" class="numeric-cell"><span class="canvia-volume-cell" [style.--canvia-intensity]="fila.total_tickets > 0 ? (fila.mensual[i]?.tickets ?? 0) / fila.total_tickets : 0">
 
                     {{
                     (fila.mensual[i]?.tickets ?? 0)
                     | number:'1.0-0'
                     }}
 
-                </td>
+                </span></td>
 
                 <td mat-footer-cell *matFooterCellDef class="numeric-cell">
 

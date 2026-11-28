@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartConfiguration } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -12,7 +13,7 @@ import { IncidentSLATrendItem } from '../../../../models/incident-sla';
 export class SlaSolutionTrend implements OnChanges {
 
   @Input() datos: IncidentSLATrendItem[] = [];
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   chartData: ChartConfiguration<'line'>['data'] = {
     labels: [],
@@ -50,6 +51,19 @@ export class SlaSolutionTrend implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: (context) => {
             return `${context.dataset.label}: ${context.parsed.y}%`;
@@ -102,7 +116,7 @@ export class SlaSolutionTrend implements OnChanges {
           borderColor: '#16835b',
           backgroundColor: '#16835b',
           pointBackgroundColor: '#16835b',
-          borderWidth: 2,
+          borderWidth: 3,
           pointRadius: 3,
           pointHoverRadius: 5,
           tension: 0.3
@@ -144,3 +158,4 @@ export class SlaSolutionTrend implements OnChanges {
     return meses[index] ?? mes;
   }
 }
+

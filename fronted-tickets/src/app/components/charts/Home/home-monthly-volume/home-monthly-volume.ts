@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -10,6 +11,8 @@ import { HomeVolumenMensualItem } from '../../../../models/home';
   styleUrl: './home-monthly-volume.css'
 })
 export class HomeMonthlyVolume implements OnChanges {
+  readonly auroraChartPlugins = [auroraSoftChart()];
+
 
   @Input() datos: HomeVolumenMensualItem[] = [];
   chartData: ChartData<'bar', (number | null)[], string> = { labels: [], datasets: [] };
@@ -42,6 +45,19 @@ export class HomeMonthlyVolume implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: (context) => {
             if (context.raw == null) {
@@ -74,6 +90,7 @@ export class HomeMonthlyVolume implements OnChanges {
       },
 
       y: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
         title: {
           display: true,
@@ -91,7 +108,7 @@ export class HomeMonthlyVolume implements OnChanges {
           }
         },
         grid: {
-          color: '#edf0f2'
+          color: '#DCE8E2'
         }
       }
     }
@@ -130,7 +147,7 @@ export class HomeMonthlyVolume implements OnChanges {
           backgroundColor: '#FFB184',
           borderColor: '#FF620F',
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -144,7 +161,7 @@ export class HomeMonthlyVolume implements OnChanges {
           backgroundColor: '#63B891',
           borderColor: '#16835B',
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -158,7 +175,7 @@ export class HomeMonthlyVolume implements OnChanges {
           backgroundColor: '#F4C95D',
           borderColor: '#D97706',
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -172,3 +189,5 @@ export class HomeMonthlyVolume implements OnChanges {
 
   }
 }
+
+

@@ -13,8 +13,10 @@
 
 
     <!-- HEADER -->
-    <header class="page-header">
-        <div>
+    <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>verified_user</mat-icon></span>
+        <div class="canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
             <h1>Incidentes SLA</h1>
             <p>
                 Monitoreo del cumplimiento SLA, evolución de incidentes
@@ -117,16 +119,6 @@
             </div>
         </form>
 
-        <!-- INFORMACIÓN DEL RANGO DISPONIBLE -->
-        <div class="available-range" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-            <mat-icon>info</mat-icon>
-            <span>
-                Datos disponibles:
-                {{ opcionesFiltros.fecha_min }}
-                al
-                {{ opcionesFiltros.fecha_max }}
-            </span>
-        </div>
     </section>
 
 
@@ -324,7 +316,7 @@
 
     <!-- PRD 06: Análisis de resolutores -->
     <section id="resolutor-incident-sla" class="chart-full-width ticket-explorer-section">
-        <header class="ticket-explorer-header">
+        <header class="ticket-explorer-header canvia-dashboard-heading">
             <h2>Resolutor</h2>
             <p>Rendimiento mensual y distribución de tickets por resolutor en incidentes SLA.</p>
         </header>
@@ -376,7 +368,7 @@
 
     <section class="ticket-explorer-section" *ngIf="esperandoFiltros || ticketsDetalle || cargandoTickets">
 
-        <header class="ticket-explorer-header">
+        <header class="ticket-explorer-header canvia-dashboard-heading">
             <h2>Explorador de Tickets</h2>
             <p>
                 Consulta los registros de Incidentes SLA, revisa sus
@@ -402,4 +394,5 @@
 
 
 </div>
+
 

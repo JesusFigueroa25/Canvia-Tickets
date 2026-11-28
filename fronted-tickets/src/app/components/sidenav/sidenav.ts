@@ -1,4 +1,3 @@
-import { animate, keyframes, style, transition, trigger } from '@angular/animations';
 import { Component, EventEmitter, HostListener, OnInit, Output } from '@angular/core';
 import { navbarDataCanvia } from './nav-data-canvia';
 import { Router } from '@angular/router';
@@ -14,32 +13,6 @@ interface SideNavToggle {
   standalone: false,
   templateUrl: './sidenav.html',
   styleUrl: './sidenav.css',
-  animations: [
-    trigger('fadeInOut', [
-      transition(':enter', [
-        style({ opacity: 0 }),
-        animate('350ms',
-          style({ opacity: 1 })
-        )
-      ]),
-      transition(':leave', [
-        style({ opacity: 1 }),
-        animate('350ms',
-          style({ opacity: 0 })
-        )
-      ])
-    ]),
-    trigger('rotate', [
-      transition(':enter', [
-        animate('1000ms',
-          keyframes([
-            style({ transform: 'rotate(0deg)', offset: '0' }),
-            style({ transform: 'rotate(2turn)', offset: '1' })
-          ])
-        )
-      ])
-    ])
-  ]
 })
 export class Sidenav implements OnInit {
   @Output() onToggleSideNav: EventEmitter<SideNavToggle> = new EventEmitter();

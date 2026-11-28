@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -72,7 +73,7 @@ export class VolumeMonth implements OnChanges {
     '#A8DCC2'
   ];
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
 
 
@@ -193,6 +194,19 @@ export class VolumeMonth implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
 
           label: (context) => {
@@ -365,7 +379,7 @@ export class VolumeMonth implements OnChanges {
             backgroundColor: colores,
             borderColor: bordes,
             borderWidth: 1,
-            borderRadius: 6,
+            borderRadius: 8,
             maxBarThickness: 42
           }
         ]
@@ -436,7 +450,7 @@ export class VolumeMonth implements OnChanges {
             borderColor: bordes,
 
             borderWidth: 1,
-            borderRadius: 5,
+            borderRadius: 8,
             borderSkipped: false,
             barPercentage: 0.7,
             categoryPercentage: 0.7,
@@ -461,7 +475,7 @@ export class VolumeMonth implements OnChanges {
             pointRadius: 4,
             pointHoverRadius: 6,
 
-            borderWidth: 2,
+            borderWidth: 3,
             tension: 0.35,
 
             fill: false,
@@ -525,7 +539,7 @@ export class VolumeMonth implements OnChanges {
           backgroundColor: colores,
           borderColor: bordes,
           borderWidth: 1,
-          borderRadius: 6,
+          borderRadius: 8,
           maxBarThickness: 42
         }
       ]
@@ -635,3 +649,5 @@ export class VolumeMonth implements OnChanges {
 
 
 }
+
+

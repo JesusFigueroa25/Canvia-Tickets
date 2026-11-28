@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -41,7 +42,7 @@ export class RequirementSlaComplianceDonut implements OnChanges {
   @Output() seleccionChange = new EventEmitter<RequirementSLASolucionCondicion | null>();
 
   readonly chartType: 'doughnut' = 'doughnut';
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   // Categorías originales de Cumplimiento SLA
   private readonly condicionesCumplimiento: { nombre: string; color: string; seleccionable: boolean; }[] = [
@@ -170,8 +171,17 @@ export class RequirementSlaComplianceDonut implements OnChanges {
 
         // Tooltip compartido
         tooltip: {
-          backgroundColor: '#101828',
-          titleColor: '#FFFFFF',
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
           bodyColor: '#FFFFFF',
           padding: 12,
           displayColors: true,
@@ -403,3 +413,5 @@ export class RequirementSlaComplianceDonut implements OnChanges {
   }
 
 }
+
+

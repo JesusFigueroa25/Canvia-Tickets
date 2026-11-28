@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -17,7 +18,7 @@ export class RequirementSlaParetoChart implements OnChanges {
   @Input() error: string | null = null;
 
   readonly chartType: 'bar' | 'line' = 'bar';
-  readonly chartPlugins = [
+  readonly chartPlugins = [auroraSoftChart(), 
     ChartDataLabels
   ];
 
@@ -113,10 +114,11 @@ export class RequirementSlaParetoChart implements OnChanges {
         },
 
         grid: {
-          color: '#EDF0F2'
+          color: '#DCE8E2'
         },
 
         border: {
+      dash: [2, 5],
           display: false
         },
 
@@ -149,10 +151,12 @@ export class RequirementSlaParetoChart implements OnChanges {
         },
 
         grid: {
+      color: '#DCE8E2',
           drawOnChartArea: false
         },
 
         border: {
+      dash: [2, 5],
           display: false
         },
 
@@ -182,8 +186,17 @@ export class RequirementSlaParetoChart implements OnChanges {
       },
 
       tooltip: {
-        backgroundColor: '#101828',
-        titleColor: '#FFFFFF',
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
         bodyColor: '#FFFFFF',
         padding: 12,
         displayColors: true,
@@ -311,7 +324,7 @@ export class RequirementSlaParetoChart implements OnChanges {
             }
           ),
           hoverBackgroundColor: '#1F4EB9',
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           maxBarThickness: 48,
           order: 1
@@ -373,3 +386,5 @@ export class RequirementSlaParetoChart implements OnChanges {
   }
 
 }
+
+

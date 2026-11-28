@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -16,7 +17,7 @@ export class IncidentPercentageBars implements OnChanges {
   @Input() limite = 20;
   @Output() limiteChange = new EventEmitter<number>();
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly chartType: 'bar' = 'bar';
   readonly opcionesLimite = [10, 20, 30, 50];
 
@@ -56,11 +57,12 @@ export class IncidentPercentageBars implements OnChanges {
         beginAtZero: true,
         grace: '12%',
         border: {
+      dash: [2, 5],
           display: false
         },
 
         grid: {
-          color: '#edf0f2'
+          color: '#DCE8E2'
         },
 
         ticks: {
@@ -108,11 +110,18 @@ export class IncidentPercentageBars implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         enabled: true,
-        backgroundColor: '#ffffff',
-        titleColor: '#101828',
-        bodyColor: '#475467',
-        borderColor: '#e5e9ee',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
+        bodyColor: '#FFFFFF',
+        borderColor: '#326856',
         borderWidth: 1,
         padding: 12,
         displayColors: false,
@@ -198,7 +207,7 @@ export class IncidentPercentageBars implements OnChanges {
           borderColor: '#ff620f',
           hoverBackgroundColor: '#ff9656',
           borderWidth: 1,
-          borderRadius: 6,
+          borderRadius: 8,
           maxBarThickness: 24,
           barPercentage: 0.78,
           categoryPercentage: 0.9
@@ -214,3 +223,4 @@ export class IncidentPercentageBars implements OnChanges {
     this.limiteChange.emit(valor);
   }
 }
+

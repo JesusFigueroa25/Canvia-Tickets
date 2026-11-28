@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -18,7 +19,7 @@ export class RequirementSlaTopCategories implements OnChanges {
 
   readonly chartType: 'bar' = 'bar';
 
-  readonly chartPlugins = [
+  readonly chartPlugins = [auroraSoftChart(), 
     ChartDataLabels
   ];
 
@@ -107,7 +108,7 @@ export class RequirementSlaTopCategories implements OnChanges {
         beginAtZero: true,
         grace: '15%',
 
-        grid: { color: '#EDF0F2' },
+        grid: { color: '#DCE8E2' },
 
         border: {
           display: false,
@@ -141,9 +142,18 @@ export class RequirementSlaTopCategories implements OnChanges {
 
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
 
-        backgroundColor: '#101828',
-        titleColor: '#FFFFFF',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
         bodyColor: '#FFFFFF',
         padding: 12,
         displayColors: true,
@@ -267,7 +277,7 @@ export class RequirementSlaTopCategories implements OnChanges {
           ),
           backgroundColor: this.colorCumplidos,
           hoverBackgroundColor: '#12633F',
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           stack: 'sla'
         },
@@ -279,7 +289,7 @@ export class RequirementSlaTopCategories implements OnChanges {
           ),
           backgroundColor: this.colorIncumplidos,
           hoverBackgroundColor: '#B42318',
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           stack: 'sla'
         }
@@ -300,3 +310,5 @@ export class RequirementSlaTopCategories implements OnChanges {
   }
 
 }
+
+

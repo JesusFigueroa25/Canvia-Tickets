@@ -6,9 +6,11 @@
     <div class="header-master">
 
         <!-- CABECERA Y NAVEGACION -->
-        <header class="page-header">
+        <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>assignment_late</mat-icon></span>
 
-            <div class="page-header-content">
+            <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
                 <h1>Incidentes Consolidados</h1>
 
                 <p>
@@ -20,7 +22,7 @@
 
             <!-- NAVEGACION INTERNA SIN CAMBIAR LA URL -->
 
-            <nav class="section-nav" aria-label="Navegación del dashboard">
+            <nav class="section-nav canvia-hero-nav" aria-label="Navegación del dashboard">
 
                 <button type="button" (click)="irASeccion('graficos-principales')">
                     Gráficos Principales
@@ -353,10 +355,10 @@
     <!-- Gráficos Principales -->
     <section id="graficos-principales" class="dashboard-section">
 
-        <header class="section-header monthly-report-header">
+        <header class="section-header monthly-report-header canvia-dashboard-heading canvia-heading-sunset">
             <div class="monthly-report-heading">
                 <h1>Gráficos Principales</h1>
-                <button mat-flat-button type="button" class="monthly-download-button"
+                <button mat-flat-button type="button" class="monthly-download-button canvia-hero-action"
                     [disabled]="!reporteMensualListo || exportandoReporteMensual" (click)="descargarReporteMensual()"
                     aria-label="Descargar reporte de Análisis de Tickets Mensuales en PNG">
                     {{ exportandoReporteMensual ? 'Descargando…' : 'Reporte 1' }}
@@ -425,7 +427,7 @@
 
     <!-- RESOLUTOR -->
     <section id="resolutor" class="dashboard-section">
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
             <h1>Resolutor</h1>
             <p>Distribución de tickets y rendimiento mensual de los resolutores.</p>
         </header>
@@ -463,15 +465,15 @@
 
     <!-- EMPRESA -->
     <section id="empresa" class="dashboard-section">
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
             <div class="project-report-heading monthly-report-heading">
                 <h1>Empresa</h1>
                 <div class="empresa-report-actions">
-                <button mat-flat-button type="button" class="project-report-button monthly-download-button" [disabled]="!puedeGenerarReporteProyectos"
+                <button mat-flat-button type="button" class="project-report-button monthly-download-button canvia-hero-action" [disabled]="!puedeGenerarReporteProyectos"
                     (click)="generarReporteProyectos()" aria-label="Descargar Reporte 2: Análisis de Tickets por Proyecto">
                     {{ exportandoReporteProyectos ? 'Preparando…' : 'Reporte 2' }}
                 </button>
-                <button mat-flat-button type="button" class="selected-project-report-button monthly-download-button" [disabled]="!puedeGenerarReporteProyectoMensual"
+                <button mat-flat-button type="button" class="selected-project-report-button monthly-download-button canvia-hero-action" [disabled]="!puedeGenerarReporteProyectoMensual"
                     (click)="generarReporteProyectoMensual()" aria-label="Descargar Reporte 3: Tickets por Mes - Proyecto Seleccionado"
                     [title]="proyectoSeleccionado ? 'Descargar el reporte del proyecto con las fechas efectivas aplicadas' : 'Selecciona un proyecto en el Explorador por Proyectos'">
                     {{ exportandoReporteProyectoMensual ? 'Preparando…' : 'Reporte 3' }}
@@ -573,10 +575,10 @@
 
     <!-- ALERTAS -->
     <section id="alertas" class="dashboard-section">
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
             <div class="monthly-report-heading">
                 <h1>Alertas</h1>
-                <button mat-flat-button type="button" class="recurring-alerts-report-button monthly-download-button" [disabled]="!puedeGenerarReporteAlertas"
+                <button mat-flat-button type="button" class="recurring-alerts-report-button monthly-download-button canvia-hero-action" [disabled]="!puedeGenerarReporteAlertas"
                     (click)="generarReporteAlertas()" aria-label="Descargar Reporte 4: Análisis de las Alertas Recurrentes">
                     {{ exportandoReporteAlertas ? 'Preparando…' : 'Reporte 4' }}
                 </button>
@@ -717,7 +719,7 @@
     <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table dashboard-section" *ngIf="(cargandoFiltros) && !(ticketsDetalle || cargandoTickets)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
     <section id="explorador-tickets" class="dashboard-section" *ngIf="ticketsDetalle || cargandoTickets">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
             <h1>Explorador de Tickets</h1>
             <p>
                 Consulta todos los campos de los incidentes,
@@ -740,5 +742,6 @@
     </section>
 
 </div>
+
 
 

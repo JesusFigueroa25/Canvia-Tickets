@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -15,7 +16,7 @@ export class RequirementManualUpdatesChart implements OnChanges {
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   registros: RequirementActualizacionesManualesItem[] = [];
   alturaGrafico = 440;
 
@@ -47,6 +48,19 @@ export class RequirementManualUpdatesChart implements OnChanges {
         formatter: (valor: number) => valor > 0 ? valor.toLocaleString('es-PE') : ''
       },
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           title: items => {
             const item = this.registros[items[0]?.dataIndex ?? -1];
@@ -67,9 +81,10 @@ export class RequirementManualUpdatesChart implements OnChanges {
     },
     scales: {
       x: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
         grace: '15%',
-        grid: { color: '#EDF0F2' },
+        grid: { color: '#DCE8E2' },
         ticks: { precision: 0 },
         title: { display: true, text: 'Requerimientos' }
       },
@@ -96,7 +111,7 @@ export class RequirementManualUpdatesChart implements OnChanges {
         label: 'Tickets',
         data: this.registros.map(item => item.tickets),
         backgroundColor: this.registros.map((_, indice) => this.colores[indice % this.colores.length]),
-        borderRadius: 5,
+        borderRadius: 8,
         borderSkipped: false,
         maxBarThickness: 25,
         barPercentage: 0.78,
@@ -110,3 +125,5 @@ export class RequirementManualUpdatesChart implements OnChanges {
     return nombre.length > limite ? `${nombre.substring(0, limite - 1)}…` : nombre;
   }
 }
+
+

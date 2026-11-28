@@ -1,4 +1,4 @@
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
   <div class="table-header">
 
@@ -22,11 +22,11 @@
   <!-- FILTRO DINÁMICO POR TICKET ID -->
   <div class="ticket-filter-toolbar">
 
-    <mat-form-field appearance="outline" class="ticket-search-field">
+    <mat-form-field appearance="outline" class="ticket-search-field canvia-tokens canvia-material-project">
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select placeholder="Todos los tickets" [value]="ticketIdSeleccionado"
+      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los tickets" [value]="ticketIdSeleccionado"
         (openedChange)="abrirComboTickets($event)" (selectionChange)="seleccionarTicketDesdeCombo($event.value)">
 
         <mat-select-trigger>

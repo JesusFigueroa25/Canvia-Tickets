@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions, Plugin } from 'chart.js';
@@ -127,7 +128,7 @@ export class ResolverMonthlyTickets implements OnChanges {
     }
   };
 
-  readonly chartPlugins = [
+  readonly chartPlugins = [auroraSoftChart(), 
     ChartDataLabels,
     this.etiquetasResolutoresPlugin
   ];
@@ -197,11 +198,12 @@ export class ResolverMonthlyTickets implements OnChanges {
         grace: '15%',
 
         border: {
+      dash: [2, 5],
           display: false
         },
 
         grid: {
-          color: '#EDF0F2'
+          color: '#DCE8E2'
         },
 
         ticks: {
@@ -234,14 +236,21 @@ export class ResolverMonthlyTickets implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         enabled: true,
         mode: 'index',
         intersect: false,
 
-        backgroundColor: '#FFFFFF',
-        titleColor: '#101828',
-        bodyColor: '#475467',
-        borderColor: '#E5E9EE',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
+        bodyColor: '#FFFFFF',
+        borderColor: '#326856',
         borderWidth: 1,
         padding: 12,
         displayColors: false,
@@ -431,7 +440,7 @@ export class ResolverMonthlyTickets implements OnChanges {
             hoverBackgroundColor: color,
 
             borderWidth: 1,
-            borderRadius: 4,
+            borderRadius: 8,
             maxBarThickness: 28,
             barPercentage: 0.9,
             categoryPercentage: 0.82
@@ -522,7 +531,7 @@ export class ResolverMonthlyTickets implements OnChanges {
           hoverBackgroundColor: colores,
 
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: 8,
           borderSkipped: false,
 
           // Mantener las barras delgadas
@@ -651,3 +660,5 @@ export class ResolverMonthlyTickets implements OnChanges {
     ];
   }
 }
+
+

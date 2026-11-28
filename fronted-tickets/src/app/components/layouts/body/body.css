@@ -14,10 +14,16 @@
     z-index: 0;
     position: relative;
     top: 0;
+
     /* Valores aprobados, sin variables heredables sobre el ancestro de reportes. */
     padding: 24px;
     background: transparent;
     overflow: auto;
+
+    /* Animación sincronizada con el Sidenav */
+    transition:
+        width 300ms cubic-bezier(0.4, 0, 0.2, 1),
+        margin-left 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .body-trimmed,
@@ -48,4 +54,46 @@
     .body {
         padding: 16px;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .body {
+        transition: none;
+    }
+}
+
+/* =========================================================
+   AURORA V4 — FONDO PILOTO HOME
+   ========================================================= */
+
+:host ::ng-deep .layout-aurora:has(
+    ~ .body .body-content > router-outlet + app-home
+) {
+    background:
+        radial-gradient(
+            ellipse at 15% 5%,
+            rgba(52, 211, 153, .48),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 100% 5%,
+            rgba(255, 98, 15, .30),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 85% 90%,
+            rgba(99, 184, 145, .32),
+            transparent 48%
+        ),
+        radial-gradient(
+            ellipse at 35% 65%,
+            rgba(209, 250, 229, .55),
+            transparent 45%
+        ),
+        linear-gradient(
+            135deg,
+            #F7F9FB 0%,
+            #F2FCF5 55%,
+            #F7F9FB 100%
+        );
 }

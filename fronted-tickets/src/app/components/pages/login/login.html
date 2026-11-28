@@ -1,8 +1,8 @@
 <div class="login-page">
 
     <!-- Decoraciones de fondo -->
-    <div class="decoration decoration-top-left"></div>
-    <div class="decoration decoration-bottom-right"></div>
+    <div class="decoration decoration-top-left" aria-hidden="true"></div>
+    <div class="decoration decoration-bottom-right" aria-hidden="true"></div>
 
     <!-- Regresar al Landing -->
     <button type="button" class="back-button" mat-button routerLink="/">
@@ -15,10 +15,29 @@
     <main class="login-content">
 
 
+        <!-- Identidad visual Aurora: contenido informativo, sin acciones nuevas. -->
+        <aside class="login-brand" aria-label="Identidad de CANVIA">
+            <div class="login-brand-wordmark" aria-label="CANVIA">CANVIA<span aria-hidden="true">.</span></div>
+            <div class="login-brand-copy">
+                <span class="login-brand-eyebrow">PLATAFORMA DE GESTIÓN DE TI</span>
+                <h2>Inteligencia para<br class="login-brand-break"> tu operación.</h2>
+                <p>Analiza tickets, monitorea el cumplimiento SLA/OLA y explora tus indicadores operativos desde un solo lugar.</p>
+                <div class="login-brand-topics" aria-label="Áreas de análisis">
+                    <span><mat-icon aria-hidden="true">insights</mat-icon> Analítica de tickets</span>
+                    <span><mat-icon aria-hidden="true">dashboard</mat-icon> Indicadores de gestión</span>
+                    <span><mat-icon aria-hidden="true">auto_awesome</mat-icon> Asistente IA</span>
+                </div>
+            </div>
+          
+            <span class="login-brand-footer">CANVIA / ANALÍTICA OPERATIVA</span>
+        </aside>
+
         <!-- Card Login -->
         <section class="login-card">
 
             <div class="login-header">
+                <div class="login-access-icon" aria-hidden="true"><mat-icon>lock_outline</mat-icon></div>
+                <span class="login-access-eyebrow">ACCESO AL SISTEMA</span>
                 <h1>Iniciar sesión</h1>
                 <p>
                     Ingresa tus credenciales para acceder al sistema
@@ -94,3 +113,4 @@
         </section>
     </main>
 </div>
+

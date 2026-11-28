@@ -1,4 +1,4 @@
-<article class="table-card" #tablaFs>
+<article class="table-card canvia-table-v3" #tablaFs>
   <button type="button" class="fullscreen-button" (click)="alternarPantallaCompleta()"
     [attr.aria-label]="expandida ? 'Salir de pantalla completa' : 'Ampliar explorador'">
     <mat-icon>{{ expandida ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
@@ -89,7 +89,7 @@
               fila.proyecto || 'Sin especificar' }}</span>
             <span class="alp-label" *ngIf="fila.alp">ALP: {{ fila.alp }}</span>
           </td>
-          <td>{{ fila.prioridad || '—' }}</td>
+          <td><span [attr.data-canvia-priority]="fila.prioridad || null">{{ fila.prioridad || '—' }}</span></td>
           <td class="date-cell">{{ formatearFecha(fila.primera_coincidencia) }}</td>
           <td class="date-cell">{{ formatearFecha(fila.ultima_coincidencia) }}</td>
           <td class="number-cell">{{ fila.otros_tickets_paralelos | number:'1.0-0' }}</td>

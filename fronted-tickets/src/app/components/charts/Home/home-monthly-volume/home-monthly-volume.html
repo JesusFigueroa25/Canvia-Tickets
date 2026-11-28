@@ -1,5 +1,5 @@
-<section class="chart-card">
-    <div class="chart-header">
+<section class="chart-card canvia-chart-v2">
+    <div class="chart-header canvia-chart-header-v2">
         <div>
 
             <h2>
@@ -16,7 +16,7 @@
 
 
     <div class="chart-container">
-        <canvas baseChart [data]="chartData" [options]="chartOptions" [type]="'bar'">
+        <canvas baseChart [plugins]="auroraChartPlugins" [data]="chartData" [options]="chartOptions" [type]="'bar'">
         </canvas>
     </div>
 

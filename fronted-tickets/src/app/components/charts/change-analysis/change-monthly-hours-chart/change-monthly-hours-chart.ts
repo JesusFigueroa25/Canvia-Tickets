@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -16,7 +17,7 @@ export class ChangeMonthlyHoursChart implements OnChanges {
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly colores = [
     '#FF620F', '#16835B', '#FFB184', '#63B891', '#D97706',
     '#F4C95D', '#12633F', '#A8DCC2', '#FF8A42', '#667085'
@@ -42,8 +43,16 @@ export class ChangeMonthlyHoursChart implements OnChanges {
         formatter: (valor: number) => `${this.horas(valor)} h`
       },
       tooltip: {
-        backgroundColor: '#101828', titleColor: '#FFFFFF', bodyColor: '#FFFFFF',
-        padding: 12, cornerRadius: 8,
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF',
+        padding: 12, cornerRadius: 12,
         callbacks: {
           title: items => this.nombreMes(this.registros[items[0]?.dataIndex ?? -1]?.Periodo ?? ''),
           label: contexto => this.metrica === 'horas'
@@ -69,8 +78,9 @@ export class ChangeMonthlyHoursChart implements OnChanges {
         ticks: { color: '#667085', autoSkip: false, maxRotation: 0, font: { size: 11 } }
       },
       y: {
+      border: { dash: [2, 5] },
         beginAtZero: true, grace: '22%',
-        grid: { color: '#EEF1F5' },
+        grid: { color: '#DCE8E2' },
         ticks: { color: '#667085', callback: valor => `${valor} h` },
         title: { display: true, text: 'Horas', color: '#667085', font: { size: 11 } }
       }
@@ -136,9 +146,11 @@ export class ChangeMonthlyHoursChart implements OnChanges {
         data: this.registros.map(item =>
           this.metrica === 'horas' ? item.Horas_Totales : item.Promedio_Horas_Por_Cambio),
         backgroundColor: this.registros.map((_, i) => this.colores[i % this.colores.length]),
-        borderRadius: 5, borderSkipped: false, maxBarThickness: 50,
+        borderRadius: 8, borderSkipped: false, maxBarThickness: 50,
         barPercentage: .78, categoryPercentage: .84
       }]
     };
   }
 }
+
+

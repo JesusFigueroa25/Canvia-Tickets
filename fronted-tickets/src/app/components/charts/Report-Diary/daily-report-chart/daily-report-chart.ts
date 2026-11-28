@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -19,7 +20,7 @@ export class DailyReportChart implements OnChanges {
   @Input() pantallaCompletaActiva = false;
   @Output() pantallaCompletaSolicitada = new EventEmitter<void>();
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   // Colores equivalentes al gráfico de Home y a la paleta CANVIA.
   private readonly colores = {
@@ -62,6 +63,19 @@ export class DailyReportChart implements OnChanges {
         }
       },
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           title: (items) => {
             const indice = items[0]?.dataIndex ?? -1;
@@ -111,6 +125,7 @@ export class DailyReportChart implements OnChanges {
         }
       },
       y: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
         grace: '16%',
         title: { display: true, text: 'Tickets', color: '#667085' },
@@ -125,7 +140,7 @@ export class DailyReportChart implements OnChanges {
             return numero.toLocaleString('es-PE');
           }
         },
-        grid: { color: '#EDF0F2' }
+        grid: { color: '#DCE8E2' }
       }
     }
   };
@@ -158,7 +173,7 @@ export class DailyReportChart implements OnChanges {
           backgroundColor: this.colores.incidentes.relleno,
           borderColor: this.colores.incidentes.borde,
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -170,7 +185,7 @@ export class DailyReportChart implements OnChanges {
           backgroundColor: this.colores.requerimientos.relleno,
           borderColor: this.colores.requerimientos.borde,
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -182,7 +197,7 @@ export class DailyReportChart implements OnChanges {
           backgroundColor: this.colores.tareas.relleno,
           borderColor: this.colores.tareas.borde,
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           borderSkipped: false,
           barPercentage: 0.8,
           categoryPercentage: 0.75,
@@ -223,3 +238,5 @@ export class DailyReportChart implements OnChanges {
     });
   }
 }
+
+

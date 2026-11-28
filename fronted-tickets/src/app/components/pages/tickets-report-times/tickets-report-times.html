@@ -1,8 +1,10 @@
 <div class="tickets-report-times-page">
 
   <!-- CABECERA -->
-  <header class="page-header">
-    <div class="page-header-content">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
+    <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
       <h1>Análisis de Tiempos de Informes Mensuales</h1>
 
       <p>
@@ -201,30 +203,6 @@
 
     </form>
 
-    <!-- INFORMACIÓN DEL FILTRO -->
-    <div class="filter-footer">
-
-      <div class="available-range" *ngIf="
-          opcionesFiltros.fecha_min &&
-          opcionesFiltros.fecha_max
-        ">
-        <mat-icon>info</mat-icon>
-
-        <span>
-          Datos disponibles:
-          {{ opcionesFiltros.fecha_min }}
-          al
-          {{ opcionesFiltros.fecha_max }}
-        </span>
-      </div>
-
-      <p class="filter-note">
-        La selección de proyectos se aplicará a las tablas
-        y gráficos de tiempos por resolutor y proyecto.
-      </p>
-
-    </div>
-
   </section>
 
   <!-- ESTADOS -->
@@ -301,11 +279,11 @@
       </mat-icon>
     </button>
 
-    <div class="chart-card canvia-extension-host">
+    <div class="chart-card canvia-extension-host canvia-chart-v2">
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
 
 
-      <header class="chart-header" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)" [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
+      <header class="chart-header canvia-chart-header-v2" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)" [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
 
         <div class="chart-header-content">
           <h2>Resumen Ejecutivo Mensual</h2>
@@ -372,7 +350,7 @@
   <!-- ANÁLISIS DE TIEMPOS POR RESOLUTOR -->
   <section class="report-times-resolver-section">
 
-    <header class="report-times-section-header">
+    <header class="report-times-section-header canvia-dashboard-heading">
       <h2>Análisis de Tiempos por Resolutor</h2>
 
       <p>
@@ -437,7 +415,7 @@
   <!-- ANÁLISIS DE TIEMPOS POR PROYECTO -->
   <section class="report-times-project-section">
 
-    <header class="report-times-section-header">
+    <header class="report-times-section-header canvia-dashboard-heading">
       <h2>Análisis de Tiempos por Proyecto</h2>
 
       <p>
@@ -497,4 +475,6 @@
 
 
 </div>
+
+
 

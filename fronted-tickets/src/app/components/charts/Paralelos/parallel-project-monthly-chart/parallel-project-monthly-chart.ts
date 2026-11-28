@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { ChangeDetectorRef, Component, HostListener, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -19,7 +20,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
   @Input() error: string | null = null;
   @ViewChild(BaseChartDirective) private directivaGrafico?: BaseChartDirective;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly limiteRanking = 10;
   private readonly colores = ['#FF620F', '#16835B', '#FFB184', '#63B891', '#D97706', '#F4C95D', '#12633F', '#A8DCC2', '#B54708', '#667085'];
   private coloresProyecto = new Map<string, string>();
@@ -46,7 +47,15 @@ export class ParallelProjectMonthlyChart implements OnChanges {
         font: { size: 10, weight: 'bold' }, formatter: (v: number) => v.toLocaleString('es-PE')
       },
       tooltip: {
-        backgroundColor: '#101828', titleColor: '#FFFFFF', bodyColor: '#FFFFFF', padding: 12, cornerRadius: 8,
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', padding: 12, cornerRadius: 12,
         callbacks: {
           title: items => nombreMesProyecto(this.periodos[items[0]?.dataIndex ?? -1] ?? ''),
           label: c => {
@@ -59,7 +68,8 @@ export class ParallelProjectMonthlyChart implements OnChanges {
     },
     scales: {
       x: { stacked: false, grid: { display: false }, border: { display: false }, ticks: { color: '#667085', maxRotation: 0, autoSkip: false, font: { size: 11 } } },
-      y: { stacked: false, beginAtZero: true, grace: '20%', grid: { color: '#EEF1F5' }, border: { display: false }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo', color: '#667085', font: { size: 11 } } }
+      y: { stacked: false, beginAtZero: true, grace: '20%', grid: { color: '#DCE8E2' }, border: {
+      dash: [2, 5], display: false }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo', color: '#667085', font: { size: 11 } } }
     }
   };
 
@@ -103,7 +113,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
       let color = this.coloresProyecto.get(fila.nombre) ?? this.colores[0];
       if (usados.has(color)) color = this.colores.find(c => !usados.has(c)) ?? color;
       usados.add(color);
-      return { label: fila.nombre, data: this.periodos.map(p => fila.mensual[p] ?? 0), backgroundColor: color, borderColor: color, borderWidth: 0, borderRadius: 4, borderSkipped: false as const, maxBarThickness: 38, categoryPercentage: 0.85, barPercentage: 0.88 };
+      return { label: fila.nombre, data: this.periodos.map(p => fila.mensual[p] ?? 0), backgroundColor: color, borderColor: color, borderWidth: 0, borderRadius: 8, borderSkipped: false as const, maxBarThickness: 38, categoryPercentage: 0.85, barPercentage: 0.88 };
     });
     this.chartData = { labels: this.periodos.map(p => nombreMesProyecto(p, true)), datasets };
   }
@@ -117,3 +127,5 @@ export class ParallelProjectMonthlyChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
+

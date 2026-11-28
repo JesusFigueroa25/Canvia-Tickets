@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -14,7 +15,7 @@ import { DailyReportTopProyectos } from '../../../../models/daily-report';
 export class ProjectMonthlyTop implements OnChanges {
 
   anchoGrafico = 900;
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   @Input() proyectoSeleccionado: string | null = null;
   @Input() periodoSeleccionado: string | null = null;
@@ -93,6 +94,19 @@ export class ProjectMonthlyTop implements OnChanges {
 
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           title: (items) => {
             const indice = items[0]?.dataIndex ?? -1;
@@ -158,11 +172,12 @@ export class ProjectMonthlyTop implements OnChanges {
       },
 
       y: {
+      border: { dash: [2, 5] },
 
         beginAtZero: true,
         grace: '12%',
         grid: {
-          color: '#EDF0F2'
+          color: '#DCE8E2'
         },
         ticks: {
           precision: 0
@@ -258,7 +273,7 @@ export class ProjectMonthlyTop implements OnChanges {
               (_, index) => this.colores[index % this.colores.length]
             ),
 
-            borderRadius: 4,
+            borderRadius: 8,
             maxBarThickness: 42
             //Fin
           }
@@ -315,7 +330,7 @@ export class ProjectMonthlyTop implements OnChanges {
           ? coloresPorProyecto
           : this.colores[indice % this.colores.length],
 
-        borderRadius: 5,
+        borderRadius: 8,
 
         // BARRAS MÁS ANCHAS CUANDO HAY UN SOLO MES
         maxBarThickness: unSoloMes ? 70 : 24,
@@ -338,3 +353,5 @@ export class ProjectMonthlyTop implements OnChanges {
   //FIN
 
 }
+
+

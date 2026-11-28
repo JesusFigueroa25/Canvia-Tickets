@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { ChangeDetectorRef, Component, HostListener, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -19,7 +20,7 @@ export class ParallelResolverRankingChart implements OnChanges {
   @Input() error: string | null = null;
   @ViewChild(BaseChartDirective) private directivaGrafico?: BaseChartDirective;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly limiteRanking = 10;
   private readonly colores = ['#FF620F', '#16835B', '#FFB184', '#63B891', '#D97706', '#F4C95D', '#12633F', '#A8DCC2', '#FF8A42', '#667085', '#C08457', '#437D70'];
   tipo: TipoLocalParalelo = '';
@@ -51,7 +52,15 @@ export class ParallelResolverRankingChart implements OnChanges {
         formatter: (_valor: number, context) => context.chart.data.datasets.reduce((s, d, i) => s + (context.chart.isDatasetVisible(i) ? Number(d.data[context.dataIndex] ?? 0) : 0), 0).toLocaleString('es-PE')
       },
       tooltip: {
-        backgroundColor: '#101828', titleColor: '#FFFFFF', bodyColor: '#FFFFFF', padding: 12, cornerRadius: 8,
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', padding: 12, cornerRadius: 12,
         callbacks: {
           title: items => this.registrosVisibles[items[0]?.dataIndex ?? -1]?.nombre ?? '',
           label: c => `${c.dataset.label}: ${Number(c.parsed.x ?? 0).toLocaleString('es-PE')} tickets`,
@@ -65,7 +74,8 @@ export class ParallelResolverRankingChart implements OnChanges {
       }
     },
     scales: {
-      x: { stacked: true, beginAtZero: true, grace: '15%', grid: { color: '#EDF0F2' }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo (acumulado mensual)', color: '#667085', font: { size: 11 } } },
+      x: {
+      border: { dash: [2, 5] }, stacked: true, beginAtZero: true, grace: '15%', grid: { color: '#DCE8E2' }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo (acumulado mensual)', color: '#667085', font: { size: 11 } } },
       y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false, color: '#475467', font: { size: 11 } } }
     }
   };
@@ -107,7 +117,7 @@ export class ParallelResolverRankingChart implements OnChanges {
       datasets: periodos.map(p => ({
         label: this.nombreMes(p), data: this.registrosVisibles.map(r => r.mensual[p] ?? 0),
         backgroundColor: this.colores[Math.max(0, this.periodos.indexOf(p)) % this.colores.length],
-        borderRadius: 4, borderSkipped: false, maxBarThickness: 28, barPercentage: .78, categoryPercentage: .82, stack: 'tickets'
+        borderRadius: 8, borderSkipped: false, maxBarThickness: 28, barPercentage: .78, categoryPercentage: .82, stack: 'tickets'
       }))
     };
   }
@@ -122,3 +132,5 @@ export class ParallelResolverRankingChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
+

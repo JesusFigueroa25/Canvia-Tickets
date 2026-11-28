@@ -2,8 +2,10 @@
   <span class="canvia-extension-sr" role="status"><span *ngIf="cargandoFiltros">Cargando opciones y preparando el dashboard…</span></span>
 
 
-    <header class="page-header">
-        <div class="page-header-content">
+    <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>assignment</mat-icon></span>
+        <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
             <h1>
                 Requerimientos Consolidados
             </h1>
@@ -137,29 +139,6 @@
             </div>
 
         </form>
-
-
-        <!-- =================================================
-             RANGO DISPONIBLE
-             ================================================= -->
-
-        <div class="available-range" *ngIf="
-                opcionesFiltros.fecha_min &&
-                opcionesFiltros.fecha_max
-            ">
-
-            <mat-icon>
-                info
-            </mat-icon>
-
-            <span>
-                Datos disponibles:
-                {{ opcionesFiltros.fecha_min }}
-                al
-                {{ opcionesFiltros.fecha_max }}
-            </span>
-
-        </div>
 
     </section>
 
@@ -367,7 +346,7 @@
     <!-- EXPLORADOR DE TICKETS -->
     <!-- PRD 06: Análisis de resolutores -->
     <section id="resolutor-requirement-consolidated" class="chart-full-width ticket-explorer-section">
-        <header class="ticket-explorer-header">
+        <header class="ticket-explorer-header canvia-dashboard-heading">
             <h2>Resolutor</h2>
             <p>Rendimiento mensual y distribución de tickets por resolutor en requerimientos.</p>
         </header>
@@ -542,7 +521,7 @@
 </section>
     <section class="productivity-section" *ngIf="filtrosListos">
 
-        <header class="productivity-section-header">
+        <header class="productivity-section-header canvia-dashboard-heading">
             <div>
                 <span class="productivity-section-label">Alcance 3</span>
                 <h2>Atención Paralela de Requerimientos</h2>
@@ -585,7 +564,7 @@
     <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width ticket-explorer-section" *ngIf="(cargandoFiltros) && !(ticketsDetalle || cargandoTickets)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
     <section class="chart-full-width ticket-explorer-section" *ngIf="ticketsDetalle || cargandoTickets">
 
-        <header class="ticket-explorer-header">
+        <header class="ticket-explorer-header canvia-dashboard-heading">
             <h2>Explorador de Tickets</h2>
             <p>
                 Consulta los registros de Requerimientos Consolidados,
@@ -610,4 +589,5 @@
 
 
 </div>
+
 

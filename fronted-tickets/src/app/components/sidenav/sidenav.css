@@ -1,33 +1,56 @@
 .sidenav {
+    --sidenav-width-collapsed: 5rem;
+    --sidenav-width-expanded: 16.5625rem;
+    --sidenav-duration: 300ms;
+    --sidenav-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
     position: fixed;
     z-index: 1;
     top: 0;
     left: 0;
-    width: 5rem;
+
+    width: var(--sidenav-width-collapsed);
     height: 100vh;
-    overflow: auto;
+    height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
     background: var(--canvia-gradient-aurora-deep);
     box-shadow: var(--canvia-elevation-2);
     color: var(--canvia-surface-card);
     font-family: var(--canvia-font-family);
-    scrollbar-width: thin;
-    scrollbar-color: var(--canvia-brand-green-soft) var(--canvia-brand-green-deep);
+
+    transition: width var(--sidenav-duration) var(--sidenav-easing);
 }
 
 .sidenav-collapsed {
-    width: 16.5625rem;
+    width: var(--sidenav-width-expanded);
 }
 
+
+/* =========================================================
+   ENCABEZADO
+   ========================================================= */
+
 .logo-container {
-    position: sticky;
-    z-index: 1;
-    top: 0;
+    position: relative;
     display: flex;
     align-items: center;
+
+    flex: 0 0 5rem;
     gap: var(--canvia-space-8);
-    width: 100%;
+
+    width: var(--sidenav-width-expanded);
     padding: var(--canvia-space-16);
-    background: var(--canvia-brand-green-deep);
+
+    box-sizing: border-box;
+
+background: transparent;
+border-bottom: 1px solid rgba(255, 255, 255, .12);
 }
 
 .logo {
@@ -35,15 +58,20 @@
     width: 3rem;
     height: 3rem;
     padding: 0;
+
     border: none;
     border-radius: var(--canvia-radius-sm);
+
     background: url(https://res.cloudinary.com/dghyclecy/image/upload/v1791238001/logo_nfyws5.png) center / cover;
+
     color: transparent;
     cursor: pointer;
 }
 
 .logo-text {
-    min-width: 0;
+    flex-shrink: 0;
+    white-space: nowrap;
+
     font-size: var(--canvia-font-size-section-title);
     font-weight: var(--canvia-font-weight-page-title);
     color: var(--canvia-surface-card);
@@ -52,17 +80,21 @@
 .btn-close {
     display: grid;
     place-items: center;
+
     flex: 0 0 44px;
     width: 44px;
     height: 44px;
+
     margin-left: auto;
     padding: 0;
+
     border: none;
     border-radius: var(--canvia-radius-sm);
+
     background: transparent;
     color: var(--canvia-surface-card);
+
     cursor: pointer;
-    transition: background-color var(--canvia-motion-hover) var(--canvia-motion-easing);
 }
 
 .close-icon {
@@ -70,32 +102,77 @@
     line-height: 1;
 }
 
+
+/* =========================================================
+   CONTENEDOR DE NAVEGACIÓN
+   ========================================================= */
+
 .sidenav-nav {
     display: flex;
     flex-direction: column;
-    gap: var(--canvia-space-4);
+
+    flex: 1;
+    min-height: 0;
+
+    gap: var(--canvia-space-8);
+
     margin: 0;
-    padding: 0 var(--canvia-space-16) var(--canvia-space-16);
+    padding: 12px 1rem 20px;
+
+    box-sizing: border-box;
     list-style: none;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    scrollbar-width: none;
+}
+
+.sidenav-nav::-webkit-scrollbar {
+    display: none;
 }
 
 .sidenav-nav-item {
+    flex-shrink: 0;
     width: 100%;
+    min-width: 0;
 }
+
+.sidenav-nav-item:last-child {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+
+/* =========================================================
+   OPCIONES DEL MENÚ
+   ========================================================= */
 
 .sidenav-nav-link {
     display: flex;
     align-items: center;
-    gap: var(--canvia-space-12);
-    min-height: 48px;
-    padding: var(--canvia-space-4) var(--canvia-space-8);
+
+    gap: 0.75rem;
+
+    width: 100%;
+    height: 48px;
+
+    padding: 4px 0.75rem;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
     border-radius: var(--canvia-radius-md);
+
     color: var(--canvia-surface-card);
     font-size: var(--canvia-font-size-body);
     font-weight: var(--canvia-font-weight-subtitle);
+
     line-height: 20px;
     text-decoration: none;
     cursor: pointer;
+
     transition:
         background-color var(--canvia-motion-hover) var(--canvia-motion-easing),
         color var(--canvia-motion-hover) var(--canvia-motion-easing);
@@ -103,14 +180,21 @@
 
 .sidenav-link-icon {
     flex: 0 0 24px;
+
     width: 24px;
+
     font-size: 22px;
     line-height: 24px;
     text-align: center;
 }
 
 .sidenav-link-text {
+    flex: 0 0 calc(var(--sidenav-width-expanded) - 5.75rem);
+
     min-width: 0;
+    line-height: 20px;
+
+    white-space: normal;
 }
 
 .sidenav-nav-link.active {
@@ -123,6 +207,53 @@
     background-color: var(--canvia-brand-green);
 }
 
+
+/* =========================================================
+   ANIMACIÓN DE EXPANSIÓN Y CONTRACCIÓN
+   ========================================================= */
+
+/* Estado contraído */
+
+.logo-text,
+.sidenav-link-text,
+.btn-close {
+    opacity: 0;
+    visibility: hidden;
+
+    transform: translateX(-8px);
+    pointer-events: none;
+
+    transition:
+        opacity 120ms ease,
+        transform 120ms ease,
+        visibility 0s linear 120ms,
+        background-color 150ms ease;
+}
+
+
+/* Estado expandido */
+
+.sidenav-collapsed .logo-text,
+.sidenav-collapsed .sidenav-link-text,
+.sidenav-collapsed .btn-close {
+    opacity: 1;
+    visibility: visible;
+
+    transform: translateX(0);
+    pointer-events: auto;
+
+    transition:
+        opacity 180ms ease 80ms,
+        transform 180ms ease 80ms,
+        visibility 0s,
+        background-color 150ms ease;
+}
+
+
+/* =========================================================
+   ACCESIBILIDAD
+   ========================================================= */
+
 .logo:focus-visible,
 .btn-close:focus-visible,
 .sidenav-nav-link:focus-visible {
@@ -130,9 +261,19 @@
     outline-offset: 2px;
 }
 
+
+/* =========================================================
+   MOVIMIENTO REDUCIDO
+   ========================================================= */
+
 @media (prefers-reduced-motion: reduce) {
+
+    .sidenav,
+    .logo-text,
+    .sidenav-link-text,
     .btn-close,
     .sidenav-nav-link {
         transition: none;
     }
+
 }

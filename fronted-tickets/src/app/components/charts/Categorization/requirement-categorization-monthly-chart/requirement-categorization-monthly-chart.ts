@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -17,7 +18,7 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
   @Input() error: string | null = null;
 
   readonly chartType: 'bar' = 'bar';
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   readonly colorCorrecto = '#16835B';
   readonly colorIncorrecto = '#D95C4F';
@@ -64,7 +65,7 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
           data: this.resumen.map(item => item.correct_count),
           backgroundColor: this.colorCorrecto,
           borderWidth: 0,
-          borderRadius: 4,
+          borderRadius: 8,
           borderSkipped: false,
           maxBarThickness: 58,
           stack: 'auditoria'
@@ -74,7 +75,7 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
           data: this.resumen.map(item => item.incorrect_count),
           backgroundColor: this.colorIncorrecto,
           borderWidth: 0,
-          borderRadius: 4,
+          borderRadius: 8,
           borderSkipped: false,
           maxBarThickness: 58,
           stack: 'auditoria'
@@ -141,10 +142,11 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
           stacked: true,
           beginAtZero: true,
           border: {
+      dash: [2, 5],
             display: false
           },
           grid: {
-            color: '#EDF0F2'
+            color: '#DCE8E2'
           },
           ticks: {
             color: '#667085',
@@ -169,8 +171,17 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
           display: false
         },
         tooltip: {
-          backgroundColor: '#101828',
-          titleColor: '#FFFFFF',
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
           bodyColor: '#FFFFFF',
           padding: 12,
           displayColors: true,
@@ -235,3 +246,5 @@ export class RequirementCategorizationMonthlyChart implements OnChanges {
     return this.totalTickets > 0;
   }
 }
+
+

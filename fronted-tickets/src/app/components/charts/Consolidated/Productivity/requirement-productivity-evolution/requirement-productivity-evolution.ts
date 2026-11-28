@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../../aurora-soft-chart';
 
 import {
   AfterViewInit,
@@ -224,7 +225,7 @@ export class RequirementProductivityEvolution
           },
 
           grid: {
-            color: '#EEF1F5'
+            color: '#DCE8E2'
           },
 
           border: {
@@ -269,12 +270,20 @@ export class RequirementProductivityEvolution
         },
 
         tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
           enabled: true,
-          backgroundColor: '#101828',
-          titleColor: '#FFFFFF',
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
           bodyColor: '#FFFFFF',
           padding: 12,
-          cornerRadius: 8,
+          cornerRadius: 12,
           displayColors: true,
 
           callbacks: {
@@ -311,6 +320,7 @@ export class RequirementProductivityEvolution
     this.chart = new Chart<'line', number[], string>(
       this.productivityCanvas.nativeElement,
       {
+      plugins: [auroraSoftChart<'line'>()],
         type: 'line',
 
         data: {
@@ -375,7 +385,7 @@ export class RequirementProductivityEvolution
           pointRadius: periodos.length > 35 ? 0 : 2,
           pointHoverRadius: 5,
 
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.25,
           fill: false,
           spanGaps: false
@@ -498,3 +508,5 @@ export class RequirementProductivityEvolution
   }
 
 }
+
+

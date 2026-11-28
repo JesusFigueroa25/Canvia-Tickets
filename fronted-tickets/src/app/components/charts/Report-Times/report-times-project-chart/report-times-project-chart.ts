@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import {
   Component,
@@ -27,7 +28,7 @@ export class ReportTimesProjectChart implements OnChanges {
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly formatearTiempo = formatearTiempo;
 
   readonly colores = [
@@ -127,12 +128,20 @@ export class ReportTimesProjectChart implements OnChanges {
 
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         enabled: true,
-        backgroundColor: '#101828',
-        titleColor: '#FFFFFF',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
         bodyColor: '#FFFFFF',
         padding: 12,
-        cornerRadius: 8,
+        cornerRadius: 12,
         displayColors: true,
 
         callbacks: {
@@ -204,10 +213,11 @@ export class ReportTimesProjectChart implements OnChanges {
         grace: '20%',
 
         grid: {
-          color: '#EEF1F5'
+          color: '#DCE8E2'
         },
 
         border: {
+      dash: [2, 5],
           display: false
         },
 
@@ -366,7 +376,7 @@ export class ReportTimesProjectChart implements OnChanges {
         backgroundColor: color,
         borderColor: color,
         borderWidth: 0,
-        borderRadius: 5,
+        borderRadius: 8,
         borderSkipped: false,
 
         maxBarThickness: 38,
@@ -440,3 +450,5 @@ export class ReportTimesProjectChart implements OnChanges {
     return valor.toLocaleString('es-PE');
   }
 }
+
+
