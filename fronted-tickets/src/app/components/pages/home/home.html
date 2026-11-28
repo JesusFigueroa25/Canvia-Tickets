@@ -1,8 +1,10 @@
 <div class="home-page canvia-tokens" [attr.aria-busy]="cargandoResumen">
 
     <!--  HEADER-->
-    <header class="page-header">
-        <div class="page-header-content">
+    <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>dashboard</mat-icon></span>
+        <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
             <h1>
                 Dashboard General
             </h1>
@@ -13,7 +15,7 @@
             </p>
         </div>
 
-        <button mat-stroked-button type="button" class="refresh-button" [disabled]="cargandoResumen"
+        <button mat-stroked-button type="button" class="refresh-button canvia-hero-action" [disabled]="cargandoResumen"
             (click)="cargarResumen()">
             <mat-icon>refresh</mat-icon>
             {{ cargandoResumen && resumen ? 'Actualizando…' : 'Actualizar' }}
@@ -29,7 +31,7 @@
 
     <div *ngIf="cargandoResumen && !resumen" class="canvia-tokens home-skeleton" aria-hidden="true">
         <section class="dashboard-section">
-            <div class="section-header"><div><h2>Volumen de Operación</h2><p>Total de tickets registrados en los diferentes conjuntos de datos.</p></div></div>
+            <div class="section-header canvia-dashboard-heading"><div><h2>Volumen de Operación</h2><p>Total de tickets registrados en los diferentes conjuntos de datos.</p></div></div>
             <div class="kpis-grid">
             <div class="canvia-skeleton canvia-skeleton--kpi home-skeleton-kpi">
                 <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
@@ -69,7 +71,7 @@
             </div>
         </section>
         <section class="dashboard-section">
-            <div class="section-header"><div><h2>Indicadores Clave</h2><p>Cumplimiento del SLA de solución e incumplimientos registrados.</p></div></div>
+            <div class="section-header canvia-dashboard-heading"><div><h2>Indicadores Clave</h2><p>Cumplimiento del SLA de solución e incumplimientos registrados.</p></div></div>
             <div class="indicators-grid">
             <div class="canvia-skeleton canvia-skeleton--text home-skeleton-indicator">
                 <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
@@ -98,7 +100,7 @@
             </div>
         </section>
         <section class="dashboard-section">
-            <div class="section-header"><div><h2>Análisis de Operación</h2><p>Comportamiento mensual del volumen operativo y evolución del cumplimiento SLA.</p></div></div>
+            <div class="section-header canvia-dashboard-heading"><div><h2>Análisis de Operación</h2><p>Comportamiento mensual del volumen operativo y evolución del cumplimiento SLA.</p></div></div>
             <div class="charts-grid">
             <div class="canvia-skeleton canvia-skeleton--chart home-skeleton-chart">
             <div class="home-skeleton-chart-heading">
@@ -117,7 +119,7 @@
             </div>
         </section>
         <section class="dashboard-section">
-            <div class="section-header"><div><h2>Resumen Ejecutivo</h2><p>Principales hallazgos sobre la evolución operativa, el cumplimiento SLA y los proyectos que requieren atención.</p></div></div>
+            <div class="section-header canvia-dashboard-heading"><div><h2>Resumen Ejecutivo</h2><p>Principales hallazgos sobre la evolución operativa, el cumplimiento SLA y los proyectos que requieren atención.</p></div></div>
             <div class="home-skeleton-executive-grid">
             <div class="canvia-skeleton canvia-skeleton--text home-skeleton-executive">
                 <div class="canvia-skeleton__heading">
@@ -192,7 +194,7 @@
 
         <!-- KPIs PRINCIPALES -->
         <section class="dashboard-section">
-            <div class="section-header">
+            <div class="section-header canvia-dashboard-heading">
                 <div>
                     <h2>Volumen de Operación</h2>
                     <p>
@@ -230,7 +232,7 @@
 
         <!-- INDICADORES CLAVE -->
         <section class="dashboard-section">
-            <div class="section-header">
+            <div class="section-header canvia-dashboard-heading">
                 <div>
                     <h2>Indicadores Clave</h2>
                     <p>
@@ -363,7 +365,7 @@
         <!--  ANÁLISIS DE OPERACIÓN -->
         <section class="dashboard-section">
 
-            <div class="section-header">
+            <div class="section-header canvia-dashboard-heading">
                 <div>
                     <h2>Análisis de Operación</h2>
                     <p>
@@ -389,7 +391,7 @@
         <!--  RESUMEN EJECUTIVO -->
         <section class="dashboard-section">
 
-            <div class="section-header">
+            <div class="section-header canvia-dashboard-heading">
                 <div>
                     <h2>Resumen Ejecutivo</h2>
                     <p>
@@ -407,4 +409,5 @@
 
     </ng-container>
 </div>
+
 

@@ -1,27 +1,23 @@
 <div class="change-consolidated-page">
-  <header class="page-header">
-    <div class="page-header-content">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>published_with_changes</mat-icon></span>
+    <div class="page-header-content canvia-hero-copy">
+      <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
       <h1>Cambios Consolidados</h1>
       <p>Análisis de tickets de cambios, su criticidad y los proyectos involucrados.</p>
     </div>
   </header>
 
   <section class="filters-card canvia-filter-card" aria-label="Filtros de Cambios Consolidados">
-    <div class="filters-heading">
-      <div>
-        <h2>Filtros del dashboard</h2>
-        <p>Consulta los cambios según su fecha de creación y criterios operativos.</p>
-      </div>
-      <mat-icon aria-hidden="true">tune</mat-icon>
-    </div>
 
     <form class="filters-form canvia-filter-form" [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()"
-        [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
-        [attr.inert]="cargandoFiltros ? '' : null">
+      [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
+      [attr.inert]="cargandoFiltros ? '' : null">
       <div class="date-range-fields">
         <div class="filter-field">
           <label for="change-desde">Desde</label>
-          <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
             <input id="change-desde" matInput [matDatepicker]="pickerDesde" formControlName="desde" [min]="fechaMinima"
               [max]="fechaMaxima" placeholder="Seleccionar fecha" autocomplete="off">
             <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
@@ -36,7 +32,8 @@
         </div>
         <div class="filter-field">
           <label for="change-hasta">Hasta</label>
-          <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
             <input id="change-hasta" matInput [matDatepicker]="pickerHasta" formControlName="hasta" [min]="fechaMinima"
               [max]="fechaMaxima" placeholder="Seleccionar fecha" autocomplete="off">
             <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
@@ -54,37 +51,40 @@
       <div class="filter-field">
         <label for="change-prioridad">Prioridad</label>
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-          <mat-select id="change-prioridad" formControlName="prioridad" placeholder="Todas" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+          <mat-select id="change-prioridad" formControlName="prioridad" placeholder="Todas"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
             <mat-option [value]="null">Todas</mat-option>
             <mat-option *ngFor="let prioridad of opcionesFiltros.prioridades" [value]="prioridad">{{ prioridad
               }}</mat-option>
           </mat-select>
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
       <div class="filter-field">
         <label for="change-motivo">Motivo</label>
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-          <mat-select id="change-motivo" formControlName="motivo" placeholder="Todos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+          <mat-select id="change-motivo" formControlName="motivo" placeholder="Todos"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
             <mat-option [value]="null">Todos</mat-option>
             <mat-option *ngFor="let motivo of opcionesFiltros.motivos" [value]="motivo" [title]="motivo">{{ motivo
               }}</mat-option>
           </mat-select>
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
       <div class="filter-field">
         <label for="change-grupo">Grupo Resolutor</label>
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-          <mat-select id="change-grupo" formControlName="grupo_resolutor" placeholder="Todos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+          <mat-select id="change-grupo" formControlName="grupo_resolutor" placeholder="Todos"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
             <mat-option [value]="null">Todos</mat-option>
             <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo" [title]="grupo">{{
               grupo }}</mat-option>
           </mat-select>
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
       <!-- 
@@ -114,7 +114,8 @@
         <label for="change-proyecto">Proyecto</label>
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
           <mat-select id="change-proyecto" formControlName="proyecto" placeholder="Todos los proyectos"
-            panelClass="change-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel" (openedChange)="alAbrirComboProyecto($event)">
+            panelClass="change-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel"
+            (openedChange)="alAbrirComboProyecto($event)">
             <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="detenerTeclasBusqueda($event)">
               <mat-icon aria-hidden="true">search</mat-icon>
               <input type="text" placeholder="Buscar proyecto..." aria-label="Buscar proyecto"
@@ -131,14 +132,14 @@
             <mat-option *ngIf="proyectosFiltrados.length === 0" disabled>No se encontraron proyectos</mat-option>
           </mat-select>
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
       <div class="filter-actions">
-          <div *ngIf="cargandoFiltros" class="canvia-filter-actions-placeholder" aria-hidden="true">
-            <span class="canvia-filter-placeholder"></span>
-            <span class="canvia-filter-placeholder"></span>
-          </div>
+        <div *ngIf="cargandoFiltros" class="canvia-filter-actions-placeholder" aria-hidden="true">
+          <span class="canvia-filter-placeholder"></span>
+          <span class="canvia-filter-placeholder"></span>
+        </div>
         <button mat-stroked-button type="button" class="clear-button" (click)="limpiarFiltros()"
           [disabled]="!filtrosListos || cargandoFiltros">
           <mat-icon>restart_alt</mat-icon>
@@ -156,10 +157,7 @@
       <mat-icon>error_outline</mat-icon>
       La fecha Desde no puede ser posterior a Hasta.
     </p>
-    <p class="available-range" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-      <mat-icon>info_outline</mat-icon>
-      Datos disponibles: {{ opcionesFiltros.fecha_min }} al {{ opcionesFiltros.fecha_max }}
-    </p>
+    
   </section>
 
   <section class="status-card loading-card canvia-extension-sr" *ngIf="cargandoFiltros" role="status">
@@ -178,7 +176,8 @@
     No se encontraron fechas disponibles para consultar cambios.
   </section>
 
-  <section class="status-card loading-card canvia-extension-sr" *ngIf="cargandoDashboard" role="status" aria-live="polite">
+  <section class="status-card loading-card canvia-extension-sr" *ngIf="cargandoDashboard" role="status"
+    aria-live="polite">
 
     <span class="loading-indicator"></span>
     Actualizando información del dashboard de Cambios Consolidados...
@@ -198,10 +197,37 @@
 
   </section>
 
-  <section class="kpis-wrapper canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis" aria-hidden="true"><div class="section-heading"><h2>Indicadores generales</h2></div><div class="kpis-section"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></div></section>
+  <section class="kpis-wrapper canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
+    aria-hidden="true">
+    <div class="section-heading canvia-dashboard-heading canvia-heading-sunset">
+      <h2>Indicadores generales</h2>
+    </div>
+    <div class="kpis-section">
+      <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+          class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+          class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+          class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+          class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+      </div>
+    </div>
+  </section>
 
-<section class="kpis-wrapper" *ngIf="kpis as indicadores" aria-label="Indicadores de Cambios Consolidados">
-    <div class="section-heading">
+  <section class="kpis-wrapper" *ngIf="kpis as indicadores" aria-label="Indicadores de Cambios Consolidados">
+    <div class="section-heading canvia-dashboard-heading canvia-heading-sunset">
       <div>
         <h2>Indicadores generales</h2>
         <p>Resumen de los tickets de cambios bajo los filtros seleccionados.</p>
@@ -209,14 +235,14 @@
     </div>
 
     <div class="kpis-section">
-      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Cambios" [valor]="indicadores.total_tickets" icono="confirmation_number"
-        color="orange"></app-kpi-card>
-      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="indicadores.total_proyectos" icono="business"
-        color="green"></app-kpi-card>
-      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Alta Criticidad" [valor]="indicadores.alta_criticidad" icono="priority_high"
-        color="orange"></app-kpi-card>
-      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="% Alta Criticidad" [valor]="indicadores.porcentaje_alta_criticidad + '%'" icono="percent"
-        color="orange"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Cambios" [valor]="indicadores.total_tickets"
+        icono="confirmation_number" color="orange"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos"
+        [valor]="indicadores.total_proyectos" icono="business" color="green"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Alta Criticidad" [valor]="indicadores.alta_criticidad"
+        icono="priority_high" color="orange"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="% Alta Criticidad"
+        [valor]="indicadores.porcentaje_alta_criticidad + '%'" icono="percent" color="orange"></app-kpi-card>
     </div>
   </section>
 
@@ -226,28 +252,79 @@
   </section>
 
   <!-- EXPLORADOR POR PROYECTOS Y VOLUMEN MENSUAL-->
-  
-    <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <section class="charts-scroll canvia-initial-skeleton-group" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true">
-  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table" *ngIf="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars" *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-</section>
-    <section class="charts-scroll" *ngIf="filtrosListos">
 
-    <div class="chart-scroll-item table-expandable canvia-extension-host" id="fullscreen-proyectos-change" #proyectosChangeFs>
+  <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
+  <section class="charts-scroll canvia-initial-skeleton-group" *ngIf="(cargandoFiltros) && !(filtrosListos)"
+    aria-hidden="true">
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table"
+      *ngIf="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))" aria-hidden="true">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--table"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars"
+      *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))" aria-hidden="true">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="charts-scroll" *ngIf="filtrosListos">
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-explorer-table modo="consolidado" entidadConsolidado="cambios" modoBusqueda="combo"
+    <div class="chart-scroll-item table-expandable canvia-extension-host" id="fullscreen-proyectos-change"
+      #proyectosChangeFs>
+
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-project-explorer-table modo="consolidado" entidadConsolidado="cambios" modoBusqueda="combo"
         [datosConsolidados]="proyectos" [opcionesProyectos]="opcionesProyectos"
         [proyectoSeleccionado]="proyectoSeleccionado" (proyectoChange)="cambiarProyecto($event)"
         [habilitarExclusionProyectos]="true" [proyectosExcluidos]="proyectosExcluidos"
         (proyectosExcluidosChange)="cambiarProyectosExcluidos($event)" [habilitarPantallaCompleta]="true"
         [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-proyectos-change'"
-        (pantallaCompletaSolicitada)="alternarPantallaCompleta(proyectosChangeFs)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))" [attr.inert]="((cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))) ? '' : null">
+        (pantallaCompletaSolicitada)="alternarPantallaCompleta(proyectosChangeFs)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))"
+        [attr.inert]="((cargandoFiltros) || ((cargas.proyectos) && !(errores.proyectos))) ? '' : null">
       </app-project-explorer-table>
 
     </div>
 
-    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-volumen-change" #volumenChangeFs>
+    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-volumen-change"
+      #volumenChangeFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(volumenChangeFs)" [title]="graficoExpandido === 'fullscreen-volumen-change'
         ? 'Salir de pantalla completa'
@@ -259,9 +336,23 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-volume-month modo="consolidado" entidadConsolidado="cambios" [datosConsolidados]="volumenMensual"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-volume-month modo="consolidado" entidadConsolidado="cambios" [datosConsolidados]="volumenMensual"
         [habilitarFiltroMes]="true" [periodoSeleccionado]="periodoSeleccionado" [cargando]="cargandoVolumenMensual"
-        (periodoChange)="cambiarPeriodo($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoVolumenMensual))" [attr.inert]="((cargandoFiltros) || ((cargandoVolumenMensual))) ? '' : null">
+        (periodoChange)="cambiarPeriodo($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoVolumenMensual))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoVolumenMensual))) ? '' : null">
       </app-volume-month>
 
     </div>
@@ -270,14 +361,51 @@
 
 
   <!-- DISTRIBUCIONES-->
-  
-    <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <section class="charts-scroll canvia-initial-skeleton-group" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true">
-  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars" *ngIf="(cargandoFiltros) || ((cargandoTipos))" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars" *ngIf="(cargandoFiltros) || ((cargandoCategorias))" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars" *ngIf="(cargandoFiltros) || ((cargandoPrioridades))" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-</section>
-    <section class="charts-scroll" *ngIf="filtrosListos">
+
+  <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
+  <section class="charts-scroll canvia-initial-skeleton-group" *ngIf="(cargandoFiltros) && !(filtrosListos)"
+    aria-hidden="true">
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars"
+      *ngIf="(cargandoFiltros) || ((cargandoTipos))" aria-hidden="true">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars"
+      *ngIf="(cargandoFiltros) || ((cargandoCategorias))" aria-hidden="true">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars"
+      *ngIf="(cargandoFiltros) || ((cargandoPrioridades))" aria-hidden="true">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="charts-scroll" *ngIf="filtrosListos">
 
     <!-- TIPO DE CAMBIO -->
     <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-tipos-change" #tiposChangeFs>
@@ -291,16 +419,31 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTipos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-category-distribution titulo="Distribución por Tipo de Cambio"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoTipos))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-category-distribution titulo="Distribución por Tipo de Cambio"
         descripcion="Cantidad de cambios según su tipo: Normal, Standard, Emergency y otros." orientacion="vertical"
         [datos]="tiposCambioGrafico" [seleccionMultiple]="true" [tiposSeleccionados]="tiposCambioSeleccionados"
-        textoSeleccionMultiple="tipos de cambio" [cargando]="cargandoTipos" (tiposChange)="cambiarTiposCambio($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTipos))" [attr.inert]="((cargandoFiltros) || ((cargandoTipos))) ? '' : null">
+        textoSeleccionMultiple="tipos de cambio" [cargando]="cargandoTipos" (tiposChange)="cambiarTiposCambio($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTipos))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoTipos))) ? '' : null">
       </app-category-distribution>
 
     </div>
 
     <!-- CATEGORIA NIVEL 3 -->
-    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-categorias-change" #categoriasChangeFs>
+    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-categorias-change"
+      #categoriasChangeFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(categoriasChangeFs)"
         aria-label="Ampliar distribución por categoría">
@@ -311,15 +454,30 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoCategorias))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-category-distribution titulo="Distribución por Categoría"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoCategorias))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-category-distribution titulo="Distribución por Categoría"
         descripcion="Categorías de nivel 3 con mayor volumen de cambios." orientacion="horizontal"
-        [datos]="categoriasGrafico" [cargando]="cargandoCategorias" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoCategorias))" [attr.inert]="((cargandoFiltros) || ((cargandoCategorias))) ? '' : null">
+        [datos]="categoriasGrafico" [cargando]="cargandoCategorias"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoCategorias))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoCategorias))) ? '' : null">
       </app-category-distribution>
 
     </div>
 
     <!-- PRIORIDAD -->
-    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-prioridades-change" #prioridadesChangeFs>
+    <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-prioridades-change"
+      #prioridadesChangeFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(prioridadesChangeFs)"
         aria-label="Ampliar distribución por prioridad">
@@ -330,10 +488,23 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoPrioridades))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-category-distribution titulo="Distribución por Prioridad"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoPrioridades))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-category-distribution titulo="Distribución por Prioridad"
         descripcion="Cantidad de cambios según su nivel de criticidad." orientacion="vertical"
         [coloresPorPrioridad]="true" [ordenPrioridad]="true" [datos]="prioridadesGrafico"
-        [cargando]="cargandoPrioridades" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridades))" [attr.inert]="((cargandoFiltros) || ((cargandoPrioridades))) ? '' : null">
+        [cargando]="cargandoPrioridades" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridades))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoPrioridades))) ? '' : null">
       </app-category-distribution>
 
     </div>
@@ -342,11 +513,23 @@
 
 
   <!-- TOP 10: PROYECTOS POR MES-->
-  
-    <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-    <section class="chart-full-width chart-expandable canvia-extension-host" id="fullscreen-top-proyectos-change" #topProyectosChangeFs
-    *ngIf="filtrosListos">
+
+  <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
+  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width"
+    *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true">
+    <div aria-hidden="true">
+      <div class="canvia-skeleton canvia-skeleton--chart"><span
+          class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__short"></span>
+        <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span></div>
+      </div>
+    </div>
+  </div>
+  <section class="chart-full-width chart-expandable canvia-extension-host" id="fullscreen-top-proyectos-change"
+    #topProyectosChangeFs *ngIf="filtrosListos">
 
     <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(topProyectosChangeFs)"
       aria-label="Ampliar Top 10 de cambios por proyecto y mes">
@@ -357,19 +540,45 @@
       </mat-icon>
     </button>
 
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-monthly-top entidadConsolidado="cambios" [datos]="topProyectos"
-      [proyectoSeleccionado]="proyectoSeleccionado" [periodoSeleccionado]="periodoSeleccionado" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))" [attr.inert]="((cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))) ? '' : null">
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+      *ngIf="(cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div><app-project-monthly-top entidadConsolidado="cambios" [datos]="topProyectos"
+      [proyectoSeleccionado]="proyectoSeleccionado" [periodoSeleccionado]="periodoSeleccionado"
+      [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))"
+      [attr.inert]="((cargandoFiltros) || ((cargas.topProyectos) && !(errores.topProyectos))) ? '' : null">
     </app-project-monthly-top>
 
   </section>
 
 
   <!-- CAMBIOS POR PRIORIDAD MENSUAL-->
-  
-    <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-    <section class="chart-full-width chart-expandable canvia-extension-host" id="fullscreen-prioridad-mensual-change" #prioridadMensualChangeFs
-    *ngIf="filtrosListos">
+
+  <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
+  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width"
+    *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true">
+    <div aria-hidden="true">
+      <div class="canvia-skeleton canvia-skeleton--chart"><span
+          class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__short"></span>
+        <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span></div>
+      </div>
+    </div>
+  </div>
+  <section class="chart-full-width chart-expandable canvia-extension-host" id="fullscreen-prioridad-mensual-change"
+    #prioridadMensualChangeFs *ngIf="filtrosListos">
 
     <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(prioridadMensualChangeFs)"
       aria-label="Ampliar cambios por prioridad mensual">
@@ -380,7 +589,21 @@
       </mat-icon>
     </button>
 
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-priority-monthly-stack entidadConsolidado="cambios" [datos]="prioridadMensual" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))" [attr.inert]="((cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))) ? '' : null">
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+      *ngIf="(cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))">
+      <div aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart"><span
+            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+            class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+              class="canvia-skeleton__block"></span></div>
+        </div>
+      </div>
+    </div><app-priority-monthly-stack entidadConsolidado="cambios" [datos]="prioridadMensual"
+      [class.canvia-extension-pending]="(cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))"
+      [attr.inert]="((cargandoFiltros) || ((cargas.prioridadMensual) && !(errores.prioridadMensual))) ? '' : null">
     </app-priority-monthly-stack>
 
   </section>
@@ -510,21 +733,40 @@
 
   <!-- PRD 06: Análisis de resolutores -->
   <section id="resolutor-change-consolidated" class="chart-full-width">
-    <header class="section-heading">
+    <header class="section-heading canvia-dashboard-heading canvia-heading-sunset">
       <h2>Resolutor</h2>
       <p>Rendimiento mensual y distribución de tickets por resolutor en cambios.</p>
     </header>
 
-    <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-resolutores-change-consolidated"
-      #tablaResolutoresFs>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance-table [datos]="rendimientoResolutores"
+    <div class="chart-full-width table-expandable canvia-extension-host"
+      id="fullscreen-tabla-resolutores-change-consolidated" #tablaResolutoresFs>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-resolutor-performance-table [datos]="rendimientoResolutores"
         [opcionesResolutores]="opcionesFiltros.nombres_resolutores" [resolutorSeleccionado]="resolutorSeleccionado"
         [cargando]="cargandoRendimientoResolutores" titulo="Rendimiento por Resolutor"
         descripcion="Distribución mensual de cambios por resolutor. Selecciona uno para filtrar el dashboard."
         [habilitarPantallaCompleta]="true"
         [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-resolutores-change-consolidated'"
         (pantallaCompletaSolicitada)="alternarPantallaCompleta(tablaResolutoresFs)"
-        (resolutorChange)="cambiarResolutor($event)" (paginaChange)="cambiarPaginaResolutores($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))" [attr.inert]="((cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))) ? '' : null">
+        (resolutorChange)="cambiarResolutor($event)" (paginaChange)="cambiarPaginaResolutores($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))) ? '' : null">
       </app-resolutor-performance-table>
       <p *ngIf="errorRendimientoResolutores" role="alert">
         {{ errorRendimientoResolutores }}
@@ -532,8 +774,8 @@
       </p>
     </div>
 
-    <div class="chart-full-width chart-expandable canvia-extension-host" id="fullscreen-grafico-resolutores-change-consolidated"
-      #graficoResolutoresFs>
+    <div class="chart-full-width chart-expandable canvia-extension-host"
+      id="fullscreen-grafico-resolutores-change-consolidated" #graficoResolutoresFs>
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(graficoResolutoresFs)" [title]="graficoExpandido === 'fullscreen-grafico-resolutores-change-consolidated'
           ? 'Salir de pantalla completa' : 'Ver en pantalla completa'"
         aria-label="Ampliar gráfico de tickets por resolutor">
@@ -542,11 +784,25 @@
           ? 'fullscreen_exit' : 'fullscreen' }}
         </mat-icon>
       </button>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolver-monthly-tickets [datos]="ticketsPorResolutor" [cargando]="cargandoTicketsPorResolutor"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-resolver-monthly-tickets [datos]="ticketsPorResolutor" [cargando]="cargandoTicketsPorResolutor"
         [limite]="limiteTicketsPorResolutor" [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores"
         titulo="Número de Tickets por Resolutor"
         descripcion="Comparación mensual de cambios por resolutor, según su fecha de creación."
-        (limiteChange)="cambiarLimiteTicketsPorResolutor($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))" [attr.inert]="((cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))) ? '' : null">
+        (limiteChange)="cambiarLimiteTicketsPorResolutor($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))) ? '' : null">
       </app-resolver-monthly-tickets>
       <p *ngIf="errorTicketsPorResolutor" role="alert">
         {{ errorTicketsPorResolutor }}
@@ -558,10 +814,27 @@
   <!-- =====================================================
      EXPLORADOR DE TICKETS - CAMBIOS CONSOLIDADOS
 ===================================================== -->
-  
-    <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table tickets-section" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
-    <section class="tickets-section" *ngIf="filtrosListos" aria-label="Explorador de Tickets de Cambios">
+
+  <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
+  <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table tickets-section"
+    *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true">
+    <div aria-hidden="true">
+      <div class="canvia-skeleton canvia-skeleton--table"><span
+          class="canvia-skeleton__block canvia-skeleton__label"></span>
+        <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+        <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+        <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+        <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+        <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+      </div>
+    </div>
+  </div>
+  <section class="tickets-section" *ngIf="filtrosListos" aria-label="Explorador de Tickets de Cambios">
 
     <div class="tickets-expandable canvia-extension-host" id="fullscreen-tickets-change" #ticketsChangeFs>
 
@@ -581,9 +854,28 @@
       </button>
 
       <!-- Tabla reutilizable -->
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-ticket-explorer-table tipoDashboard="change-consolidated" [datos]="ticketsDetalle"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-ticket-explorer-table tipoDashboard="change-consolidated" [datos]="ticketsDetalle"
         [cargando]="cargandoTickets" [error]="errorTickets" [ticketIdSeleccionado]="ticketIdSeleccionado"
-        (paginaChange)="cambiarPaginaTickets($event)" (ticketIdChange)="cambiarTicketId($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))" [attr.inert]="((cargandoFiltros) || ((cargandoTickets) && !(errorTickets))) ? '' : null">
+        (paginaChange)="cambiarPaginaTickets($event)" (ticketIdChange)="cambiarTicketId($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoTickets) && !(errorTickets))) ? '' : null">
       </app-ticket-explorer-table>
 
     </div>
@@ -592,4 +884,3 @@
 
 
 </div>
-

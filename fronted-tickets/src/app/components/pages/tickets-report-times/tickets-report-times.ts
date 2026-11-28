@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../charts/aurora-soft-chart';
 import { formatearTiempo } from '../../../utils/formatear-tiempo';
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -809,7 +810,7 @@ export class TicketsReportTimes
               data: [],
               yAxisID: 'yTickets',
               backgroundColor: '#FF620F',
-              borderRadius: 6,
+              borderRadius: 8,
               maxBarThickness: 42,
               categoryPercentage: 0.75,
               barPercentage: 0.85
@@ -819,7 +820,7 @@ export class TicketsReportTimes
               data: [],
               yAxisID: 'yHoras',
               backgroundColor: '#16835B',
-              borderRadius: 6,
+              borderRadius: 8,
               maxBarThickness: 42,
               categoryPercentage: 0.75,
               barPercentage: 0.85
@@ -827,7 +828,7 @@ export class TicketsReportTimes
           ]
         },
 
-        plugins: [ChartDataLabels],
+        plugins: [auroraSoftChart(), ChartDataLabels],
 
         options: {
           responsive: true,
@@ -903,6 +904,19 @@ export class TicketsReportTimes
             },
 
             tooltip: {
+              animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+              backgroundColor: '#12372D',
+              titleColor: '#D1FAE5',
+              bodyColor: '#FFFFFF',
+              footerColor: '#D1FAE5',
+              borderColor: '#326856',
+              borderWidth: 1,
+              cornerRadius: 12,
+              padding: 12,
+              titleSpacing: 4,
+              bodySpacing: 5,
+              caretSize: 6,
+              boxPadding: 5,
               callbacks: {
                 label: contexto => {
                   const valor = Number(contexto.parsed.y ?? 0);
@@ -943,6 +957,7 @@ export class TicketsReportTimes
             },
 
             yTickets: {
+              border: { dash: [2, 5] },
               type: 'linear',
               position: 'left',
               beginAtZero: true,
@@ -960,11 +975,12 @@ export class TicketsReportTimes
               },
 
               grid: {
-                color: '#E5E9EE'
+                color: '#DCE8E2'
               }
             },
 
             yHoras: {
+              border: { dash: [2, 5] },
               type: 'linear',
               position: 'right',
               beginAtZero: true,
@@ -985,6 +1001,7 @@ export class TicketsReportTimes
               },
 
               grid: {
+                color: '#DCE8E2',
                 drawOnChartArea: false
               }
             }
@@ -1489,3 +1506,5 @@ export class TicketsReportTimes
 
 
 }
+
+

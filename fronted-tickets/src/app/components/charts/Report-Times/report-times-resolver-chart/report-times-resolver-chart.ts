@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -17,7 +18,7 @@ export class ReportTimesResolverChart implements OnChanges {
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   readonly colores = [
     '#FF620F',
@@ -174,12 +175,20 @@ export class ReportTimesResolverChart implements OnChanges {
 
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         enabled: true,
-        backgroundColor: '#101828',
-        titleColor: '#FFFFFF',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
         bodyColor: '#FFFFFF',
         padding: 12,
-        cornerRadius: 8,
+        cornerRadius: 12,
 
         callbacks: {
           title: items => {
@@ -219,12 +228,13 @@ export class ReportTimesResolverChart implements OnChanges {
 
     scales: {
       x: {
+      border: { dash: [2, 5] },
         stacked: true,
         beginAtZero: true,
         grace: '15%',
 
         grid: {
-          color: '#EDF0F2'
+          color: '#DCE8E2'
         },
 
         ticks: {
@@ -380,7 +390,7 @@ export class ReportTimesResolverChart implements OnChanges {
           indice % this.colores.length
         ],
 
-        borderRadius: 5,
+        borderRadius: 8,
         borderSkipped: false,
         maxBarThickness: 28,
 
@@ -426,3 +436,5 @@ export class ReportTimesResolverChart implements OnChanges {
       : nombre;
   }
 }
+
+

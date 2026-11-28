@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -31,7 +32,7 @@ export class CategoryDistribution implements OnChanges {
   @Input() cargando = false;
   @Output() tiposChange = new EventEmitter<string[]>();
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   alturaGrafico = 330;
   datosOrdenados: CategoryDistributionItem[] = [];
 
@@ -139,7 +140,7 @@ export class CategoryDistribution implements OnChanges {
           backgroundColor: coloresBarras,
           borderColor: coloresBordes,
           borderWidth: 1,
-          borderRadius: 5,
+          borderRadius: 8,
           maxBarThickness: horizontal ? 21 : 55
         }
       ]
@@ -236,6 +237,19 @@ export class CategoryDistribution implements OnChanges {
 
         legend: { display: false },
         tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
           callbacks: {
             title: (items) => {
               const indice = items[0]?.dataIndex ?? -1;
@@ -272,11 +286,12 @@ export class CategoryDistribution implements OnChanges {
       scales: {
 
         x: {
+      border: { dash: [2, 5] },
           beginAtZero: horizontal,
 
           grid: {
             display: horizontal,
-            color: '#EDF0F2'
+            color: '#DCE8E2'
           },
 
           ticks: horizontal ? { precision: 0 } : {
@@ -296,11 +311,12 @@ export class CategoryDistribution implements OnChanges {
         },
 
         y: {
+      border: { dash: [2, 5] },
           beginAtZero: !horizontal,
 
           grid: {
             display: !horizontal,
-            color: '#EDF0F2'
+            color: '#DCE8E2'
           },
 
           ticks: horizontal ? {
@@ -322,3 +338,5 @@ export class CategoryDistribution implements OnChanges {
     };
   }
 }
+
+

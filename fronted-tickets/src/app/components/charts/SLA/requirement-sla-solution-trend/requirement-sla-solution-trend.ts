@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import { RequirementSLASolucionTendenciaItem } from '../../../../models/requirement-sla';
@@ -13,7 +14,7 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 export class RequirementSlaSolutionTrend
   implements OnChanges {
   @Input() datos: RequirementSLASolucionTendenciaItem[] = [];
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   chartData: ChartData<'line', number[], string> = {
     labels: [],
     datasets: []
@@ -69,6 +70,19 @@ export class RequirementSlaSolutionTrend
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: (context) => {
             const valor = context.parsed.y;
@@ -96,6 +110,7 @@ export class RequirementSlaSolutionTrend
       },
 
       y: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
 
         grace: '15%',
@@ -116,7 +131,7 @@ export class RequirementSlaSolutionTrend
           }
         },
         grid: {
-          color: '#edf0f2'
+          color: '#DCE8E2'
         }
       }
     }
@@ -150,7 +165,7 @@ export class RequirementSlaSolutionTrend
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.3,
           fill: true
         },
@@ -165,7 +180,7 @@ export class RequirementSlaSolutionTrend
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.3,
           fill: true
         }
@@ -173,3 +188,4 @@ export class RequirementSlaSolutionTrend
     };
   }
 }
+

@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import {
   Component,
@@ -32,7 +33,7 @@ export class IncidentCauseDistributionChart implements OnChanges {
   @Input() error: string | null = null;
 
   readonly chartType: 'bar' = 'bar';
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   readonly naranja = '#FF620F';
   readonly verde = '#16835B';
@@ -69,8 +70,17 @@ export class IncidentCauseDistributionChart implements OnChanges {
       },
 
       tooltip: {
-        backgroundColor: '#101828',
-        titleColor: '#FFFFFF',
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
         bodyColor: '#FFFFFF',
         padding: 12,
 
@@ -152,10 +162,11 @@ export class IncidentCauseDistributionChart implements OnChanges {
     scales: {
 
       x: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
 
         grid: {
-          color: '#EEF2F6'
+          color: '#DCE8E2'
         },
 
         ticks: {
@@ -230,7 +241,7 @@ export class IncidentCauseDistributionChart implements OnChanges {
           item => this.obtenerColor(item)
         ),
 
-        borderRadius: 6,
+        borderRadius: 8,
         maxBarThickness: 29
       }]
     };
@@ -276,3 +287,5 @@ export class IncidentCauseDistributionChart implements OnChanges {
   }
 
 }
+
+

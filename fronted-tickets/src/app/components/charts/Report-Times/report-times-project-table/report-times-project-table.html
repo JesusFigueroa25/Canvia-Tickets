@@ -1,4 +1,4 @@
-<article class="table-card">
+<article class="table-card canvia-table-v3">
 
   <header class="table-header">
     <div class="table-title">
@@ -77,7 +77,8 @@
     </span>
   </div>
 
-  <div class="table-wrapper" tabindex="0" aria-label="Matriz mensual de tiempos por proyecto">
+  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila (no cumplimiento).</span></div>
+<div class="table-wrapper" tabindex="0" aria-label="Matriz mensual de tiempos por proyecto">
     <table class="pivot-table">
 
       <thead>
@@ -114,9 +115,9 @@
           </td>
 
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column"
-            [class.zero-value]="obtenerValor(fila, periodo) === 0">
+            [class.zero-value]="obtenerValor(fila, periodo) === 0"><span class="canvia-volume-cell" [style.--canvia-intensity]="metrica === 'horas_totales' ? (obtenerTotalSegundos(fila) > 0 ? obtenerSegundos(fila, periodo) / obtenerTotalSegundos(fila) : 0) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
             {{ formatearValor(obtenerValor(fila, periodo), obtenerSegundos(fila, periodo)) }}
-          </td>
+          </span></td>
 
           <td class="total-column row-total">
             {{ formatearValor(obtenerTotal(fila), obtenerTotalSegundos(fila)) }}

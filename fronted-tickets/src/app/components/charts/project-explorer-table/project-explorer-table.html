@@ -1,4 +1,4 @@
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
     <div class="table-header">
 
@@ -29,11 +29,11 @@
 
             <!-- COMBO DE PROYECTOS CON BUSCADOR -->
             <mat-form-field *ngIf="modoBusqueda === 'combo'" appearance="outline"
-                class="search-field project-select-field">
+                class="search-field project-select-field canvia-tokens canvia-material-project">
 
                 <mat-icon matPrefix>search</mat-icon>
 
-                <mat-select placeholder="Todos los proyectos" [value]="proyectoSeleccionado"
+                <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los proyectos" [value]="proyectoSeleccionado"
                     (openedChange)="abrirComboProyecto($event)" (selectionChange)="seleccionarProyecto($event.value)">
 
                     <!-- BUSCADOR -->
@@ -64,7 +64,7 @@
 
 
             <!-- BUSCADOR ANTERIOR -->
-            <mat-form-field *ngIf="modoBusqueda === 'texto'" appearance="outline" class="search-field">
+            <mat-form-field *ngIf="modoBusqueda === 'texto'" appearance="outline" class="search-field canvia-tokens canvia-material-project">
 
                 <mat-icon matPrefix>
                     search

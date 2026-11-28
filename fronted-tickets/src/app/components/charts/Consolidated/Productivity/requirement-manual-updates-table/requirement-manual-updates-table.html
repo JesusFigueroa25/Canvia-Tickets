@@ -1,10 +1,10 @@
-<section class="table-card" aria-label="Detalle de tickets con registros manuales">
+<section class="table-card canvia-table-v3" aria-label="Detalle de tickets con registros manuales">
   <header class="table-header">
     <div class="header-copy">
       <h2>Detalle por grupo y resolutor</h2>
       <p>Registros agrupados y paginados en SQL Server. La búsqueda consulta el backend.</p>
     </div>
-    <mat-form-field appearance="outline" class="resolver-search">
+    <mat-form-field appearance="outline" class="resolver-search canvia-tokens canvia-material-project">
       <mat-label>Buscar resolutor asignado</mat-label>
       <mat-icon matPrefix>search</mat-icon>
       <input matInput type="search" [value]="textoBusqueda" (input)="actualizarBusqueda($event)"

@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../charts/aurora-soft-chart';
 import {
   AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener,
   OnDestroy, OnInit, ViewChild
@@ -391,7 +392,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
             label,
             data: [],
             backgroundColor: this.colores[i],
-            borderRadius: 4,
+            borderRadius: 8,
             maxBarThickness: 42,
             categoryPercentage: 0.82,
             barPercentage: 0.88,
@@ -399,7 +400,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
             borderWidth: 0
           }))
         },
-        plugins: [
+        plugins: [auroraSoftChart<'bar'>(), 
           ChartDataLabels as unknown as Plugin<'bar'>
         ],
         options: {
@@ -444,6 +445,19 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
                 v.toLocaleString('es-PE')
             },
             tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
               callbacks: {
                 label: c =>
                   `${c.dataset.label}: ${Number(
@@ -464,6 +478,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
               }
             },
             y: {
+      border: { dash: [2, 5] },
               beginAtZero: true,
               grace: '15%',
               ticks: {
@@ -475,7 +490,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
                 text: 'Tickets'
               },
               grid: {
-                color: '#E5E9EE'
+                color: '#DCE8E2'
               }
             }
           },
@@ -526,3 +541,5 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
+

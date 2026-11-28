@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -16,7 +17,7 @@ export class ChangeResolverHoursChart implements OnChanges {
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly colores = [
     '#FF620F', '#FFB184', '#16835B', '#63B891',
     '#D97706', '#F4C95D', '#12633F', '#A8DCC2',
@@ -46,8 +47,16 @@ export class ChangeResolverHoursChart implements OnChanges {
         formatter: (valor: number) => `${this.horas(valor)} h`
       },
       tooltip: {
-        backgroundColor: '#101828', titleColor: '#FFFFFF', bodyColor: '#FFFFFF',
-        padding: 12, cornerRadius: 8,
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
+        backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF',
+        padding: 12, cornerRadius: 12,
         callbacks: {
           title: items => this.registrosVisibles[items[0]?.dataIndex ?? -1]?.Resolutor ?? '',
           label: contexto => `Horas trabajadas: ${this.horas(Number(contexto.parsed.x ?? 0))} h`,
@@ -63,8 +72,9 @@ export class ChangeResolverHoursChart implements OnChanges {
     },
     scales: {
       x: {
+      border: { dash: [2, 5] },
         beginAtZero: true, grace: '18%',
-        grid: { color: '#EEF1F5' },
+        grid: { color: '#DCE8E2' },
         ticks: { color: '#667085', callback: value => `${value} h` },
         title: { display: true, text: 'Horas trabajadas', color: '#667085', font: { size: 11 } }
       },
@@ -153,9 +163,11 @@ export class ChangeResolverHoursChart implements OnChanges {
         data: this.registrosVisibles.map(item => item.Horas_Totales ?? 0),
         backgroundColor: this.registrosVisibles.map((_, i) =>
           this.colores[i % this.colores.length]),
-        borderRadius: 5, borderSkipped: false, maxBarThickness: 27,
+        borderRadius: 8, borderSkipped: false, maxBarThickness: 27,
         barPercentage: .8, categoryPercentage: .86
       }]
     };
   }
 }
+
+

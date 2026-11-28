@@ -1,8 +1,10 @@
 <div class="daily-report-page">
 
   <!-- CABECERA -->
-  <header class="page-header">
-    <div class="page-header-content">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>today</mat-icon></span>
+    <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
       <h1>Reporte Diario INC / REQ / Tareas</h1>
       <p>
         Seguimiento de tickets aperturados por día, grupo resolutor y proyecto.
@@ -13,13 +15,6 @@
 
   <!-- FILTROS GLOBALES -->
   <section class="filters-card canvia-filter-card" aria-label="Filtros del Reporte Diario">
-    <div class="section-heading">
-      <div>
-        <h2>Filtros del reporte</h2>
-        <p>Selecciona el período y el alcance operativo de la consulta.</p>
-      </div>
-      <mat-icon aria-hidden="true">tune</mat-icon>
-    </div>
 
     <form class="filters-form canvia-filter-form" [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()"
         [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
@@ -151,12 +146,6 @@
       La fecha Desde no puede ser posterior a Hasta.
     </p>
 
-    <div class="available-range" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-      <mat-icon aria-hidden="true">info_outline</mat-icon>
-      <span>
-        Datos disponibles: {{ opcionesFiltros.fecha_min }} al {{ opcionesFiltros.fecha_max }}
-      </span>
-    </div>
   </section>
 
   <!-- ESTADOS DE CARGA Y ERROR -->
@@ -215,10 +204,10 @@
   <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars monthly-report-section" *ngIf="((cargandoFiltros) || (cargandoDashboard)) && !kpis && !errorDashboard"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
 <section class="monthly-report-section" *ngIf="kpis && !errorDashboard" aria-label="Resumen Ejecutivo Mensual">
     <div class="daily-report-fullscreen monthly-report-fullscreen" id="fullscreen-resumen-mensual" #resumenMensualFs>
-      <div class="monthly-report-card canvia-extension-host">
+      <div class="monthly-report-card canvia-extension-host canvia-chart-v2">
           <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || (cargandoDashboard && !errorDashboard)"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
 
-        <header class="monthly-report-header" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoDashboard && !errorDashboard)" [attr.inert]="((cargandoFiltros) || (cargandoDashboard && !errorDashboard)) ? '' : null">
+        <header class="monthly-report-header canvia-chart-header-v2" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoDashboard && !errorDashboard)" [attr.inert]="((cargandoFiltros) || (cargandoDashboard && !errorDashboard)) ? '' : null">
           <div class="monthly-report-heading">
             <h2>Resumen Ejecutivo Mensual</h2>
             <p>Distribución mensual de tickets, incidentes, requerimientos y tareas según Fecha Acción.</p>
@@ -243,7 +232,7 @@
           </div>
         </header>
         <div class="monthly-report-chart" *ngIf="resumenMensual.length; else resumenMensualVacio" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoDashboard && !errorDashboard)" [attr.inert]="((cargandoFiltros) || (cargandoDashboard && !errorDashboard)) ? '' : null">
-          <canvas baseChart [data]="datosGraficoMensual" [options]="opcionesGraficoMensual" type="bar" role="img"
+          <canvas baseChart [plugins]="auroraChartPlugins" [data]="datosGraficoMensual" [options]="opcionesGraficoMensual" type="bar" role="img"
             aria-label="Tickets, incidentes, requerimientos y tareas por mes"></canvas>
         </div>
         <ng-template #resumenMensualVacio>
@@ -359,5 +348,7 @@
 
 
 </div>
+
+
 
 

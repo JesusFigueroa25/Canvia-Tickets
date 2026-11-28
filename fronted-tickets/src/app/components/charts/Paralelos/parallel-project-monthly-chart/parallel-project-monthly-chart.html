@@ -1,8 +1,8 @@
-<article class="chart-card" #panel>
+<article class="chart-card canvia-chart-v2" #panel>
   <button type="button" class="parallel-expand-btn" (click)="alternarPantallaCompleta(panel)" [attr.aria-label]="expandido ? 'Salir de pantalla completa' : 'Ampliar gráfico de proyectos'">
     <mat-icon>{{ expandido ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
   </button>
-  <header class="chart-header">
+  <header class="chart-header canvia-chart-header-v2">
     <div class="header-content"><div class="title-row"><span class="title-accent"></span><div>
       <h3>Tickets en Paralelo por Proyecto y Mes</h3>
       <p>Comparación mensual de tickets en paralelo por proyecto o cliente.</p>
@@ -38,3 +38,4 @@
   <div class="methodology-note">Cada barra representa tickets distintos del proyecto en el mes. Los acumulados mensuales pueden incluir un ticket en varios meses. La búsqueda y el tipo de ticket solo modifican este gráfico. Pulsa la leyenda para ocultar o mostrar proyectos.</div>
   <p *ngIf="errorPantallaCompleta" class="error-message" role="alert">{{ errorPantallaCompleta }}</p>
 </article>
+

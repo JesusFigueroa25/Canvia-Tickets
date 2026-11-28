@@ -4,8 +4,10 @@
 
     <!--  HEADER MASTER - STICKY-->
     <div class="header-master">
-        <header class="page-header">
-            <div class="page-header-content">
+        <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>task_alt</mat-icon></span>
+            <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
                 <h1>Requerimientos SLA</h1>
                 <p>
                     Monitoreo del cumplimiento SLA,
@@ -15,7 +17,7 @@
             </div>
 
             <!-- NAVEGACIÓN INTERNA -->
-            <nav class="section-nav" aria-label="Navegación del dashboard">
+            <nav class="section-nav canvia-hero-nav" aria-label="Navegación del dashboard">
                 <button type="button" (click)="irASeccion('graficos-principales')">Gráficos Principales</button>
                 <button type="button" (click)="irASeccion('sla-req-gral')"> SLA Req Gral. </button>
                 <button type="button" (click)="irASeccion('sla-req-categorias')"> SLA Req Categorías </button>
@@ -165,17 +167,6 @@
                 </div>
             </form>
 
-            <!-- RANGO DISPONIBLE -->
-            <div class="available-range" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-                <mat-icon>info</mat-icon>
-                <span>
-                    Datos disponibles:
-                    {{ opcionesFiltros.fecha_min | date:'dd/MM/yyyy':'UTC' }}
-                    al
-                    {{ opcionesFiltros.fecha_max | date:'dd/MM/yyyy':'UTC' }}
-                </span>
-            </div>
-
         </details>
 
         <!--
@@ -262,7 +253,7 @@
     <!-- GRÁFICOS PRINCIPALES -->
     <section id="graficos-principales" class="dashboard-section">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading">
             <h1>Gráficos Principales</h1>
             <p>
                 Distribución general, volumen operativo
@@ -410,7 +401,7 @@
     <!-- SLA REQ GRAL. -->
     <section id="sla-req-gral" class="dashboard-section">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading">
             <h1>SLA Req Gral.</h1>
             <p>
                 Análisis general del cumplimiento SLA,
@@ -524,7 +515,7 @@
     <!-- SLA REQ CATEGORÍAS -->
     <section id="sla-req-categorias" class="dashboard-section">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading">
             <h1>SLA Req Categorías</h1>
             <p>
                 Cumplimiento de SLA por categoría, tipo
@@ -594,7 +585,7 @@
     <!-- SLA REQ CATEGORÍAS 80/20 -->
     <section id="sla-req-categorias-8020" class="dashboard-section">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading">
             <h1>SLA Req Categorías 80/20</h1>
             <p>
                 Análisis de Pareto para identificar
@@ -636,7 +627,7 @@
 
   <!-- PRD 06: Análisis de resolutores -->
   <section id="resolutor-requirement-sla" class="dashboard-section">
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading">
       <h1>Resolutor</h1>
       <p>Rendimiento mensual y distribución de tickets por resolutor en requerimientos SLA.</p>
     </header>
@@ -692,7 +683,7 @@
 
     <section id="explorador-tickets" class="dashboard-section">
 
-        <header class="section-header">
+        <header class="section-header canvia-dashboard-heading">
             <h1>Explorador de Tickets</h1>
             <p>
                 Consulta los registros de Requerimientos SLA,
@@ -719,5 +710,6 @@
 
 
 </div>
+
 
 

@@ -6,11 +6,13 @@
 
   <div class="header-master">
 
-    <header class="page-header">
+    <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>analytics</mat-icon></span>
 
 
       <!-- TITULO DINAMICO DEL DASHBOARD -->
-      <div class="page-header-content">
+      <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
 
         <h1>
           Análisis de Incidentes
@@ -43,7 +45,7 @@
 
 
       <!-- NAVEGACION INTERNA -->
-      <nav class="section-nav" aria-label="Navegación del análisis">
+      <nav class="section-nav canvia-hero-nav" aria-label="Navegación del análisis">
 
         <button type="button" (click)="irASeccion('atribucion')">
           Atribución
@@ -79,7 +81,7 @@
 
 
         <!-- EXPORTAR REPORTE EJECUTIVO -->
-        <button mat-flat-button type="button" class="report-download-button"
+        <button mat-flat-button type="button" class="report-download-button canvia-hero-action"
           [disabled]="!reporteListo || exportandoReporte" (click)="descargarReporte()">
 
           <mat-icon>
@@ -478,10 +480,10 @@
 
   <section id="atribucion" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
 
       <div class="summary-section-heading">
-        <h1>Atribución de Incidentes</h1><button mat-flat-button type="button" class="executive-summary-button"
+        <h1>Atribución de Incidentes</h1><button mat-flat-button type="button" class="executive-summary-button canvia-hero-action"
           [disabled]="!puedeDescargarResumen" (click)="descargarResumen()"
           aria-label="Descargar Reporte 1: Resumen Ejecutivo de Incidentes">{{ exportandoResumen ? 'Preparando…' :
           'Reporte 1' }}</button>
@@ -535,7 +537,7 @@
   <!--SECCION 2 - ANALISIS DE CAUSAS-->
   <section id="analisis-causas" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
       <h1>Análisis de las Causas de los Incidentes</h1>
       <p>
         Clasificación técnica preliminar basada en
@@ -566,7 +568,7 @@
 
   <section id="tipos-incidente" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
 
       <h1>Tipos de Incidente</h1>
 
@@ -610,7 +612,7 @@
   <!-- SECCIÓN 3 - TOP DE SERVIDORES -->
   <section id="servidores" class="dashboard-section" *ngIf="hayServidores">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
       <h1>Top de Servidores con más Incidentes</h1>
       <p>
         Identificadores de servidores asociados
@@ -632,7 +634,7 @@
 
   <section id="cliente" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
       <h1>Cliente</h1>
       <p>
         Distribución de incidentes por proyecto y evolución
@@ -701,7 +703,7 @@
 
   <section id="resolutor" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
       <h1>Resolutor</h1>
       <p>
         Rendimiento mensual de los resolutores y comparación
@@ -763,7 +765,7 @@
   <section id="principales-hallazgos" class="dashboard-section">
 
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
 
       <h1>Principales Hallazgos</h1>
 
@@ -873,7 +875,7 @@
 
   <section id="conclusiones" class="dashboard-section">
 
-    <header class="section-header">
+    <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
       <h1>Conclusiones y Recomendaciones</h1>
       <p>
         Interpretación descriptiva de los resultados
@@ -962,4 +964,5 @@
 
 
 </div>
+
 

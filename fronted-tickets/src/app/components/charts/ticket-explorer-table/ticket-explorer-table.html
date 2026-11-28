@@ -1,5 +1,4 @@
-
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
   <!-- CABECERA -->
   <div class="table-header">
@@ -181,6 +180,8 @@
 
             <span
               class="cell-content"
+              [attr.data-canvia-priority]="columna.clave === 'Prioridad' ? formatearValor(ticket, columna) : null"
+              [attr.data-canvia-state]="columna.clave === 'Estado' ? formatearValor(ticket, columna) : null"
               [title]="formatearValor(ticket, columna)">
 
               {{ formatearValor(ticket, columna) }}

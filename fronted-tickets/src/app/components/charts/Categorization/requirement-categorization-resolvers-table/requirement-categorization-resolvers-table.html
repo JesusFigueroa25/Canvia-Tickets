@@ -1,4 +1,4 @@
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
   <div class="table-header">
 
@@ -30,11 +30,11 @@
   <!-- FILTRO DINÁMICO POR COLABORADOR -->
   <div class="resolver-filter-toolbar">
 
-    <mat-form-field appearance="outline" class="resolver-search-field">
+    <mat-form-field appearance="outline" class="resolver-search-field canvia-tokens canvia-material-project">
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select placeholder="Todos los colaboradores" [value]="resolutorSeleccionado"
+      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los colaboradores" [value]="resolutorSeleccionado"
         (openedChange)="abrirComboResolutor($event)" (selectionChange)="seleccionarResolutorDesdeCombo($event.value)">
 
         <!-- BUSCADOR -->

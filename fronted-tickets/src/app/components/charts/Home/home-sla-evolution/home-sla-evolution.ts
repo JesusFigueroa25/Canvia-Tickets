@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -10,6 +11,8 @@ import { HomeEvolucionSLAItem } from '../../../../models/home';
   styleUrl: './home-sla-evolution.css'
 })
 export class HomeSlaEvolution implements OnChanges {
+  readonly auroraChartPlugins = [auroraSoftChart()];
+
   @Input() datos: HomeEvolucionSLAItem[] = [];
 
   chartData: ChartData<'line', (number | null)[], string> = {
@@ -45,6 +48,19 @@ export class HomeSlaEvolution implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: (context) => {
             if (context.raw == null) {
@@ -82,6 +98,7 @@ export class HomeSlaEvolution implements OnChanges {
       },
 
       y: {
+      border: { dash: [2, 5] },
         suggestedMin: 80,
         max: 100,
         title: {
@@ -93,7 +110,7 @@ export class HomeSlaEvolution implements OnChanges {
           callback: (value) => `${value}%`
         },
         grid: {
-          color: '#edf0f2'
+          color: '#DCE8E2'
         }
       }
     }
@@ -137,7 +154,7 @@ export class HomeSlaEvolution implements OnChanges {
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.3,
           fill: false,
           spanGaps: false
@@ -155,7 +172,7 @@ export class HomeSlaEvolution implements OnChanges {
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.3,
           fill: false,
           spanGaps: false
@@ -164,3 +181,5 @@ export class HomeSlaEvolution implements OnChanges {
     };
   }
 }
+
+

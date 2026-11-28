@@ -1,14 +1,16 @@
 <div class="requirement-audit-page">
 
-    <header class="page-header">
-        <div class="page-header-content">
+    <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>fact_check</mat-icon></span>
+        <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
             <h1>Auditoría de Categorización</h1>
             <p>
                 Evaluación de coherencia entre las categorizaciones registradas
                 y las actividades descritas en los requerimientos.
             </p>
         </div>
-        <button mat-flat-button type="button" class="report-download-button"
+        <button mat-flat-button type="button" class="report-download-button canvia-hero-action"
             [disabled]="!reporteListo || exportandoReporte" [attr.aria-busy]="exportandoReporte"
             (click)="descargarReporte()">
             <mat-icon>{{ exportandoReporte ? 'hourglass_top' : 'download' }}</mat-icon>
@@ -200,20 +202,6 @@
 
         </form>
 
-        <!-- RANGO DISPONIBLE -->
-        <div class="filters-note" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-
-            <mat-icon>info_outline</mat-icon>
-
-            <span>
-                Datos disponibles:
-                {{ opcionesFiltros.fecha_min | date:'dd/MM/yyyy' }}
-                al
-                {{ opcionesFiltros.fecha_max | date:'dd/MM/yyyy' }}.
-                Solo se consideran los tickets vigentes de la agrupación anual.
-            </span>
-
-        </div>
 
         <div class="filters-note canvia-extension-sr" *ngIf="cargandoFiltros">
             <mat-icon>hourglass_top</mat-icon>
@@ -356,7 +344,7 @@
 
             <div class="execution-divider"></div>
 
-            <div class="execution-header">
+            <div class="execution-header canvia-dashboard-heading">
 
                 <div>
                     <h2>Estado de la Última Ejecución</h2>
@@ -472,11 +460,11 @@
         Cargando indicadores de categorización...
     </section>
 
-    <section class="kpi-area canvia-tokens" *ngIf="((cargandoFiltros && !filtrosListos) || (cargandoResumen)) && !resumen && !errorResumen" aria-hidden="true"><div class="section-heading"><h2>Indicadores generales</h2></div><div class="kpis-section"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></div></section>
+    <section class="kpi-area canvia-tokens" *ngIf="((cargandoFiltros && !filtrosListos) || (cargandoResumen)) && !resumen && !errorResumen" aria-hidden="true"><div class="section-heading canvia-dashboard-heading"><h2>Indicadores generales</h2></div><div class="kpis-section"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></div></section>
 
 <section class="kpi-area" *ngIf="resumen">
 
-        <div class="section-heading">
+        <div class="section-heading canvia-dashboard-heading">
             <div>
                 <h2>Indicadores de Categorización</h2>
                 <p>
@@ -646,5 +634,6 @@
 
 
 </div>
+
 
 

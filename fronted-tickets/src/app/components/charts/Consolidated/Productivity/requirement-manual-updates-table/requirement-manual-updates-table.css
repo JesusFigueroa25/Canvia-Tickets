@@ -138,3 +138,157 @@
     flex-basis: 100%;
   }
 }
+
+/* CANVIA — Aurora Futuristic Light | Fase 2.8.2
+   Estilos locales, sin modificar geometría de scroll, sticky, eventos ni totales. */
+.canvia-table-v3 {
+  --cv-table-ink: #102D25;
+  --cv-table-muted: #475467;
+  --cv-table-edge: #D8E8DF;
+  --cv-table-header: #E7F3ED;
+  --cv-table-hover: #F0FAF5;
+  --cv-table-total: #DCEFE5;
+  --cv-table-focus: #12633F;
+}
+:is(.table-card,.pareto-card,.evidence-card).canvia-table-v3:not(:fullscreen) {
+  background: linear-gradient(145deg, rgba(255,255,255,.97), rgba(251,254,252,.89));
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(0,52,33,.07), inset 0 0 0 1px rgba(22,131,91,.08);
+}
+:host-context(:fullscreen) .canvia-table-v3 { background: #FFFFFF; }
+.canvia-table-v3 :is(.table-header,.card-header,.dialog-header) :is(h2,h3) {
+  color: #102D25;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+.canvia-table-v3 :is(.table-header,.card-header,.dialog-header) p {
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.canvia-table-v3 :is(.table-header,.card-header) {
+  background: transparent;
+  box-shadow: none;
+}
+.canvia-table-v3 :is(.table-wrapper,.table-container,.table-scroll,.evidence-scroll,.dialog-table-wrapper) {
+  border: 1px solid #D8E8DF;
+  border-radius: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #A8DCC2 #F3F8F5;
+}
+.canvia-table-v3 :is(.table-wrapper,.table-container,.table-scroll,.evidence-scroll,.dialog-table-wrapper)::-webkit-scrollbar-thumb {
+  background: #A8DCC2;
+  border-radius: 999px;
+}
+.canvia-table-v3 :is(.table-wrapper,.table-container,.table-scroll,.evidence-scroll,.dialog-table-wrapper)::-webkit-scrollbar-thumb:hover { background: #63B891; }
+.canvia-table-v3 table { font-variant-numeric: tabular-nums; }
+.canvia-table-v3 :is(td,th) { border-bottom-color: #E5EEE9; }
+.canvia-table-v3 :is(.numeric,.numeric-cell,.number-cell,.number-column,.numeric-column,.metric-cell) { font-variant-numeric: tabular-nums; }
+.canvia-table-v3 :is(.table-count,.summary-item,.summary-pill,.count-pill,.resolvers-badge) {
+  border-radius: 12px;
+  border-color: #D8E8DF;
+}
+.canvia-table-v3 :is(.ticket-badge,.result-badge,.sla-badge,.percentage-value,.simultaneous-badge,.coincidence-badge,.evidence,.role) {
+  border-radius: 999px;
+  font-weight: 600;
+}
+.canvia-table-v3 :is(.table-expand-btn,.parallel-expand-btn,.expand-button,.detail-button,.evidence-button,.outline-btn,.page-button,.clear-search,.clear-selection):not(:disabled) {
+  border-radius: 10px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.canvia-table-v3 :is(.table-expand-btn,.parallel-expand-btn,.expand-button,.detail-button,.evidence-button,.outline-btn,.page-button):not(:disabled) {
+  background: #F2FCF5;
+  color: #12633F;
+  border-color: #A8DCC2;
+}
+.canvia-table-v3 :is(.table-expand-btn,.parallel-expand-btn,.expand-button,.detail-button,.evidence-button,.outline-btn,.page-button):hover:not(:disabled) {
+  background: #D1FAE5;
+  border-color: #16835B;
+}
+.canvia-table-v3 :is(.search-box,.search-control,.search-wrapper,.ticket-search-box,.resolver-search,.project-search,.metric-control) {
+  border-radius: 12px;
+}
+.canvia-table-v3 :is(.search-box,.search-control,.search-wrapper,.ticket-search-box,.resolver-search,.project-search):focus-within {
+  border-color: #12633F;
+  box-shadow: 0 0 0 2px rgba(22,131,91,.10);
+}
+.canvia-table-v3 select:not(:disabled) {
+  border-radius: 10px;
+  border-color: #A8DCC2;
+  color: #12633F;
+  background-color: #FFFFFF;
+  accent-color: #16835B;
+}
+.canvia-table-v3 :is(button,input,select,[tabindex]):focus-visible {
+  outline: 2px solid #12633F;
+  outline-offset: 2px;
+}
+.canvia-table-v3 :is(.table-footer,.pagination-controls) { border-top-color: #D8E8DF; }
+.canvia-table-v3 .page-indicator {
+  border-radius: 10px;
+  background: #E7F5EC;
+  color: #12633F;
+  padding: 7px 10px;
+}
+.canvia-table-v3 :is(.empty-cell,.no-data,.no-results,.empty-state) { color: #475467; }
+.canvia-table-v3 :is(.zero-value) { color: #667085; }
+/* Las superficies de diálogo son opacas para evitar pérdida de contraste. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+:host ::ng-deep .canvia-table-v3 mat-paginator {
+  background: transparent;
+  border-top-color: #D8E8DF;
+  color: #475467;
+}
+:host ::ng-deep .canvia-table-v3 mat-paginator .mat-mdc-icon-button:not(:disabled) { color: #12633F; border-radius: 10px; }
+:host ::ng-deep .canvia-table-v3 mat-paginator .mat-mdc-icon-button:hover:not(:disabled) { background: #E7F5EC; }
+:host ::ng-deep .canvia-table-v3 :is(mat-paginator,mat-form-field) .mdc-notched-outline__leading { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+:host ::ng-deep .canvia-table-v3 :is(mat-paginator,mat-form-field) .mdc-notched-outline__trailing { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+:host ::ng-deep .canvia-table-v3 mat-form-field.mat-focused:not(.mat-form-field-invalid) :is(.mdc-notched-outline__leading,.mdc-notched-outline__notch,.mdc-notched-outline__trailing) { border-color: #12633F !important; }
+:host ::ng-deep .canvia-table-v3 mat-form-field:not(.mat-form-field-disabled) .mat-mdc-form-field-icon-prefix { color: #12633F; }
+@media (max-width: 768px) {
+  :is(.table-card,.pareto-card,.evidence-card).canvia-table-v3:not(:fullscreen) { border-radius: 18px; }
+  .canvia-table-v3 :is(.table-header,.card-header,.dialog-header) :is(h2,h3) { font-size: 17px; }
+  .canvia-table-v3 .canvia-matrix-legend { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvia-table-v3 :is(button,select,input,td,tr) { transition: none !important; }
+}
+
+/* Las columnas fijas conservan fondos opacos y sus z-index originales. */
+.canvia-table-v3 table :is(thead th,.mat-mdc-header-cell) {
+  background-color: #E7F3ED;
+  color: #12633F;
+  font-weight: 650;
+  border-bottom-color: #CBE2D5;
+}
+.canvia-table-v3 table :is(thead th,.mat-mdc-header-cell):is(.total-column,.mat-column-total,.mat-column-cantidad) {
+  background-color: #D5EBDF;
+  color: #12633F;
+}
+.canvia-table-v3 table :is(tfoot td,.mat-mdc-footer-cell,.totals-row td,.total-row td,.total-row th) {
+  background-color: #DCEFE5;
+  border-top-color: #B8DCC9;
+  font-weight: 650;
+}
+.canvia-table-v3 table :is(tfoot td,.mat-mdc-footer-cell,.totals-row td):is(.grand-total,.total-column,.mat-column-total) { color: #12633F; }
+.canvia-table-v3 table tbody tr:not(.totals-row,.total-row,.staffing-row,.expanded-row,.evidence-row,.row-filtered,.row-selected,.resolver-selected,.description-selected,.month-row-selected,.resolver-row-selected,.detail-row-selected,.proyecto-seleccionado):hover > td:not(.heat-cell,.total-cell,.total-column,.mat-column-total,.mat-column-cantidad,.empty-cell,.no-data,.no-results,[colspan]) {
+  background-color: #F0FAF5;
+}

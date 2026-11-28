@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../../aurora-soft-chart';
 
 import {
   AfterViewInit,
@@ -225,10 +226,11 @@ export class RequirementParallelAttentionChart
           },
 
           grid: {
-            color: '#EEF1F5'
+            color: '#DCE8E2'
           },
 
           border: {
+      dash: [2, 5],
             display: false
           },
 
@@ -295,11 +297,19 @@ export class RequirementParallelAttentionChart
         },
 
         tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
           enabled: true,
-          backgroundColor: '#101828',
-          titleColor: '#FFFFFF',
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
           bodyColor: '#FFFFFF',
-          cornerRadius: 8,
+          cornerRadius: 12,
           padding: 12,
           displayColors: false,
 
@@ -342,7 +352,7 @@ export class RequirementParallelAttentionChart
           datasets: []
         },
         options: opciones,
-        plugins: [ChartDataLabels as unknown as Plugin<'bar'>]
+        plugins: [auroraSoftChart<'bar'>(), ChartDataLabels as unknown as Plugin<'bar'>]
       }
     );
 
@@ -374,7 +384,7 @@ export class RequirementParallelAttentionChart
         borderColor: this.colorMetrica,
 
         borderWidth: 0,
-        borderRadius: 6,
+        borderRadius: 8,
         borderSkipped: false,
 
         maxBarThickness: 25,
@@ -403,3 +413,5 @@ export class RequirementParallelAttentionChart
     return valor.toLocaleString('es-PE');
   }
 }
+
+

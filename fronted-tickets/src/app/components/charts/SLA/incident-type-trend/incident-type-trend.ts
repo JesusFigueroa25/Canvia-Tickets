@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { ChartData, ChartOptions } from 'chart.js';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -15,7 +16,7 @@ export class TendenciaTypeTrend implements OnChanges {
   @Input() datos: IncidentSLATendencia | RequirementSLATendenciaItem[] | null = null;
   @Input() entidad: 'incidentes' | 'requerimientos' = 'incidentes';
   @Output() rankingChange = new EventEmitter<{ desde: number; hasta: number; }>();
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
 
   rankingSeleccionado: string = '1-2';
   chartData: ChartData<'line', number[], string> = {
@@ -65,6 +66,19 @@ export class TendenciaTypeTrend implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: (context) => {
             const nombre = context.dataset.label ?? '';
@@ -180,7 +194,7 @@ export class TendenciaTypeTrend implements OnChanges {
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,
-          borderWidth: 2,
+          borderWidth: 3,
           tension: 0.3,
           fill: true
         };
@@ -226,7 +240,7 @@ export class TendenciaTypeTrend implements OnChanges {
           borderColor: color,
           backgroundColor: color,
           pointBackgroundColor: color,
-          borderWidth: 2,
+          borderWidth: 3,
           pointRadius: 3,
           pointHoverRadius: 5,
           tension: 0.3,
@@ -266,3 +280,4 @@ export class TendenciaTypeTrend implements OnChanges {
     });
   }
 }
+

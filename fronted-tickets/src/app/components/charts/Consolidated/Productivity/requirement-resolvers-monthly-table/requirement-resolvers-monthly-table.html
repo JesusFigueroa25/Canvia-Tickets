@@ -1,4 +1,4 @@
-<article class="table-card">
+<article class="table-card canvia-table-v3">
 
   <!-- ENCABEZADO -->
   <header class="table-header">
@@ -71,7 +71,8 @@
   </div>
 
   <!-- MATRIZ -->
-  <div class="table-wrapper" tabindex="0" aria-label="Matriz de dotación mensual por resolutor">
+  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>{{ metrica === 'actividad' ? 'Intensidad: participación mensual (1/0).' : 'Intensidad: proporción del total de tickets de cada fila.' }}</span></div>
+<div class="table-wrapper" tabindex="0" aria-label="Matriz de dotación mensual por resolutor">
 
     <table class="pivot-table">
 
@@ -155,13 +156,13 @@
             <td *ngFor="
                 let periodo of periodos;
                 trackBy: identificarPeriodo
-              " class="number-column" [class.zero-value]="obtenerValor(fila, periodo) === 0">
+              " class="number-column" [class.zero-value]="obtenerValor(fila, periodo) === 0"><span class="canvia-volume-cell" [style.--canvia-intensity]="metrica === 'actividad' ? obtenerValor(fila, periodo) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
               {{
               obtenerValor(fila, periodo) === 0
               ? '—'
               : formatearNumero(obtenerValor(fila, periodo))
               }}
-            </td>
+            </span></td>
 
             <!-- TOTAL POR RESOLUTOR -->
             <td class="total-column row-total">

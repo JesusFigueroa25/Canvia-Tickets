@@ -1,4 +1,4 @@
-<section class="table-card">
+<section class="table-card canvia-table-v3">
 
   <div class="table-header">
 
@@ -29,11 +29,11 @@
   <!-- FILTRO DINÁMICO POR MES -->
   <div class="monthly-filter-toolbar">
 
-    <mat-form-field appearance="outline" class="monthly-search-field">
+    <mat-form-field appearance="outline" class="monthly-search-field canvia-tokens canvia-material-project">
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select placeholder="Todos los meses" [value]="mesSeleccionado" (openedChange)="abrirComboMes($event)"
+      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los meses" [value]="mesSeleccionado" (openedChange)="abrirComboMes($event)"
         (selectionChange)="seleccionarMesDesdeCombo($event.value)">
 
         <!-- BUSCADOR -->

@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../charts/aurora-soft-chart';
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
@@ -20,6 +21,8 @@ interface DailyReportMesResumen {
   styleUrl: './daily-report.css'
 })
 export class DailyReport implements OnInit, OnDestroy {
+  readonly auroraChartPlugins = [auroraSoftChart()];
+
 
   // feat/mejoras-analisis-incidentes-gpt
   private readonly grupoResolutorPorDefecto = 'BASE DE DATOS Y EBS';
@@ -53,6 +56,19 @@ export class DailyReport implements OnInit, OnDestroy {
         labels: { usePointStyle: true, boxWidth: 9, padding: 18, color: '#667085' }
       },
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         callbacks: {
           label: context => `${context.dataset.label}: ${Number(context.parsed.y ?? 0).toLocaleString('es-PE')}`
         }
@@ -61,9 +77,10 @@ export class DailyReport implements OnInit, OnDestroy {
     scales: {
       x: { grid: { display: false }, ticks: { color: '#667085' } },
       y: {
+      border: { dash: [2, 5] },
         beginAtZero: true,
         ticks: { color: '#667085', precision: 0 },
-        grid: { color: '#E5E9EE' },
+        grid: { color: '#DCE8E2' },
         title: { display: true, text: 'Tickets', color: '#667085' }
       }
     },
@@ -522,7 +539,7 @@ export class DailyReport implements OnInit, OnDestroy {
       label: titulo,
       data: periodos.map(item => item[clave]),
       backgroundColor: periodos.map(item => !seleccionado || item.periodo === seleccionado ? color : tenue),
-      borderRadius: 5,
+      borderRadius: 8,
       maxBarThickness: 36,
       categoryPercentage: 0.8,
       barPercentage: 0.82
@@ -569,4 +586,6 @@ export class DailyReport implements OnInit, OnDestroy {
     return `${anio}-${mes}-${dia}`;
   }
 }
+
+
 

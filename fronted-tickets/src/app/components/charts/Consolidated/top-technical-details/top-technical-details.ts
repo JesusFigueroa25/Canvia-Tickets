@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -14,7 +15,7 @@ export class TopTechnicalDetails implements OnChanges {
   @Input() datos: IncidentConsolidatedTopDetallesOut | null = null;
   @Input() cargando = false;
 
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   readonly chartType: 'bar' = 'bar';
 
   anchoGrafico = 2200;
@@ -92,11 +93,12 @@ export class TopTechnicalDetails implements OnChanges {
         grace: '15%',
 
         border: {
+      dash: [2, 5],
           display: false
         },
 
         grid: {
-          color: '#edf0f2'
+          color: '#DCE8E2'
         },
 
         ticks: {
@@ -129,11 +131,18 @@ export class TopTechnicalDetails implements OnChanges {
       },
 
       tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      footerColor: '#D1FAE5',
+      cornerRadius: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
         enabled: true,
-        backgroundColor: '#ffffff',
-        titleColor: '#101828',
-        bodyColor: '#475467',
-        borderColor: '#e5e9ee',
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
+        bodyColor: '#FFFFFF',
+        borderColor: '#326856',
         borderWidth: 1,
         padding: 12,
         displayColors: false,
@@ -195,7 +204,7 @@ export class TopTechnicalDetails implements OnChanges {
           borderColor: items.map((_, index) => this.colores[index % this.colores.length]),
           hoverBackgroundColor: items.map((_, index) => this.colores[index % this.colores.length] + 'D9'),
           borderWidth: 1,
-          borderRadius: 6,
+          borderRadius: 8,
           maxBarThickness: 62,
           barPercentage: 0.76,
           categoryPercentage: 0.82
@@ -257,3 +266,4 @@ export class TopTechnicalDetails implements OnChanges {
     return lineas;
   }
 }
+

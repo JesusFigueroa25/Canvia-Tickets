@@ -1,21 +1,15 @@
 <div class="task-consolidated-page">
 
-  <header class="page-header">
-    <div class="page-header-content">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>checklist</mat-icon></span>
+    <div class="page-header-content canvia-hero-copy">
+        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
       <h1>Tareas Consolidadas</h1>
       <p>Análisis del volumen operativo, distribución de tareas y comportamiento de proyectos.</p>
     </div>
   </header>
 
   <section class="filters-card canvia-filter-card" aria-label="Filtros de Tareas Consolidadas">
-    <div class="filters-heading">
-      <div>
-        <h2>Filtros del dashboard</h2>
-        <p>Consulta los tickets según su fecha de apertura y criterios operativos.</p>
-      </div>
-      <mat-icon aria-hidden="true">tune</mat-icon>
-    </div>
-
     <form class="filters-form canvia-filter-form" [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()"
         [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
         [attr.inert]="cargandoFiltros ? '' : null">
@@ -134,10 +128,6 @@
       La fecha Desde no puede ser posterior a Hasta.
     </p>
 
-    <div class="available-range" *ngIf="opcionesFiltros.fecha_min && opcionesFiltros.fecha_max">
-      <mat-icon>info_outline</mat-icon>
-      Datos disponibles: {{ opcionesFiltros.fecha_min }} al {{ opcionesFiltros.fecha_max }}
-    </div>
   </section>
 
   <section class="status-card loading-card canvia-extension-sr" *ngIf="cargandoFiltros" role="status">
@@ -166,10 +156,10 @@
     <span>{{ mensaje }}</span>
   </section>
 
-  <section class="kpis-wrapper canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis" aria-hidden="true"><div class="section-heading"><h2>Indicadores generales</h2></div><div class="kpis-section"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></div></section>
+  <section class="kpis-wrapper canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis" aria-hidden="true"><div class="section-heading canvia-dashboard-heading canvia-heading-sunset"><h2>Indicadores generales</h2></div><div class="kpis-section"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></div></section>
 
 <section class="kpis-wrapper" *ngIf="kpis as indicadores" aria-label="Indicadores de Tareas Consolidadas">
-    <div class="section-heading">
+    <div class="section-heading canvia-dashboard-heading canvia-heading-sunset">
       <div>
         <h2>Indicadores generales</h2>
         <p>Resumen de los tickets de tareas bajo los filtros seleccionados.</p>
@@ -341,7 +331,7 @@
 
   <!-- PRD 06: Análisis de resolutores -->
   <section id="resolutor-task-consolidated" class="chart-full-width ticket-explorer-section">
-    <header class="ticket-explorer-header">
+    <header class="ticket-explorer-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Resolutor</h2>
       <p>Rendimiento mensual y distribución de tickets por resolutor en tareas.</p>
     </header>
@@ -400,7 +390,7 @@
     <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width ticket-explorer-section" *ngIf="(cargandoFiltros) && !(filtrosListos)" aria-hidden="true"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
     <section class="chart-full-width ticket-explorer-section" *ngIf="filtrosListos">
 
-    <header class="ticket-explorer-header">
+    <header class="ticket-explorer-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Explorador de Tickets</h2>
       <p>
         Consulta los registros de Tareas Consolidadas,
@@ -426,5 +416,6 @@
 
 
 </div>
+
 
 

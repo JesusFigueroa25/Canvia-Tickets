@@ -177,3 +177,148 @@
 @media (max-width: 420px) {
   .summary-grid { grid-template-columns: 1fr; }
 }
+
+
+/* CANVIA Aurora Soft — Fase 2.8.1. Estilos locales; geometría y lógica existentes. */
+.comparison-card {
+  background: var(--canvia-surface-card-translucent, rgba(255, 255, 255, .94));
+  border-color: var(--canvia-border-default, #E5E9EE);
+  box-shadow: var(--canvia-elevation-1, 0 2px 8px rgba(16, 24, 40, .06));
+}
+.comparison-card:not(:fullscreen) {
+  border-radius: var(--canvia-radius-lg, 16px);
+}
+.comparison-card .card-header h2,
+.comparison-card .card-header h3 {
+  color: var(--canvia-text-primary, #101828);
+  font-size: var(--canvia-font-size-card-title, 18px);
+  font-weight: var(--canvia-font-weight-card-title, 600);
+  overflow-wrap: anywhere;
+}
+.comparison-card .card-header p:not(.selection-hint) {
+  color: var(--canvia-text-secondary, #475467);
+  font-size: 13px;
+}
+@media (max-width: 768px) {
+.comparison-card .card-header h2,
+.comparison-card .card-header h3 {
+  font-size: 17px;
+}
+}
+.comparison-card .header-icon {
+  color: var(--canvia-text-brand, #12633F);
+}
+.comparison-card .legend-item {
+  font-size: 12px;
+}
+.comparison-card .empty-state {
+  color: var(--canvia-text-secondary, #475467);
+  font-size: 13px;
+}
+.comparison-card .empty-state p {
+  color: var(--canvia-text-secondary, #475467);
+  font-size: 13px;
+}
+.comparison-card .error-state {
+  color: var(--canvia-state-error-text, #B42318);
+  border-radius: var(--canvia-radius-md, 12px);
+}
+
+/* CANVIA — Aurora Futuristic Light V3 | Fase 2.8.1
+   Superficie cristalina y cabecera abierta. Alcance: solo tarjetas de gráficos marcadas V2. */
+.canvia-chart-v2:not(:fullscreen) {
+  background: linear-gradient(145deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.84) 58%, rgba(248,255,251,.78) 100%);
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(0,52,33,.075), 0 2px 5px rgba(16,24,40,.035), inset 0 0 0 1px rgba(22,131,91,.07);
+}
+.canvia-chart-v2 .canvia-chart-header-v2 {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(22,131,91,.13);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.canvia-chart-v2 .canvia-chart-header-v2 :is(h2,h3) {
+  color: #102D25;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.canvia-chart-v2 .canvia-chart-header-v2 p:not(.selection-hint) {
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.canvia-chart-v2 .canvia-chart-header-v2 .header-icon {
+  color: #12633F;
+  background: transparent;
+  border-radius: 0;
+}
+.canvia-chart-v2 :is(.legend-item,.legend-chip) {
+  border-radius: 999px;
+  background-color: rgba(232,246,238,.55);
+  color: #344054;
+}
+.canvia-chart-v2 :is(.legend-dot,.legend-color,.legend-swatch) {
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 3px rgba(22,131,91,.10);
+}
+.canvia-chart-v2 select:not(:disabled) {
+  color: #12633F;
+  border-color: #98A2B3;
+  border-radius: 12px;
+  background-color: rgba(255,255,255,.96);
+  accent-color: #16835B;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.canvia-chart-v2 select:not(:disabled):hover { border-color: #12633F; }
+.canvia-chart-v2 :is(select,button,input):focus-visible {
+  outline: 2px solid #12633F;
+  outline-offset: 2px;
+}
+.canvia-chart-v2 :is(.chart-expand-btn,.monthly-report-expand-btn,.parallel-expand-btn,.project-expand-btn):not(:disabled) {
+  color: #12633F;
+  background: #EAF7EF;
+  border-color: #B7DCCA;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,52,33,.06);
+}
+.canvia-chart-v2 :is(.chart-expand-btn,.monthly-report-expand-btn,.parallel-expand-btn,.project-expand-btn):hover:not(:disabled) {
+  background: #D1FAE5;
+  border-color: #12633F;
+}
+.canvia-chart-v2 :is(.chart-scroll,.chart-viewport,.chart-container,.monthly-report-chart) {
+  scrollbar-color: #A8DCC2 transparent;
+  scrollbar-width: thin;
+}
+/* Canvas transparente: sin el rectángulo menta de V2. */
+.canvia-chart-v2 canvas {
+  background: transparent;
+  border-radius: 0;
+}
+/* El centro HTML queda por debajo del canvas transparente para que el tooltip lo cubra. */
+.canvia-chart-v2 :has(> .donut-center) > canvas {
+  position: relative;
+  z-index: 1;
+}
+.canvia-chart-v2 .donut-center {
+  z-index: 0;
+  pointer-events: none;
+}
+.canvia-chart-v2 .donut-center strong {
+  color: #003421;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+.canvia-chart-v2 :is(.empty-state,.chart-empty,.monthly-report-empty) { color: #475467; }
+@media (max-width: 768px) {
+  .canvia-chart-v2 .canvia-chart-header-v2 :is(h2,h3) { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvia-chart-v2 :is(select,button,input) { transition: none; }
+}

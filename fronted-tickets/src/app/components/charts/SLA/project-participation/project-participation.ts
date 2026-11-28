@@ -1,3 +1,4 @@
+import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -13,7 +14,7 @@ export class ProjectParticipation
 
   implements OnChanges {
   @Input() datos: RequirementSLAParticipacionProyectoItem[] = [];
-  readonly chartPlugins = [ChartDataLabels];
+  readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   chartData: ChartData<'doughnut', number[], string> = {
     labels: [],
     datasets: []
@@ -99,6 +100,19 @@ export class ProjectParticipation
         },
 
         tooltip: {
+      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+      backgroundColor: '#12372D',
+      titleColor: '#D1FAE5',
+      bodyColor: '#FFFFFF',
+      footerColor: '#D1FAE5',
+      borderColor: '#326856',
+      borderWidth: 1,
+      cornerRadius: 12,
+      padding: 12,
+      titleSpacing: 4,
+      bodySpacing: 5,
+      caretSize: 6,
+      boxPadding: 5,
           callbacks: {
             title: (items) => {
               if (!items.length) {
@@ -181,3 +195,4 @@ export class ProjectParticipation
   }
 
 }
+
