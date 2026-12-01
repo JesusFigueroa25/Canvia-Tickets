@@ -1,19 +1,9 @@
 import { auroraSoftChart } from '../../../aurora-soft-chart';
-
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  ViewChild
-} from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
 import type { Plugin } from 'chart.js';
 import Chart from 'chart.js/auto';
 import type { ChartDataset, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
-
 import {
   RequirementDotacionGrafico,
   RequirementDotacionResumen,
@@ -60,16 +50,12 @@ export class RequirementResolversMonthlyChart
     'SEP', 'OCT', 'NOV', 'DIC'
   ];
 
-  // ======================================================
   // CICLO DE VIDA
-  // ======================================================
-
   ngAfterViewInit(): void {
     this.crearGrafico();
   }
 
   ngOnChanges(): void {
-
     if (
       this.proyectoActivo &&
       !this.datos?.proyectos.some(
@@ -87,10 +73,7 @@ export class RequirementResolversMonthlyChart
     this.chart = null;
   }
 
-  // ======================================================
   // DATOS VISIBLES
-  // ======================================================
-
   get seriesVisibles(): RequirementDotacionSerie[] {
 
     const proyectos = this.datos?.proyectos ?? [];
@@ -113,33 +96,19 @@ export class RequirementResolversMonthlyChart
   }
 
   get anchoMinimoGrafico(): number {
-
     const cantidadMeses = this.datos?.periodos.length ?? 0;
-
     const espacioPorMes = this.proyectoActivo ? 105 : 155;
-
     return Math.max(760, cantidadMeses * espacioPorMes);
   }
 
-  // ======================================================
   // FILTRO VISUAL
-  // ======================================================
-
   seleccionarProyecto(evento: Event): void {
-
     const select = evento.target as HTMLSelectElement;
-
     this.proyectoActivo = select.value;
-
-    // Solo cambia las series visibles.
-    // No altera los filtros globales ni solicita nuevos datos.
     this.actualizarGrafico();
   }
 
-  // ======================================================
   // CREAR CHART.JS
-  // ======================================================
-
   private crearGrafico(): void {
 
     if (!this.resolversCanvas || this.chart) {
@@ -257,14 +226,14 @@ export class RequirementResolversMonthlyChart
         },
 
         tooltip: {
-      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-      footerColor: '#D1FAE5',
-      borderColor: '#326856',
-      borderWidth: 1,
-      titleSpacing: 4,
-      bodySpacing: 5,
-      caretSize: 6,
-      boxPadding: 5,
+          animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+          footerColor: '#D1FAE5',
+          borderColor: '#326856',
+          borderWidth: 1,
+          titleSpacing: 4,
+          bodySpacing: 5,
+          caretSize: 6,
+          boxPadding: 5,
           enabled: true,
           backgroundColor: '#12372D',
           titleColor: '#D1FAE5',
@@ -322,10 +291,7 @@ export class RequirementResolversMonthlyChart
     this.actualizarGrafico();
   }
 
-  // ======================================================
   // ACTUALIZAR GRÁFICO
-  // ======================================================
-
   private actualizarGrafico(): void {
 
     if (!this.chart) {
@@ -333,9 +299,7 @@ export class RequirementResolversMonthlyChart
     }
 
     const periodos = this.datos?.periodos ?? [];
-
     const series = this.seriesVisibles;
-
     const datasets: ChartDataset<'bar', number[]>[] =
       series.map(serie => {
 
@@ -383,10 +347,7 @@ export class RequirementResolversMonthlyChart
     this.chart.update();
   }
 
-  // ======================================================
   // FORMATEO DE MESES
-  // ======================================================
-
   formatearPeriodo(periodo: string): string {
 
     if (!periodo) {
@@ -417,10 +378,7 @@ export class RequirementResolversMonthlyChart
     return `${this.meses[mes - 1]} ${anio}`;
   }
 
-  // ======================================================
   // FORMATEO DE PROYECTOS
-  // ======================================================
-
   nombreVisibleProyecto(proyecto: string): string {
 
     return proyecto
@@ -437,10 +395,7 @@ export class RequirementResolversMonthlyChart
       : nombre;
   }
 
-  // ======================================================
   // UTILIDADES
-  // ======================================================
-
   formatearNumero(valor: number): string {
     return valor.toLocaleString('es-PE');
   }
@@ -448,7 +403,6 @@ export class RequirementResolversMonthlyChart
   get textoPeriodo(): string {
 
     const periodos = this.datos?.periodos ?? [];
-
     if (!periodos.length) {
       return 'Sin período';
     }

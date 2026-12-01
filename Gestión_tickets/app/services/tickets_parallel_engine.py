@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from heapq import heappop, heappush
 import re
-from unicodedata import normalize
 from unicodedata import normalize, combining
 
 INCIDENT = "Incident"
@@ -284,7 +283,19 @@ class ParallelSnapshot:
             tamano=tamano
         )
 
-    def detail(self, eligible, ticket_id, tipo, resolutor):
+    def detail(
+        self,
+        eligible,
+        ticket_id,
+        tipo,
+        resolutor,
+        originals=None
+    ):
+        fuente_originales = (
+            self.originals
+            if originals is None
+            else originals
+        )
         requested = _text_key(normalize_actor(resolutor))
         keys = [k for k in self.explorer if k[:2] in eligible and k[0] == ticket_id and k[1] == tipo
                 and _text_key(k[2]) == requested]
@@ -296,7 +307,7 @@ class ParallelSnapshot:
             p = self.parents[rel.other]
             evidence = []
             for role, actor_key in (("Seleccionado", key), ("Relacionado", (*rel.other, key[2]))):
-                for row in self.originals.get(actor_key, ()):
+                for row in fuente_originales.get(actor_key, ()):
                     if row["Inicio"] < rel.end and row["Fin"] > rel.start:
                         evidence.append(dict(rol=role, ticket_padre=row["Ticket_Padre"], ticket_origen=row["Ticket_Origen"],
                                              tipo_origen=row["Tipo_Origen"], report_time_id=row["Report_Time_ID"],

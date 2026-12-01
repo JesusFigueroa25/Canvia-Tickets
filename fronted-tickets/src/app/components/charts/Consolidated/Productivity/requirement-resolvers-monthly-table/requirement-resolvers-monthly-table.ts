@@ -1,18 +1,6 @@
 
-import {
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
-  ViewChild
-} from '@angular/core';
-
-import {
-  RequirementDotacionTabla
-} from '../../../../../models/requirement-consolidated';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import {RequirementDotacionTabla} from '../../../../../models/requirement-consolidated';
 
 type MetricaDotacion = 'tickets' | 'actividad';
 
@@ -20,6 +8,11 @@ interface DetalleProyectoResolutor {
   proyecto: string;
   periodo: string;
   tickets: number;
+}
+
+interface FilaDetalleProyecto {
+  proyecto: string;
+  mensual: Record<string, number>;
 }
 
 interface FilaMatrizDotacion {
@@ -45,6 +38,7 @@ export class RequirementResolversMonthlyTable implements OnChanges {
   @ViewChild('detalleDialog')
   detalleDialog?: ElementRef<HTMLDialogElement>;
   filaDetalle: FilaMatrizDotacion | null = null;
+  filasDetalleProyecto: FilaDetalleProyecto[] = [];
 
   @Input() cargando = false;
   @Input() error: string | null = null;
@@ -385,10 +379,48 @@ export class RequirementResolversMonthlyTable implements OnChanges {
     );
   }
 
+  private construirDetallePorProyecto(
+    fila: FilaMatrizDotacion
+  ): FilaDetalleProyecto[] {
+
+    const mapa = new Map<string, FilaDetalleProyecto>();
+    for (const detalle of fila.detalles) {
+      let proyecto = mapa.get(detalle.proyecto);
+      if (!proyecto) {
+
+        proyecto = {
+          proyecto: detalle.proyecto,
+          mensual: Object.create(null) as Record<string, number>
+        };
+
+        mapa.set(detalle.proyecto, proyecto);
+      }
+
+      proyecto.mensual[detalle.periodo] =
+        (proyecto.mensual[detalle.periodo] ?? 0) +
+        detalle.tickets;
+    }
+
+    return [...mapa.values()].sort((a, b) =>
+      this.nombreVisibleProyecto(a.proyecto).localeCompare(
+        this.nombreVisibleProyecto(b.proyecto),
+        'es',
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  identificarProyectoDetalle(
+    _indice: number,
+    fila: FilaDetalleProyecto
+  ): string {
+    return fila.proyecto;
+  }
+
 
   abrirDetalle(fila: FilaMatrizDotacion): void {
     this.filaDetalle = fila;
-
+    this.filasDetalleProyecto = this.construirDetallePorProyecto(fila);
     const dialogo = this.detalleDialog?.nativeElement;
 
     if (dialogo && !dialogo.open) {

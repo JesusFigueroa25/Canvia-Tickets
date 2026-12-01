@@ -89,7 +89,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   errorProductividad: string | null = null;
   granularidadProductividad: RequirementProductividadGranularidad = 'mes';
   paginaProductividad = 1;
-  tamanoProductividad = 10;
+  tamanoProductividad = 100;
   limiteGraficoProductividad = 10;
   private readonly cancelarProductividad$ = new Subject<void>();
 
@@ -98,7 +98,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   cargandoDotacion = false;
   errorDotacion: string | null = null;
   paginaDotacion = 1;
-  tamanoDotacion = 10;
+  tamanoDotacion = 100;
   limiteGraficoDotacion = 10;
   private readonly cancelarDotacion$ = new Subject<void>();
 
@@ -117,7 +117,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   cargandoActualizacionesManuales = false;
   errorActualizacionesManuales: string | null = null;
   paginaActualizacionesManuales = 1;
-  tamanoActualizacionesManuales = 25;
+  tamanoActualizacionesManuales = 100;
   limiteGraficoActualizacionesManuales = 10;
   resolutorActualizacionesManuales: string | null = null;
   private readonly cancelarActualizacionesManuales$ = new Subject<void>();

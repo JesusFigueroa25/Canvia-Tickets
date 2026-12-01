@@ -5,7 +5,6 @@
   <header class="chart-header canvia-chart-header-v2">
 
     <div class="header-content">
-
       <div class="title-row">
 
         <span class="title-accent"></span>
@@ -20,7 +19,6 @@
         </div>
 
       </div>
-
     </div>
 
     <!-- FILTRO VISUAL POR PROYECTO -->
@@ -118,11 +116,8 @@
       class="chart-state loading-state"
       *ngIf="cargando"
       role="status">
-
       <span class="loading-spinner"></span>
-
       <span>Actualizando dotación de resolutores...</span>
-
     </div>
 
 
@@ -131,13 +126,9 @@
       class="chart-state error-state"
       *ngIf="!cargando && error"
       role="alert">
-
       <span class="state-icon">!</span>
-
       <strong>No se pudo cargar el gráfico</strong>
-
       <span>{{ error }}</span>
-
     </div>
 
 
@@ -145,15 +136,11 @@
     <div
       class="chart-state empty-state"
       *ngIf="!cargando && !error && sinDatos">
-
       <span class="empty-icon">▤</span>
-
       <strong>Sin datos disponibles</strong>
-
       <span>
         No existen registros para los filtros seleccionados.
       </span>
-
     </div>
 
   </div>

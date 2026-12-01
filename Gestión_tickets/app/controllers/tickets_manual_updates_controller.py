@@ -1,22 +1,20 @@
 import logging
 from pathlib import Path
-
-from fastapi import (
-    APIRouter,
-    Depends,
-    File,
-    HTTPException,
-    UploadFile,
-)
+from fastapi import (APIRouter, Depends,File, HTTPException, UploadFile,)
 from sqlalchemy.orm import Session
-
 from app.database.sqlserver import get_sqlserver_db
 from app.etl.validator import ETLValidationError
-from app.schemas.tickets_manual_updates_schema import (
-    TicketsManualUpdatesImportOut,
-)
 from app.services import tickets_manual_updates_service
-
+from time import perf_counter
+from datetime import date
+from fastapi import Query
+from sqlalchemy.exc import DBAPIError
+from app.schemas.tickets_manual_updates_schema import (
+    TipoTicketParalelo, TicketsParallelFilters, TicketsParallelFiltersOut,
+    TicketsParallelKPIOut, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
+    TicketsParallelTicketsOut, TicketsParallelDetailOut, TicketsParallelProjectItem,
+    TicketsParallelResolverPage, TicketsParallelProjectPage, TicketsManualUpdatesImportOut
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,21 +100,6 @@ def importar_tickets_manual_updates(
     finally:
         archivo.file.close()
 
-
-# ============================================================
-# PASO 3: ENDPOINTS DE ATENCION PARALELA
-# ============================================================
-from datetime import date
-from fastapi import Query
-from sqlalchemy.exc import DBAPIError
-from app.schemas.tickets_manual_updates_schema import (
-    TipoTicketParalelo, TicketsParallelFilters, TicketsParallelFiltersOut,
-    TicketsParallelKPIOut, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
-    TicketsParallelTicketsOut, TicketsParallelDetailOut, TicketsParallelProjectItem,
-    TicketsParallelResolverPage, TicketsParallelProjectPage,
-)
-
-
 def _filtros_paralelos(
     desde: date | None = None,
     hasta: date | None = None,
@@ -146,19 +129,48 @@ def _filtros_paralelos(
 
 
 def _consulta(func, *args):
+    inicio = perf_counter()
+    estado = "OK"
     try:
         return func(*args)
+
     except HTTPException:
+        estado = "HTTP_ERROR"
         raise
+
     except ValueError as exc:
+        estado = "VALIDATION_ERROR"
         logger.warning("Error de validación en atención paralela: %s", exc)
-        raise HTTPException(status_code=422, detail="Rango o parámetros de análisis inválidos.") from exc
+
+        raise HTTPException(
+            status_code=422,
+            detail="Rango o parámetros de análisis inválidos."
+        ) from exc
+
     except (DBAPIError, ConnectionError) as exc:
+        estado = "DATABASE_ERROR"
         logger.exception("Error SQL Server en atención paralela.")
-        raise HTTPException(status_code=503, detail="No se pudo consultar SQL Server.") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="No se pudo consultar SQL Server."
+        ) from exc
+
     except Exception as exc:
+        estado = "INTERNAL_ERROR"
         logger.exception("Error interno en atención paralela.")
-        raise HTTPException(status_code=500, detail="Error interno en el análisis de atención paralela.") from exc
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno en el análisis de atención paralela."
+        ) from exc
+
+    finally:
+        logger.info(
+            "[PARALLEL ENDPOINT] %s | "
+            "estado=%s | tiempo=%.4fs",
+            func.__name__,
+            estado,
+            perf_counter() - inicio
+        )
 
 
 @router.get("/filters", response_model=TicketsParallelFiltersOut)

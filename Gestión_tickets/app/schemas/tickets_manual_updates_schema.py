@@ -1,47 +1,24 @@
 from pydantic import BaseModel, Field
-
-
-class TicketsManualUpdatesImportOut(BaseModel):
-
-    tipo: str = "tickets_manual_updates"
-
-    tabla_staging: str = "stg_tickets_manual_updates"
-
-    tabla_destino: str = "tickets_manual_updates"
-
-    lote_id: str
-
-    filas_excel: int = Field(ge=0)
-
-    # Registros de trabajo conservados por el ETL.
-    filas_procesadas: int = Field(ge=0)
-
-    filas_staging: int = Field(ge=0)
-
-    # Eventos sin cambios al reimportar. No son filas rechazadas.
-    duplicados: int = Field(ge=0)
-
-    nuevos: int = Field(ge=0)
-
-    modificados: int = Field(default=0, ge=0)
-
-    # Eventos de staging ya existentes con el mismo contenido.
-    sin_cambios: int = Field(ge=0)
-
-    tickets_distintos: int = Field(ge=0)
-
-    # Filas adicionales por Ticket_ID, conservadas en el ETL.
-    filas_ticket_repetido: int = Field(ge=0)
-
-    mensaje: str
-
-
-# PASO 3: contratos de análisis de atención paralela
 from datetime import date, datetime
 from typing import Literal
 
-TipoTicketParalelo = Literal["Incident", "Service Request"]
+class TicketsManualUpdatesImportOut(BaseModel):
+    tipo: str = "tickets_manual_updates"
+    tabla_staging: str = "stg_tickets_manual_updates"
+    tabla_destino: str = "tickets_manual_updates"
+    lote_id: str
+    filas_excel: int = Field(ge=0)
+    filas_procesadas: int = Field(ge=0)
+    filas_staging: int = Field(ge=0)
+    duplicados: int = Field(ge=0)
+    nuevos: int = Field(ge=0)
+    modificados: int = Field(default=0, ge=0)
+    sin_cambios: int = Field(ge=0)
+    tickets_distintos: int = Field(ge=0)
+    filas_ticket_repetido: int = Field(ge=0)
+    mensaje: str
 
+TipoTicketParalelo = Literal["Incident", "Service Request"]
 
 class TicketsParallelFilters(BaseModel):
     desde: date | None = None

@@ -1,16 +1,5 @@
 import { auroraSoftChart } from '../../../aurora-soft-chart';
-
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  OnDestroy,
-  Output,
-  ViewChild
-} from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
 
 import Chart from 'chart.js/auto';
 import type { ChartDataset, ChartOptions } from 'chart.js';
@@ -69,23 +58,19 @@ export class RequirementProductivityEvolution
   ];
 
 
-  // ============================================================
   // CICLO DE VIDA
-  // ============================================================
-
   ngAfterViewInit(): void {
     this.crearGrafico();
   }
 
   ngOnChanges(): void {
-
-    // Restaurar la selección si el proyecto desapareció
-    // por cambios en los filtros globales.
+    if (this.cargando || this.error) {
+      return;
+    }
     if (
+      this.datos &&
       this.proyectoActivo &&
-      !this.datos?.proyectos.some(
-        item => item.proyecto === this.proyectoActivo
-      )
+      !this.datos.proyectos.some(item => item.proyecto === this.proyectoActivo)
     ) {
       this.proyectoActivo = '';
     }
@@ -99,10 +84,7 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // PROYECTOS VISIBLES
-  // ============================================================
-
   get seriesVisibles(): RequirementProductividadSerie[] {
 
     const proyectos = this.datos?.proyectos ?? [];
@@ -125,40 +107,43 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // FILTROS LOCALES DEL GRÁFICO
-  // ============================================================
-
   seleccionarGranularidad(
     valor: RequirementProductividadGranularidad
   ): void {
 
-    if (
-      this.cargando ||
-      this.granularidad === valor
-    ) {
+    if ( this.cargando || this.granularidad === valor) {
       return;
     }
 
     this.granularidadChange.emit(valor);
   }
 
-  seleccionarProyecto(evento: Event): void {
+  seleccionarProyecto(evento: Event | string): void {
 
-    const select = evento.target as HTMLSelectElement;
+    if (this.cargando || this.error) {
+      return;
+    }
 
-    this.proyectoActivo = select.value;
+    const proyecto = typeof evento === 'string'
+      ? evento
+      : (evento.target as HTMLSelectElement).value;
 
-    // Es un filtro visual.
-    // No modifica los filtros globales del dashboard.
+    if (this.proyectoActivo === proyecto) {
+      return;
+    }
+
+    // El filtro sigue siendo exclusivamente visual.
+    this.proyectoActivo = proyecto;
     this.actualizarGrafico();
   }
 
+  identificarProyecto(_indice: number, serie: RequirementProductividadSerie): string {
+    return serie.proyecto;
+  }
 
-  // ============================================================
+
   // CREACIÓN CHART.JS
-  // ============================================================
-
   private crearGrafico(): void {
 
     if (!this.productivityCanvas) {
@@ -166,7 +151,6 @@ export class RequirementProductivityEvolution
     }
 
     const opciones: ChartOptions<'line'> = {
-
       responsive: true,
       maintainAspectRatio: false,
 
@@ -270,14 +254,14 @@ export class RequirementProductivityEvolution
         },
 
         tooltip: {
-      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-      footerColor: '#D1FAE5',
-      borderColor: '#326856',
-      borderWidth: 1,
-      titleSpacing: 4,
-      bodySpacing: 5,
-      caretSize: 6,
-      boxPadding: 5,
+          animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+          footerColor: '#D1FAE5',
+          borderColor: '#326856',
+          borderWidth: 1,
+          titleSpacing: 4,
+          bodySpacing: 5,
+          caretSize: 6,
+          boxPadding: 5,
           enabled: true,
           backgroundColor: '#12372D',
           titleColor: '#D1FAE5',
@@ -300,9 +284,7 @@ export class RequirementProductivityEvolution
 
             label: (context) => {
 
-              const serie =
-                this.seriesVisibles[context.datasetIndex];
-
+              const serie = this.seriesVisibles[context.datasetIndex];
               const proyecto =
                 serie?.proyecto ??
                 context.dataset.label ??
@@ -320,7 +302,7 @@ export class RequirementProductivityEvolution
     this.chart = new Chart<'line', number[], string>(
       this.productivityCanvas.nativeElement,
       {
-      plugins: [auroraSoftChart<'line'>()],
+        plugins: [auroraSoftChart<'line'>()],
         type: 'line',
 
         data: {
@@ -336,10 +318,7 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // ACTUALIZACIÓN DEL GRÁFICO
-  // ============================================================
-
   private actualizarGrafico(): void {
 
     if (!this.chart) {
@@ -347,9 +326,7 @@ export class RequirementProductivityEvolution
     }
 
     const periodos = this.datos?.periodos ?? [];
-
     const series = this.seriesVisibles;
-
     const datasets: ChartDataset<'line', number[]>[] =
       series.map(serie => {
 
@@ -402,10 +379,7 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // FORMATEO DE PERÍODOS
-  // ============================================================
-
   formatearEtiquetaPeriodo(periodo: string): string {
 
     if (!periodo) {
@@ -462,14 +436,8 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // FORMATEO DE PROYECTOS
-  // ============================================================
-
   nombreVisibleProyecto(proyecto: string): string {
-
-    // Ocultar código ALP inicial en la etiqueta visual,
-    // sin modificar el nombre original del backend.
     return proyecto
       .replace(/^\d{6}\s+/, '')
       .trim();
@@ -487,10 +455,7 @@ export class RequirementProductivityEvolution
   }
 
 
-  // ============================================================
   // UTILIDADES
-  // ============================================================
-
   formatearNumero(valor: number): string {
     return valor.toLocaleString('es-PE');
   }

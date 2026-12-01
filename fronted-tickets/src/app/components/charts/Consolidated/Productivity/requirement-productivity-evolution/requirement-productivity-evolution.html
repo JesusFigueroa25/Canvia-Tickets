@@ -1,4 +1,3 @@
-
 <article class="chart-card canvia-chart-v2">
 
   <!-- ENCABEZADO -->
@@ -27,30 +26,20 @@
 
         <span class="control-label">Granularidad</span>
 
-        <div class="granularity-selector" role="group"
-             aria-label="Granularidad del gráfico">
+        <div class="granularity-selector" role="group" aria-label="Granularidad del gráfico">
 
-          <button type="button"
-                  [class.active]="granularidad === 'dia'"
-                  [disabled]="cargando"
-                  [attr.aria-pressed]="granularidad === 'dia'"
-                  (click)="seleccionarGranularidad('dia')">
+          <button type="button" [class.active]="granularidad === 'dia'" [disabled]="cargando"
+            [attr.aria-pressed]="granularidad === 'dia'" (click)="seleccionarGranularidad('dia')">
             Diaria
           </button>
 
-          <button type="button"
-                  [class.active]="granularidad === 'semana'"
-                  [disabled]="cargando"
-                  [attr.aria-pressed]="granularidad === 'semana'"
-                  (click)="seleccionarGranularidad('semana')">
+          <button type="button" [class.active]="granularidad === 'semana'" [disabled]="cargando"
+            [attr.aria-pressed]="granularidad === 'semana'" (click)="seleccionarGranularidad('semana')">
             Semanal
           </button>
 
-          <button type="button"
-                  [class.active]="granularidad === 'mes'"
-                  [disabled]="cargando"
-                  [attr.aria-pressed]="granularidad === 'mes'"
-                  (click)="seleccionarGranularidad('mes')">
+          <button type="button" [class.active]="granularidad === 'mes'" [disabled]="cargando"
+            [attr.aria-pressed]="granularidad === 'mes'" (click)="seleccionarGranularidad('mes')">
             Mensual
           </button>
 
@@ -61,25 +50,25 @@
       <!-- FILTRO VISUAL POR PROYECTO -->
       <div class="control-group project-control">
 
-        <label class="control-label" for="productivity-project">
+        <label class="control-label" id="productivity-project-label">
           Proyecto
         </label>
 
-        <select id="productivity-project"
-                [value]="proyectoActivo"
-                [disabled]="!datos?.proyectos?.length"
-                (change)="seleccionarProyecto($event)">
-
-          <option value="">
-            Todos los proyectos (Top 10)
-          </option>
-
-          <option *ngFor="let serie of datos?.proyectos ?? []"
-                  [value]="serie.proyecto">
-            {{ nombreVisibleProyecto(serie.proyecto) }}
-          </option>
-
-        </select>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          class="productivity-project-field canvia-tokens canvia-material-project">
+          <mat-select id="productivity-project" aria-labelledby="productivity-project-label" [value]="proyectoActivo"
+            [disabled]="cargando || !!error || !datos?.proyectos?.length"
+            (selectionChange)="seleccionarProyecto($event.value)"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            <mat-option value="">
+              Todos los proyectos (Top 10)
+            </mat-option>
+            <mat-option *ngFor="let serie of datos?.proyectos ?? []; trackBy: identificarProyecto"
+              [value]="serie.proyecto">
+              {{ nombreVisibleProyecto(serie.proyecto) }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
 
       </div>
 
@@ -112,9 +101,7 @@
   <!-- GRÁFICO -->
   <div class="chart-viewport">
 
-    <canvas #productivityCanvas
-            role="img"
-            aria-label="Evolución de requerimientos por proyecto">
+    <canvas #productivityCanvas role="img" aria-label="Evolución de requerimientos por proyecto">
     </canvas>
 
 
@@ -129,8 +116,7 @@
 
 
     <!-- ERROR -->
-    <div class="chart-state error-state"
-         *ngIf="!cargando && error">
+    <div class="chart-state error-state" *ngIf="!cargando && error">
 
       <span class="state-icon">!</span>
 
@@ -142,8 +128,7 @@
 
 
     <!-- SIN DATOS -->
-    <div class="chart-state empty-state"
-         *ngIf="!cargando && !error && sinDatos">
+    <div class="chart-state empty-state" *ngIf="!cargando && !error && sinDatos">
 
       <span class="empty-icon">▤</span>
 
@@ -172,4 +157,3 @@
   </footer>
 
 </article>
-
