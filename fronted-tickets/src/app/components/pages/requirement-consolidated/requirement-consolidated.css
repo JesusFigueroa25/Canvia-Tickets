@@ -1,4 +1,3 @@
-
 /* Página y colores */
 :host {
   display: block;
@@ -71,12 +70,7 @@
 .filters-form {
   display: grid;
   grid-template-columns:
-    minmax(230px, 1.25fr)
-    minmax(135px, 0.55fr)
-    minmax(180px, 0.8fr)
-    minmax(200px, 0.8fr)
-    minmax(200px, 0.8fr)
-    auto;
+    minmax(230px, 1.25fr) minmax(135px, 0.55fr) minmax(180px, 0.8fr) minmax(200px, 0.8fr) minmax(200px, 0.8fr) auto;
   align-items: end;
   gap: 14px;
   width: 100%;
@@ -213,7 +207,7 @@
   margin-top: 18px;
 }
 
-.kpis-section > * {
+.kpis-section>* {
   min-width: 0;
 }
 
@@ -227,7 +221,7 @@
   margin-top: 24px;
 }
 
-.projects-section > * {
+.projects-section>* {
   display: block;
   width: 100%;
   min-width: 0;
@@ -264,7 +258,7 @@
   scroll-snap-align: start;
 }
 
-.chart-scroll-item > :not(.chart-expand-btn) {
+.chart-scroll-item> :not(.chart-expand-btn) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -299,7 +293,7 @@
   margin-top: 24px;
 }
 
-.chart-full-width > :not(.chart-expand-btn) {
+.chart-full-width> :not(.chart-expand-btn) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -486,10 +480,10 @@
 
 /* COMPONENTES HIJOS */
 
-.chart-expandable > app-volume-month,
-.chart-expandable > app-category-distribution,
-.chart-expandable > app-project-monthly-top,
-.chart-expandable > app-priority-monthly-stack {
+.chart-expandable>app-volume-month,
+.chart-expandable>app-category-distribution,
+.chart-expandable>app-project-monthly-top,
+.chart-expandable>app-priority-monthly-stack {
   display: block;
   width: 100%;
   min-width: 0;
@@ -497,7 +491,7 @@
 
 /* BOTÓN PANTALLA COMPLETA*/
 
-.chart-expandable > .chart-expand-btn {
+.chart-expandable>.chart-expand-btn {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -525,18 +519,18 @@
   transition: 0.2s ease;
 }
 
-.chart-expandable > .chart-expand-btn:hover {
+.chart-expandable>.chart-expand-btn:hover {
   color: #FF620F;
   background: #FFF4ED;
   border-color: #FF620F;
 }
 
-.chart-expandable > .chart-expand-btn:focus-visible {
+.chart-expandable>.chart-expand-btn:focus-visible {
   outline: 2px solid #FF620F;
   outline-offset: 2px;
 }
 
-.chart-expandable > .chart-expand-btn mat-icon {
+.chart-expandable>.chart-expand-btn mat-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -571,10 +565,10 @@
 
 /* COMPONENTES HIJOS EN PANTALLA COMPLETA */
 
-.chart-expandable:fullscreen > app-volume-month,
-.chart-expandable:fullscreen > app-category-distribution,
-.chart-expandable:fullscreen > app-project-monthly-top,
-.chart-expandable:fullscreen > app-priority-monthly-stack {
+.chart-expandable:fullscreen>app-volume-month,
+.chart-expandable:fullscreen>app-category-distribution,
+.chart-expandable:fullscreen>app-project-monthly-top,
+.chart-expandable:fullscreen>app-priority-monthly-stack {
   display: flex;
   flex-direction: column;
 
@@ -604,9 +598,7 @@
 
 /* CONTENEDORES DIRECTOS DEL GRÁFICO */
 
-:host ::ng-deep
-.chart-expandable:fullscreen
-.chart-card > .chart-container {
+:host ::ng-deep .chart-expandable:fullscreen .chart-card>.chart-container {
   flex: 1 1 auto;
 
   width: 100%;
@@ -618,9 +610,7 @@
 
 /* CONTENEDORES CON SCROLL INTERNO */
 
-:host ::ng-deep
-.chart-expandable:fullscreen
-.chart-card > .chart-scroll {
+:host ::ng-deep .chart-expandable:fullscreen .chart-card>.chart-scroll {
   flex: 1 1 auto;
 
   width: 100%;
@@ -633,17 +623,14 @@
 
 /* GRÁFICO DENTRO DEL SCROLL */
 
-:host ::ng-deep
-.chart-expandable:fullscreen
-.chart-scroll > .chart-container {
+:host ::ng-deep .chart-expandable:fullscreen .chart-scroll>.chart-container {
   height: 100% !important;
   min-height: 0 !important;
 }
 
 /* ESPACIO PARA EL BOTÓN*/
 
-:host ::ng-deep
-.chart-expandable .chart-header {
+:host ::ng-deep .chart-expandable .chart-header {
   padding-right: 55px;
 }
 
@@ -655,7 +642,7 @@
     padding: 52px 12px 12px;
   }
 
-  .chart-expandable > .chart-expand-btn {
+  .chart-expandable>.chart-expand-btn {
     top: 10px;
     right: 10px;
   }
@@ -669,8 +656,7 @@
    ============================================== */
 
 /* Permitir que la tarjeta ocupe toda la pantalla */
-:host ::ng-deep
-.chart-expandable:fullscreen app-category-distribution .chart-card {
+:host ::ng-deep .chart-expandable:fullscreen app-category-distribution .chart-card {
   display: flex;
   flex-direction: column;
 
@@ -681,14 +667,12 @@
 }
 
 /* Mantener el encabezado en su tamaño natural */
-:host ::ng-deep
-.chart-expandable:fullscreen app-category-distribution .chart-header {
+:host ::ng-deep .chart-expandable:fullscreen app-category-distribution .chart-header {
   flex: 0 0 auto;
 }
 
 /* Expandir el área disponible para el gráfico */
-:host ::ng-deep
-.chart-expandable:fullscreen app-category-distribution .chart-viewport {
+:host ::ng-deep .chart-expandable:fullscreen app-category-distribution .chart-viewport {
   display: flex;
   flex-direction: column;
 
@@ -702,8 +686,7 @@
 }
 
 /* Sobrescribir la altura fija de 330px del gráfico */
-:host ::ng-deep
-.chart-expandable:fullscreen app-category-distribution .chart-viewport > .chart-container {
+:host ::ng-deep .chart-expandable:fullscreen app-category-distribution .chart-viewport>.chart-container {
   position: relative;
 
   flex: 1 1 0;
@@ -727,8 +710,8 @@
 
 /* COMPONENTES HIJOS */
 
-.table-expandable > app-project-explorer-table,
-.table-expandable > app-ticket-explorer-table {
+.table-expandable>app-project-explorer-table,
+.table-expandable>app-ticket-explorer-table {
   display: block;
   width: 100%;
   min-width: 0;
@@ -759,8 +742,8 @@
 
 /* EXPANDIR COMPONENTES HIJOS */
 
-.table-expandable:fullscreen > app-project-explorer-table,
-.table-expandable:fullscreen > app-ticket-explorer-table {
+.table-expandable:fullscreen>app-project-explorer-table,
+.table-expandable:fullscreen>app-ticket-explorer-table {
   display: flex !important;
   flex-direction: column;
 
@@ -775,8 +758,7 @@
    TARJETAS INTERNAS
    ============================================== */
 
-:host ::ng-deep
-.table-expandable:fullscreen .table-card {
+:host ::ng-deep .table-expandable:fullscreen .table-card {
   display: flex;
   flex-direction: column;
 
@@ -791,8 +773,7 @@
 
 /* ENCABEZADOS */
 
-:host ::ng-deep
-.table-expandable:fullscreen .table-header {
+:host ::ng-deep .table-expandable:fullscreen .table-header {
   flex: 0 0 auto;
 }
 
@@ -800,12 +781,9 @@
    CONTENEDORES DE TABLAS
    ============================================== */
 
-:host ::ng-deep
-.table-expandable:fullscreen .table-container,
-:host ::ng-deep
-.table-expandable:fullscreen .table-scroll,
-:host ::ng-deep
-.table-expandable:fullscreen .table-wrapper {
+:host ::ng-deep .table-expandable:fullscreen .table-container,
+:host ::ng-deep .table-expandable:fullscreen .table-scroll,
+:host ::ng-deep .table-expandable:fullscreen .table-wrapper {
   flex: 1 1 auto;
 
   width: 100%;
@@ -822,8 +800,7 @@
    PAGINACIÓN
    ============================================== */
 
-:host ::ng-deep
-.table-expandable:fullscreen mat-paginator {
+:host ::ng-deep .table-expandable:fullscreen mat-paginator {
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
@@ -908,12 +885,12 @@
   box-sizing: border-box;
 }
 
-.productivity-chart > app-requirement-productivity-evolution,
-.productivity-chart > app-requirement-resolvers-monthly-chart,
-.productivity-chart > app-requirement-parallel-attention-chart,
-.productivity-table > app-requirement-productivity-table,
-.productivity-table > app-requirement-resolvers-monthly-table,
-.productivity-table > app-requirement-parallel-details-table {
+.productivity-chart>app-requirement-productivity-evolution,
+.productivity-chart>app-requirement-resolvers-monthly-chart,
+.productivity-chart>app-requirement-parallel-attention-chart,
+.productivity-table>app-requirement-productivity-table,
+.productivity-table>app-requirement-resolvers-monthly-table,
+.productivity-table>app-requirement-parallel-details-table {
   display: block;
   width: 100%;
   min-width: 0;
@@ -958,12 +935,12 @@
 }
 
 /* Estos componentes ocupan toda el área disponible en pantalla completa. */
-.productivity-chart.chart-expandable:fullscreen > app-requirement-productivity-evolution,
-.productivity-chart.chart-expandable:fullscreen > app-requirement-resolvers-monthly-chart,
-.productivity-chart.chart-expandable:fullscreen > app-requirement-parallel-attention-chart,
-.productivity-table.table-expandable:fullscreen > app-requirement-productivity-table,
-.productivity-table.table-expandable:fullscreen > app-requirement-resolvers-monthly-table,
-.productivity-table.table-expandable:fullscreen > app-requirement-parallel-details-table {
+.productivity-chart.chart-expandable:fullscreen>app-requirement-productivity-evolution,
+.productivity-chart.chart-expandable:fullscreen>app-requirement-resolvers-monthly-chart,
+.productivity-chart.chart-expandable:fullscreen>app-requirement-parallel-attention-chart,
+.productivity-table.table-expandable:fullscreen>app-requirement-productivity-table,
+.productivity-table.table-expandable:fullscreen>app-requirement-resolvers-monthly-table,
+.productivity-table.table-expandable:fullscreen>app-requirement-parallel-details-table {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -979,25 +956,38 @@
 }
 
 @media (max-width: 768px) {
-  .productivity-section { margin-top: 26px; gap: 12px; }
-  .productivity-section-header h2 { font-size: 19px; }
-  .productivity-section-header h2::before { height: 19px; }
-  .productivity-table-expand-btn { top: 10px; right: 10px; }
+  .productivity-section {
+    margin-top: 26px;
+    gap: 12px;
+  }
+
+  .productivity-section-header h2 {
+    font-size: 19px;
+  }
+
+  .productivity-section-header h2::before {
+    height: 19px;
+  }
+
+  .productivity-table-expand-btn {
+    top: 10px;
+    right: 10px;
+  }
 }
 
 
 /* ==========================================================
    ALCANCE 4 - COMPONENTES DE ACTUALIZACIONES MANUALES
    ========================================================== */
-.productivity-chart > app-requirement-manual-updates-chart,
-.productivity-table > app-requirement-manual-updates-table {
+.productivity-chart>app-requirement-manual-updates-chart,
+.productivity-table>app-requirement-manual-updates-table {
   display: block;
   width: 100%;
   min-width: 0;
 }
 
-.productivity-chart.chart-expandable:fullscreen > app-requirement-manual-updates-chart,
-.productivity-table.table-expandable:fullscreen > app-requirement-manual-updates-table {
+.productivity-chart.chart-expandable:fullscreen>app-requirement-manual-updates-chart,
+.productivity-table.table-expandable:fullscreen>app-requirement-manual-updates-table {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -1027,18 +1017,72 @@
 
 
 /* Fase 2.5.1 - skeletons iniciales; sin alterar hijos ni exportaciones. */
-.canvia-extension-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.canvia-extension-placeholder { min-width: 0; box-sizing: border-box; }
-.canvia-extension-kpi { min-height: 110px; }
-.canvia-extension-placeholder.canvia-extension-table { min-height: 260px; }
-.canvia-extension-placeholder.canvia-extension-bars, .canvia-extension-placeholder.canvia-extension-line, .canvia-extension-placeholder.canvia-extension-donut { min-height: 360px; }
-.canvia-extension-host:has(> .canvia-extension-overlay) { position: relative; min-height: var(--canvia-extension-min, 360px); }
-.canvia-extension-host:has(> .canvia-extension-overlay.canvia-extension-table) { --canvia-extension-min: 260px; }
-.canvia-extension-host > .canvia-extension-overlay { position: absolute; inset: 0; z-index: 30; background: #fff; border-radius: 16px; }
-.canvia-extension-placeholder:not(.canvia-extension-overlay) > div[aria-hidden="true"], .canvia-extension-placeholder:not(.canvia-extension-overlay) .canvia-skeleton { min-height: inherit; }
-.canvia-extension-overlay > div[aria-hidden="true"], .canvia-extension-overlay .canvia-skeleton { height: 100%; box-sizing: border-box; }
-.canvia-extension-host:has(> .canvia-extension-overlay) > button { visibility: hidden; }
-.canvia-extension-pending { visibility: hidden; }
+.canvia-extension-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.canvia-extension-placeholder {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.canvia-extension-kpi {
+  min-height: 110px;
+}
+
+.canvia-extension-placeholder.canvia-extension-table {
+  min-height: 260px;
+}
+
+.canvia-extension-placeholder.canvia-extension-bars,
+.canvia-extension-placeholder.canvia-extension-line,
+.canvia-extension-placeholder.canvia-extension-donut {
+  min-height: 360px;
+}
+
+.canvia-extension-host:has(> .canvia-extension-overlay) {
+  position: relative;
+  min-height: var(--canvia-extension-min, 360px);
+}
+
+.canvia-extension-host:has(> .canvia-extension-overlay.canvia-extension-table) {
+  --canvia-extension-min: 260px;
+}
+
+.canvia-extension-host>.canvia-extension-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #fff;
+  border-radius: 16px;
+}
+
+.canvia-extension-placeholder:not(.canvia-extension-overlay)>div[aria-hidden="true"],
+.canvia-extension-placeholder:not(.canvia-extension-overlay) .canvia-skeleton {
+  min-height: inherit;
+}
+
+.canvia-extension-overlay>div[aria-hidden="true"],
+.canvia-extension-overlay .canvia-skeleton {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.canvia-extension-host:has(> .canvia-extension-overlay)>button {
+  visibility: hidden;
+}
+
+.canvia-extension-pending {
+  visibility: hidden;
+}
 
 
 /* Fase 2.5.1 - prioridad de skeleton durante carga real, sin temporizadores. */
@@ -1059,20 +1103,26 @@
   box-shadow: none !important;
   pointer-events: none !important;
 }
-.canvia-extension-host:has(> .canvia-extension-overlay) > .canvia-extension-pending {
+
+.canvia-extension-host:has(> .canvia-extension-overlay)>.canvia-extension-pending {
   visibility: hidden;
   pointer-events: none;
 }
-.canvia-extension-host > .canvia-extension-overlay {
+
+.canvia-extension-host>.canvia-extension-overlay {
   /* Skeleton cubre la superficie del recurso, no la página ni un reporte. */
   z-index: 50;
   background: #FFFFFF;
 }
-.canvia-extension-host:has(> .canvia-extension-overlay) > button {
+
+.canvia-extension-host:has(> .canvia-extension-overlay)>button {
   visibility: hidden;
   pointer-events: none;
 }
-.canvia-initial-skeleton-group { min-width: 0; }
+
+.canvia-initial-skeleton-group {
+  min-width: 0;
+}
 
 
 
@@ -1086,6 +1136,7 @@
   background: rgba(255, 255, 255, .94);
   box-shadow: 0 2px 8px rgba(16, 24, 40, .06);
 }
+
 .filters-form.canvia-filter-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
@@ -1094,9 +1145,16 @@
   width: 100%;
   min-width: 0;
 }
+
 /* Las fechas conservan sus controles y referencias, pero comparten la grilla. */
-.canvia-filter-form > .date-range-fields { display: contents; }
-.canvia-filter-form > .project-filter { grid-column: auto; }
+.canvia-filter-form>.date-range-fields {
+  display: contents;
+}
+
+.canvia-filter-form>.project-filter {
+  grid-column: auto;
+}
+
 .canvia-filter-form .filter-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1104,7 +1162,8 @@
   align-content: start;
   min-width: 0;
 }
-.canvia-filter-form .filter-field > label {
+
+.canvia-filter-form .filter-field>label {
   grid-area: 1 / 1;
   margin: 0 0 6px;
   color: #475467;
@@ -1112,11 +1171,13 @@
   font-weight: 600;
   line-height: 18px;
 }
-.canvia-filter-form .filter-field > mat-form-field {
+
+.canvia-filter-form .filter-field>mat-form-field {
   grid-area: 2 / 1;
   width: 100%;
   min-width: 0;
 }
+
 /* Mantener el subscript de Material: errores y ayudas no se recortan. */
 :host ::ng-deep .canvia-filter-form .mat-mdc-form-field-infix {
   min-height: 44px;
@@ -1124,6 +1185,7 @@
   padding-bottom: 10px !important;
   box-sizing: border-box;
 }
+
 .canvia-filter-form .filter-actions {
   position: relative;
   display: flex;
@@ -1140,7 +1202,8 @@
   margin: 0;
   box-sizing: border-box;
 }
-.canvia-filter-form .filter-actions > button {
+
+.canvia-filter-form .filter-actions>button {
   flex: 1 1 88px;
   min-width: 0;
   width: auto;
@@ -1151,65 +1214,82 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.canvia-filter-form .filter-actions > button mat-icon {
-  width: 18px; height: 18px; font-size: 18px; margin-right: 4px;
+
+.canvia-filter-form .filter-actions>button mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  margin-right: 4px;
 }
-.canvia-filter-form .filter-actions > .clear-button:not(:disabled) {
+
+.canvia-filter-form .filter-actions>.clear-button:not(:disabled) {
   color: #12633F !important;
   background: #F2FCF5 !important;
   border: 1px solid #CBE7DB !important;
 }
-.canvia-filter-form .filter-actions > .clear-button:not(:disabled):hover {
+
+.canvia-filter-form .filter-actions>.clear-button:not(:disabled):hover {
   background: #E7F5EC !important;
 }
-.canvia-filter-form .filter-actions > .apply-button:not(:disabled) {
+
+.canvia-filter-form .filter-actions>.apply-button:not(:disabled) {
   color: #fdfeff !important;
   background: #FF620F !important;
   border: 1px solid #FF620F !important;
 }
-.canvia-filter-form .filter-actions > .apply-button:not(:disabled):hover {
+
+.canvia-filter-form .filter-actions>.apply-button:not(:disabled):hover {
   background: #FFB184 !important;
   border-color: #FFB184 !important;
 }
-.canvia-filter-form .filter-actions > button:disabled {
+
+.canvia-filter-form .filter-actions>button:disabled {
   color: #98A2B3 !important;
   background: #F2F4F7 !important;
   border: 1px solid #E5E9EE !important;
   opacity: 1 !important;
 }
-.canvia-filter-form .filter-actions > button:focus-visible {
+
+.canvia-filter-form .filter-actions>button:focus-visible {
   outline: 2px solid #12633F;
   outline-offset: 2px;
 }
+
 /* Se reutilizan las clases del tema Material de Reporte Diario en cada control
    y panel explícito. El estilo del buscador no cambia su comportamiento. */
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search {
   background: #FFFFFF;
   border-bottom-color: #E5E9EE;
 }
-::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search > mat-icon {
+
+::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search>mat-icon {
   color: #12633F;
 }
+
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search input::placeholder {
   color: #667085;
 }
+
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-clear:hover {
   color: #12633F;
   background: #E7F5EC;
 }
+
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search input:focus-visible,
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-clear:focus-visible {
   outline: 2px solid #12633F;
   outline-offset: -2px;
   border-radius: 6px;
 }
+
 /* Skeleton: misma celda que el control; el formulario conserva su montaje.
    Solo se activa mediante el estado real de carga de opciones del padre. */
-.canvia-filter-form.canvia-filter-loading .filter-field > mat-form-field,
-.canvia-filter-form.canvia-filter-loading .filter-actions > button {
+.canvia-filter-form.canvia-filter-loading .filter-field>mat-form-field,
+.canvia-filter-form.canvia-filter-loading .filter-actions>button {
   visibility: hidden;
   pointer-events: none;
 }
+
 .canvia-filter-form .canvia-filter-placeholder {
   display: block;
   grid-area: 2 / 1;
@@ -1222,6 +1302,7 @@
   animation: canvia-filter-shimmer 1.6s ease-in-out infinite;
   pointer-events: none;
 }
+
 .canvia-filter-form .canvia-filter-actions-placeholder {
   position: absolute;
   inset: 24px 0 0;
@@ -1231,19 +1312,39 @@
   gap: 8px;
   pointer-events: none;
 }
-.canvia-filter-form .canvia-filter-actions-placeholder > .canvia-filter-placeholder {
+
+.canvia-filter-form .canvia-filter-actions-placeholder>.canvia-filter-placeholder {
   flex: 1 1 88px;
 }
+
 @keyframes canvia-filter-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: 0% 0; }
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
 }
+
 @media (max-width: 768px) {
-  .filters-card.canvia-filter-card { padding: 16px; }
-  .filters-form.canvia-filter-form { grid-template-columns: minmax(0, 1fr); }
-  .canvia-filter-form .filter-actions { padding-top: 0; }
-  .canvia-filter-form .canvia-filter-actions-placeholder { top: 0; }
+  .filters-card.canvia-filter-card {
+    padding: 16px;
+  }
+
+  .filters-form.canvia-filter-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .canvia-filter-form .filter-actions {
+    padding-top: 0;
+  }
+
+  .canvia-filter-form .canvia-filter-actions-placeholder {
+    top: 0;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .canvia-filter-form .canvia-filter-placeholder {
     animation: none;
@@ -1254,29 +1355,33 @@
 
 /* CANVIA Aurora Soft — Fase 2.8.1. Estilos locales; geometría y lógica existentes. */
 .chart-expand-btn,
-.chart-expandable > .chart-expand-btn {
+.chart-expandable>.chart-expand-btn {
   background: var(--canvia-surface-green, #F2FCF5);
   border-color: #CBE7DB;
   border-radius: 10px;
   color: var(--canvia-text-brand, #12633F);
   transition: color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1)), background-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1)), border-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
+
 .chart-expand-btn:hover:not(:disabled),
-.chart-expandable > .chart-expand-btn:hover:not(:disabled) {
+.chart-expandable>.chart-expand-btn:hover:not(:disabled) {
   background: var(--canvia-aurora-mint, #D1FAE5);
   border-color: var(--canvia-text-brand, #12633F);
   color: var(--canvia-text-brand, #12633F);
 }
+
 .chart-expand-btn:focus-visible,
-.chart-expandable > .chart-expand-btn:focus-visible {
+.chart-expandable>.chart-expand-btn:focus-visible {
   outline: 2px solid var(--canvia-focus, #12633F);
   outline-offset: 2px;
 }
+
 @media (prefers-reduced-motion: reduce) {
-.chart-expand-btn,
-.chart-expandable > .chart-expand-btn {
-  transition: none;
-}
+
+  .chart-expand-btn,
+  .chart-expandable>.chart-expand-btn {
+    transition: none;
+  }
 }
 
 
@@ -1293,27 +1398,33 @@
   border: 0;
   box-shadow: none;
 }
-.canvia-page-hero > .canvia-hero-icon {
+
+.canvia-page-hero>.canvia-hero-icon {
   display: grid;
   place-items: center;
   align-self: start;
   width: 52px;
   height: 52px;
-  border: 1px solid rgba(255,255,255,.96);
+  border: 1px solid rgba(255, 255, 255, .96);
   border-radius: 17px;
-  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(222,248,234,.80));
+  background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(222, 248, 234, .80));
   color: #12633F;
-  box-shadow: 0 5px 14px rgba(0,52,33,.09), inset 0 1px 0 #fff;
+  box-shadow: 0 5px 14px rgba(0, 52, 33, .09), inset 0 1px 0 #fff;
   box-sizing: border-box;
 }
-.canvia-page-hero > .canvia-hero-icon mat-icon {
+
+.canvia-page-hero>.canvia-hero-icon mat-icon {
   width: 26px;
   height: 26px;
   font-size: 26px;
   line-height: 26px;
   color: inherit;
 }
-.canvia-page-hero > .canvia-hero-copy { min-width: 0; }
+
+.canvia-page-hero>.canvia-hero-copy {
+  min-width: 0;
+}
+
 .canvia-page-hero .canvia-hero-kicker {
   display: block;
   margin: 0 0 5px;
@@ -1323,6 +1434,7 @@
   letter-spacing: .095em;
   font-weight: 700;
 }
+
 .page-header.canvia-page-hero .canvia-hero-copy h1 {
   margin: 0;
   color: #102D25;
@@ -1332,6 +1444,7 @@
   letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
+
 .page-header.canvia-page-hero .canvia-hero-copy p {
   margin: 6px 0 0;
   color: #475467;
@@ -1339,8 +1452,12 @@
   line-height: 1.5;
   max-width: 86ch;
 }
-.canvia-page-hero .title-project { color: #12633F; }
-.canvia-page-hero > .canvia-hero-nav {
+
+.canvia-page-hero .title-project {
+  color: #12633F;
+}
+
+.canvia-page-hero>.canvia-hero-nav {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -1352,14 +1469,15 @@
   padding: 6px;
   margin: 2px 0 0;
   box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.96);
+  border: 1px solid rgba(255, 255, 255, .96);
   border-radius: 16px;
-  background: rgba(255,255,255,.65);
-  box-shadow: 0 3px 12px rgba(16,24,40,.055);
+  background: rgba(255, 255, 255, .65);
+  box-shadow: 0 3px 12px rgba(16, 24, 40, .055);
   overflow: visible;
   white-space: normal;
 }
-.canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action) {
+
+.canvia-page-hero>.canvia-hero-nav>button:not(.canvia-hero-action) {
   min-height: 38px;
   max-width: 100%;
   padding: 7px 13px;
@@ -1374,15 +1492,18 @@
   overflow-wrap: anywhere;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
-.canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action):hover:not(:disabled) {
+
+.canvia-page-hero>.canvia-hero-nav>button:not(.canvia-hero-action):hover:not(:disabled) {
   color: #12633F;
   background: #E7F5EC;
   border-color: #C6E5D3;
 }
-.canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action):active:not(:disabled) {
+
+.canvia-page-hero>.canvia-hero-nav>button:not(.canvia-hero-action):active:not(:disabled) {
   color: #fff;
   background: #12633F;
 }
+
 /* Sin estado activo persistente ficticio: se conservan los eventos de navegacion. */
 .canvia-dashboard-heading {
   border-inline-start: 3px solid #16835B;
@@ -1390,10 +1511,12 @@
   padding-inline-start: 13px;
   min-width: 0;
 }
+
 .canvia-dashboard-heading.canvia-heading-sunset {
   border-inline-start-color: #FF620F;
 }
-.canvia-dashboard-heading:is(.section-header,.section-heading,.productivity-section-header,.analysis-section-header,.report-times-section-header,.ticket-explorer-header,.execution-header,.results-heading,.kpis-heading) :is(h1,h2) {
+
+.canvia-dashboard-heading:is(.section-header, .section-heading, .productivity-section-header, .analysis-section-header, .report-times-section-header, .ticket-explorer-header, .execution-header, .results-heading, .kpis-heading) :is(h1, h2) {
   color: #102D25;
   font-size: clamp(19px, 1.65vw, 24px);
   font-weight: 650;
@@ -1402,14 +1525,25 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.canvia-dashboard-heading :is(h1,h2)::before { content: none; display: none; }
-.canvia-dashboard-heading p { color: #475467; font-size: 13px; line-height: 1.5; }
+
+.canvia-dashboard-heading :is(h1, h2)::before {
+  content: none;
+  display: none;
+}
+
+.canvia-dashboard-heading p {
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .canvia-dashboard-heading .productivity-section-label {
   color: #12633F;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .075em;
 }
+
 /* Solo botones existentes marcados; no cambia eventos, estados ni exportacion. */
 button.canvia-hero-action:not(:disabled) {
   --mat-button-filled-container-color: #12633F;
@@ -1424,31 +1558,95 @@ button.canvia-hero-action:not(:disabled) {
   color: #fff !important;
   background: #12633F !important;
   border: 1px solid #12633F !important;
-  box-shadow: 0 3px 8px rgba(0,52,33,.12);
+  box-shadow: 0 3px 8px rgba(0, 52, 33, .12);
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-button.canvia-hero-action:not(:disabled):hover { background: #0D5034 !important; box-shadow: 0 5px 12px rgba(0,52,33,.18); }
-button.canvia-hero-action.refresh-button:not(:disabled) { color: #12633F !important; background: #F2FCF5 !important; border-color: #A8DCC2 !important; }
-button.canvia-hero-action.refresh-button:not(:disabled):hover { background: #D1FAE5 !important; }
-button.canvia-hero-action:disabled { box-shadow: none; }
-.canvia-hero-nav > button.canvia-hero-action { margin-inline-start: auto; }
-.canvia-hero-nav > button:focus-visible, button.canvia-hero-action:focus-visible {
+
+button.canvia-hero-action:not(:disabled):hover {
+  background: #0D5034 !important;
+  box-shadow: 0 5px 12px rgba(0, 52, 33, .18);
+}
+
+button.canvia-hero-action.refresh-button:not(:disabled) {
+  color: #12633F !important;
+  background: #F2FCF5 !important;
+  border-color: #A8DCC2 !important;
+}
+
+button.canvia-hero-action.refresh-button:not(:disabled):hover {
+  background: #D1FAE5 !important;
+}
+
+button.canvia-hero-action:disabled {
+  box-shadow: none;
+}
+
+.canvia-hero-nav>button.canvia-hero-action {
+  margin-inline-start: auto;
+}
+
+.canvia-hero-nav>button:focus-visible,
+button.canvia-hero-action:focus-visible {
   outline: 2px solid #12633F;
   outline-offset: 3px;
 }
+
 @media (max-width: 1100px) {
-  .page-header.canvia-page-hero { grid-template-columns: 52px minmax(0,1fr); }
-  .canvia-page-hero > button.canvia-hero-action { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+  .page-header.canvia-page-hero {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .canvia-page-hero>button.canvia-hero-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-width: 100%;
+  }
 }
+
 @media (max-width: 768px) {
-  .page-header.canvia-page-hero { grid-template-columns: 44px minmax(0,1fr); gap: 10px 12px; margin-bottom: 16px; }
-  .canvia-page-hero > .canvia-hero-icon { width: 44px; height: 44px; border-radius: 14px; }
-  .canvia-page-hero > .canvia-hero-icon mat-icon { font-size: 23px; width: 23px; height: 23px; line-height: 23px; }
-  .canvia-page-hero > button.canvia-hero-action { grid-column: 1 / -1; justify-self: start; }
-  .canvia-page-hero > .canvia-hero-nav { gap: 4px; padding: 5px; }
-  .canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action) { min-height: 40px; padding: 7px 10px; }
-  .canvia-hero-nav > button.canvia-hero-action { margin-inline-start: 0; }
+  .page-header.canvia-page-hero {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px 12px;
+    margin-bottom: 16px;
+  }
+
+  .canvia-page-hero>.canvia-hero-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .canvia-page-hero>.canvia-hero-icon mat-icon {
+    font-size: 23px;
+    width: 23px;
+    height: 23px;
+    line-height: 23px;
+  }
+
+  .canvia-page-hero>button.canvia-hero-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .canvia-page-hero>.canvia-hero-nav {
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .canvia-page-hero>.canvia-hero-nav>button:not(.canvia-hero-action) {
+    min-height: 40px;
+    padding: 7px 10px;
+  }
+
+  .canvia-hero-nav>button.canvia-hero-action {
+    margin-inline-start: 0;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .canvia-hero-nav > button, button.canvia-hero-action { transition: none; }
+
+  .canvia-hero-nav>button,
+  button.canvia-hero-action {
+    transition: none;
+  }
 }

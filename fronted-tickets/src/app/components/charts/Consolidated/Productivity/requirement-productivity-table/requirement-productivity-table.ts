@@ -1,16 +1,5 @@
-
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output
-} from '@angular/core';
-
-import {
-  RequirementProductividadTabla,
-  RequirementProductividadProyectoItem
-} from '../../../../../models/requirement-consolidated';
-
+import { Component, EventEmitter, Input, Output} from '@angular/core';
+import { RequirementProductividadTabla, RequirementProductividadProyectoItem} from '../../../../../models/requirement-consolidated';
 
 type ColumnaOrden =
   | 'proyecto'
@@ -29,45 +18,24 @@ type ColumnaOrden =
 })
 export class RequirementProductivityTable {
 
-  // ============================================================
   // INPUTS Y OUTPUTS
-  // ============================================================
-
   @Input() datos: RequirementProductividadTabla | null = null;
-
   @Input() cargando = false;
-
   @Input() error: string | null = null;
+  @Output() paginaChange = new EventEmitter<{ pagina: number; tamano: number }>();
 
-  @Output() paginaChange =
-    new EventEmitter<{ pagina: number; tamano: number }>();
-
-
-  // ============================================================
   // BÚSQUEDA Y ORDENAMIENTO
-  // ============================================================
-
   busqueda = '';
-
   ordenColumna: ColumnaOrden = 'total_tickets';
-
   ordenDescendente = true;
-
   readonly tamanosPagina = [10, 25, 50, 100];
 
 
-  // ============================================================
   // FILAS VISIBLES
-  // ============================================================
-
   get filasVisibles(): RequirementProductividadProyectoItem[] {
 
     const registros = this.datos?.items ?? [];
-
-    const termino = this.busqueda
-      .trim()
-      .toLocaleLowerCase('es-PE');
-
+    const termino = this.busqueda.trim().toLocaleLowerCase('es-PE');
     const filtrados = registros.filter(item => {
 
       if (!termino) {
@@ -117,14 +85,9 @@ export class RequirementProductivityTable {
   }
 
 
-  // ============================================================
   // BÚSQUEDA
-  // ============================================================
-
   buscar(evento: Event): void {
-
     const input = evento.target as HTMLInputElement;
-
     this.busqueda = input.value;
   }
 
@@ -133,45 +96,34 @@ export class RequirementProductivityTable {
   }
 
 
-  // ============================================================
   // ORDENAMIENTO
-  // ============================================================
-
   ordenar(columna: ColumnaOrden): void {
 
     if (this.ordenColumna === columna) {
-
       this.ordenDescendente = !this.ordenDescendente;
-
       return;
     }
 
     this.ordenColumna = columna;
-
     this.ordenDescendente = columna !== 'proyecto';
   }
 
 
   indicadorOrden(columna: ColumnaOrden): string {
-
     if (this.ordenColumna !== columna) {
       return '↕';
     }
-
     return this.ordenDescendente ? '↓' : '↑';
   }
 
 
-  // ============================================================
   // PAGINACIÓN DESDE BACKEND
-  // ============================================================
-
   get paginaActual(): number {
     return this.datos?.pagina ?? 1;
   }
 
   get tamanoActual(): number {
-    return this.datos?.tamano ?? 25;
+    return this.datos?.tamano ?? 100;
   }
 
   get totalPaginas(): number {
@@ -248,42 +200,26 @@ export class RequirementProductivityTable {
     });
   }
 
-
-  // ============================================================
   // FORMATEO
-  // ============================================================
-
   nombreVisibleProyecto(proyecto: string): string {
-
-    // Ocultar código ALP inicial solo visualmente.
     return proyecto
       .replace(/^\d{6}\s+/, '')
       .trim();
   }
 
   formatearEntero(valor: number): string {
-
     return valor.toLocaleString('es-PE');
   }
 
   formatearPromedio(valor: number): string {
-
     return valor.toLocaleString('es-PE', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
   }
 
-
-  // ============================================================
   // TRACK BY
-  // ============================================================
-
-  identificarProyecto(
-    _indice: number,
-    item: RequirementProductividadProyectoItem
-  ): string {
-
+  identificarProyecto( _indice: number, item: RequirementProductividadProyectoItem): string {
     return item.proyecto;
   }
 

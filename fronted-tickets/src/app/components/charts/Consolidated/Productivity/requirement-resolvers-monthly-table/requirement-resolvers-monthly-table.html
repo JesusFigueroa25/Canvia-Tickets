@@ -19,8 +19,8 @@
 
     <div class="table-actions">
 
-      <!-- INDICADOR -->
-      <label class="metric-control">
+      <!-- INDICADOR  
+       <label class="metric-control">
         <span>Indicador</span>
 
         <select [value]="metrica" (change)="cambiarMetrica($event)" aria-label="Indicador de dotación">
@@ -31,7 +31,8 @@
             Participación (1/0)
           </option>
         </select>
-      </label>
+      </label>-->
+
 
       <!-- BUSCADOR -->
       <label class="search-control">
@@ -71,8 +72,10 @@
   </div>
 
   <!-- MATRIZ -->
-  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>{{ metrica === 'actividad' ? 'Intensidad: participación mensual (1/0).' : 'Intensidad: proporción del total de tickets de cada fila.' }}</span></div>
-<div class="table-wrapper" tabindex="0" aria-label="Matriz de dotación mensual por resolutor">
+  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>{{ metrica ===
+      'actividad' ? 'Intensidad: participación mensual (1/0).' : 'Intensidad: proporción del total de tickets de cada
+      fila.' }}</span></div>
+  <div class="table-wrapper" tabindex="0" aria-label="Matriz de dotación mensual por resolutor">
 
     <table class="pivot-table">
 
@@ -156,13 +159,15 @@
             <td *ngFor="
                 let periodo of periodos;
                 trackBy: identificarPeriodo
-              " class="number-column" [class.zero-value]="obtenerValor(fila, periodo) === 0"><span class="canvia-volume-cell" [style.--canvia-intensity]="metrica === 'actividad' ? obtenerValor(fila, periodo) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
-              {{
-              obtenerValor(fila, periodo) === 0
-              ? '—'
-              : formatearNumero(obtenerValor(fila, periodo))
-              }}
-            </span></td>
+              " class="number-column" [class.zero-value]="obtenerValor(fila, periodo) === 0"><span
+                class="canvia-volume-cell"
+                [style.--canvia-intensity]="metrica === 'actividad' ? obtenerValor(fila, periodo) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
+                {{
+                obtenerValor(fila, periodo) === 0
+                ? '—'
+                : formatearNumero(obtenerValor(fila, periodo))
+                }}
+              </span></td>
 
             <!-- TOTAL POR RESOLUTOR -->
             <td class="total-column row-total">
@@ -258,20 +263,16 @@
 
   <!-- PAGINACIÓN -->
   <footer class="table-footer">
-
     <div class="pagination-info">
       Resolutores / sin asignar
-
       <strong>{{ primerRegistro }}</strong>
       -
       <strong>{{ ultimoRegistro }}</strong>
-
       de
       <strong>{{ formatearNumero(totalRegistros) }}</strong>
     </div>
 
-    <div class="pagination-controls">
-
+    <!-- Paginator <div class="pagination-controls">
       <label class="page-size-control">
         <span>Registros</span>
 
@@ -300,8 +301,8 @@
         (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
         ›
       </button>
+    </div>-->
 
-    </div>
   </footer>
 
   <!-- METODOLOGÍA -->
@@ -317,9 +318,6 @@
       recibida de SQL Server.
     </span>
   </div>
-
-
-
 
 </article>
 
@@ -376,55 +374,66 @@
     <div class="dialog-section-title">
       <h3>Distribución por proyecto y mes</h3>
       <span>
-        {{ fila.detalles.length }} registros
+        {{ filasDetalleProyecto.length }} proyectos
       </span>
     </div>
 
-    <!-- TABLA DE DETALLE -->
-    <div class="dialog-table-wrapper">
-      <table class="dialog-table">
+
+    <!-- MATRIZ DE DETALLE POR PROYECTO Y MES -->
+    <div class="dialog-table-wrapper" tabindex="0" aria-label="Distribución mensual de tickets por proyecto">
+      <table class="dialog-table dialog-pivot-table">
 
         <thead>
           <tr>
-            <th>Proyecto / Cliente</th>
-            <th>Período</th>
-            <th class="align-right">Tickets</th>
+            <!-- PROYECTO -->
+            <th scope="col" class="dialog-project-column">
+              Proyecto / Cliente
+            </th>
+
+            <!-- PERIODOS MENSUALES -->
+            <th *ngFor="let periodo of periodos;
+                    trackBy: identificarPeriodo" scope="col" class="dialog-month-column">
+              {{ formatearPeriodo(periodo) }}
+            </th>
           </tr>
         </thead>
 
         <tbody>
-          <tr *ngFor="let detalle of fila.detalles">
-            <td>
-              <span class="dialog-project-name" [title]="detalle.proyecto">
-                {{ nombreVisibleProyecto(detalle.proyecto) }}
+
+          <tr *ngFor="let proyecto of filasDetalleProyecto; trackBy: identificarProyectoDetalle">
+
+            <!-- NOMBRE DEL PROYECTO -->
+            <td class="dialog-project-column">
+              <span class="dialog-project-name" [title]="proyecto.proyecto">
+                {{ nombreVisibleProyecto(proyecto.proyecto) }}
               </span>
             </td>
 
-            <td>
-              <span class="dialog-period">
-                {{ formatearPeriodo(detalle.periodo) }}
-              </span>
-            </td>
+            <!-- TICKETS POR MES -->
+            <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="dialog-month-column"
+              [class.dialog-zero-value]="
+              !proyecto.mensual[periodo]">
+              {{
+              proyecto.mensual[periodo]
+              ? formatearNumero(proyecto.mensual[periodo])
+              : '—'
+              }}
 
-            <td class="align-right">
-              <strong>
-                {{ formatearNumero(detalle.tickets) }}
-              </strong>
             </td>
           </tr>
+
+          <!-- SIN RESULTADOS -->
+          <tr *ngIf="filasDetalleProyecto.length === 0">
+            <td class="empty-cell" [attr.colspan]="periodos.length + 1">
+              No se encontraron proyectos.
+            </td>
+          </tr>
+
         </tbody>
-
-        <tfoot>
-          <tr>
-            <td colspan="2">TOTAL DE TICKETS</td>
-            <td class="align-right">
-              {{ formatearNumero(fila.totalTickets) }}
-            </td>
-          </tr>
-        </tfoot>
-
       </table>
     </div>
+
+
 
     <footer class="dialog-footer">
       <span>

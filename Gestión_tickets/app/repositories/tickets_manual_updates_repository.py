@@ -6,8 +6,24 @@ from sqlalchemy.orm import Session
 from app.etl.tickets_manual_updates_etl import COLUMNAS_PERSISTENTES
 from app.models.tickets_manual_updates import (TicketsManualUpdate,stg_tickets_manual_updates_table,)
 from datetime import date, datetime, time, timedelta
-from app.repositories.tickets_parallel_sql import SQL_BASE, TEMP_TABLES
+from app.repositories.tickets_parallel_sql import (
+    SQL_BASE,
+    TEMP_TABLES
+)
+import logging
+from time import perf_counter
+logger = logging.getLogger(__name__)
 
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        logging.Formatter(
+            "%(asctime)s | %(levelname)s | %(message)s"
+        )
+    )
+    logger.addHandler(handler)
+logger.propagate = False
 
 COLUMNAS_NEGOCIO = COLUMNAS_PERSISTENTES
 
@@ -278,17 +294,18 @@ def obtener_grupos_paralelos(db: Session) -> list[str]:
 _DROP_TEMP = ";\n".join(f"DROP TABLE IF EXISTS {t}" for t in reversed(TEMP_TABLES)) + ";"
 
 
-def cargar_base_paralelos(db: Session, desde: date, hasta: date, grupo: str | None) -> tuple[list[dict], list[dict], list[dict]]:
-    """Misma conexión para todas las temporales; no commit ni DML oficial.
-
-    Devuelve padres, intervalos consolidados y evidencia original recortada.
-    SQL Server conserva sus reglas de collation para la identidad de actores.
+def cargar_base_paralelos(
+    db: Session,
+    desde: date,
+    hasta: date,
+    grupo: str | None
+) -> tuple[list[dict], list[dict], list[dict]]:
+    """
+    Devuelve tickets padre, intervalos consolidados
+    y referencias ligeras de evidencias originales.
     """
     conn = db.connection()
     nocount_original = bool(conn.execute(text("SELECT @@OPTIONS & 512")).scalar_one())
-    # Las temporales creadas por una sentencia preparada pueden quedar en el
-    # ámbito de sp_executesql/sp_prepexec. Consumimos los tres result sets
-    # dentro del mismo lote y cursor, sin depender de que sobrevivan al lote.
     sql = SQL_BASE.replace(":desde", "?").replace(":hasta_exclusiva", "?").replace(":grupo", "?")
    
     batch = (
@@ -299,33 +316,105 @@ def cargar_base_paralelos(db: Session, desde: date, hasta: date, grupo: str | No
         + "\n"
         "SELECT * FROM #canvia_pa_Padres;\n"
         "SELECT * FROM #canvia_pa_IntervalosConsolidados;\n"
-        "SELECT * FROM #canvia_pa_Intervalos;\n"
+        "SELECT Report_Time_ID, Ticket_Padre, Tipo_Padre, "
+        "Resolutor, Inicio, Fin "
+        "FROM #canvia_pa_Intervalos;\n"
         + _DROP_TEMP
     )
     
     cursor = conn.connection.cursor()
 
     try:
+        inicio_total = perf_counter()
+        inicio = perf_counter()
         cursor.execute(
             batch,
             datetime.combine(desde, time.min),
             datetime.combine(hasta + timedelta(days=1), time.min),
             grupo
         )
+
+        tiempo_execute = perf_counter() - inicio
         sets = []
+        nombres = [
+            "PADRES",
+            "CONSOLIDADOS",
+            "REFERENCIAS"
+        ]
+
+        tiempo_fetch_total = 0.0
+        tiempo_conversion_total = 0.0
+        tiempo_nextset_total = 0.0
+
         while True:
             if cursor.description is not None:
-                cols = [col[0] for col in cursor.description]
-                sets.append([dict(zip(cols, row)) for row in cursor.fetchall()])
-            if not cursor.nextset():
+                cols = [
+                    col[0]
+                    for col in cursor.description
+                ]
+                indice = len(sets)
+                nombre = (
+                    nombres[indice]
+                    if indice < len(nombres)
+                    else f"RESULTADO_{indice + 1}"
+                )
+
+                # Transferencia de registros.
+                inicio = perf_counter()
+                rows = cursor.fetchall()
+                tiempo_fetch = perf_counter() - inicio
+                tiempo_fetch_total += tiempo_fetch
+
+                # Conversión a diccionarios.
+                inicio = perf_counter()
+                registros = [
+                    dict(zip(cols, row))
+                    for row in rows
+                ]
+
+                tiempo_conversion = perf_counter() - inicio
+                tiempo_conversion_total += tiempo_conversion
+                sets.append(registros)
+
+                logger.info(
+                    "[PARALLEL SQL] %s | "
+                    "filas=%s | fetch=%.4fs | conversion=%.4fs",
+                    nombre,
+                    len(registros),
+                    tiempo_fetch,
+                    tiempo_conversion
+                )
+
+                del rows
+
+            inicio = perf_counter()
+            siguiente = cursor.nextset()
+            tiempo_nextset_total += (perf_counter() - inicio)
+
+            if not siguiente:
                 break
+
+        logger.info(
+            "[PARALLEL SQL] TOTAL | "
+            "execute=%.4fs | fetch=%.4fs | "
+            "conversion=%.4fs | nextset=%.4fs | "
+            "TOTAL=%.4fs",
+            tiempo_execute,
+            tiempo_fetch_total,
+            tiempo_conversion_total,
+            tiempo_nextset_total,
+            perf_counter() - inicio_total
+        )
+
         if len(sets) != 3:
-            raise RuntimeError("El motor SQL no devolvió sus tres conjuntos esperados.")
+            raise RuntimeError(
+                "El motor SQL no devolvió sus tres "
+                "conjuntos esperados."
+            )
+
         return sets[0], sets[1], sets[2]
 
     except conn.dialect.dbapi.Error as exc:
-        # El acceso al cursor DBAPI es intencionado para consumir nextset.
-        # Invalidar evita reutilizar la conexión tras un fallo del lote.
         conn.invalidate()
         raise ConnectionError("No se pudo cargar la base de atención paralela.") from exc
     finally:
@@ -341,3 +430,93 @@ def cargar_base_paralelos(db: Session, desde: date, hasta: date, grupo: str | No
             except Exception:
                 conn.invalidate()
                 raise
+            
+def obtener_evidencias_por_ids(
+    db: Session,
+    report_time_ids: list[int],
+    grupo: str | None
+) -> dict[int, dict]:
+
+    inicio_total = perf_counter()
+
+    ids = sorted(set(report_time_ids))
+
+    if not ids:
+        return {}
+
+    resultado = {}
+    tamano_lote = 500
+    tiempo_sql_total = 0.0
+    cantidad_lotes = 0
+
+    for inicio in range(
+        0,
+        len(ids),
+        tamano_lote
+    ):
+
+        lote = ids[inicio:inicio + tamano_lote]
+        cantidad_lotes += 1
+        parametros = {
+            f"id_{i}": valor
+            for i, valor in enumerate(lote)
+        }
+        placeholders = ", ".join(
+            f":id_{i}"
+            for i in range(len(lote))
+        )
+        filtro_grupo = ""
+        if grupo is not None:
+            filtro_grupo = (
+                "AND Grupo_Resolutor = :grupo"
+            )
+            parametros["grupo"] = grupo
+
+        consulta = text(f"""
+            SELECT
+                Report_Time_ID,
+                Ticket_ID AS Ticket_Origen,
+                Ticket_type AS Tipo_Origen,
+                Nombre_Resolutor AS Resolutor_Original,
+                Grupo_Resolutor,
+                Action_Start_Date AS Inicio_Original,
+                Action_End_Date AS Fin_Original,
+                Descripcion AS Descripcion_Origen,
+                Estado AS Estado_Origen,
+                Motivo AS Motivo_Origen
+
+            FROM dbo.tickets_report_times
+
+            WHERE Report_Time_ID IN ({placeholders})
+
+              AND Action_End_Date > Action_Start_Date
+
+              {filtro_grupo}
+        """)
+
+        inicio_sql = perf_counter()
+        filas = db.execute(
+            consulta,
+            parametros
+        ).mappings().all()
+
+        tiempo_sql_total += (
+            perf_counter() - inicio_sql
+        )
+        for fila in filas:
+
+            resultado[fila["Report_Time_ID"]] = dict(fila)
+
+    logger.info(
+        "[PARALLEL EVIDENCE] HYBRID LOADED | "
+        "ids_solicitados=%s | "
+        "filas_recuperadas=%s | "
+        "lotes=%s | sql=%.4fs | TOTAL=%.4fs",
+        len(ids),
+        len(resultado),
+        cantidad_lotes,
+        tiempo_sql_total,
+        perf_counter() - inicio_total
+    )
+
+    return resultado

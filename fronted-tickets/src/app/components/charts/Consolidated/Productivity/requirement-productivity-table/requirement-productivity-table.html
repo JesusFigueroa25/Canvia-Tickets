@@ -4,14 +4,12 @@
   <header class="table-header">
 
     <div class="header-content">
-
       <div class="header-title">
 
         <span class="header-accent"></span>
 
         <div>
           <h3>Productividad Promedio por Proyecto</h3>
-
           <p>
             Volumen de requerimientos, productividad promedio
             y resolutores distintos por proyecto.
@@ -19,28 +17,18 @@
         </div>
 
       </div>
-
     </div>
 
     <!-- BÚSQUEDA -->
     <div class="table-actions">
 
       <label class="search-control">
-
         <span class="search-icon" aria-hidden="true">⌕</span>
-
-        <input type="search"
-               placeholder="Buscar en esta página..."
-               aria-label="Buscar proyectos de la página actual"
-               [value]="busqueda"
-               (input)="buscar($event)">
-
+        <input type="search" placeholder="Buscar proyecto o cliente" aria-label="Buscar proyectos de la página actual"
+          [value]="busqueda" (input)="buscar($event)">
       </label>
 
-      <button type="button"
-              class="clear-search"
-              *ngIf="busqueda"
-              (click)="limpiarBusqueda()">
+      <button type="button" class="clear-search" *ngIf="busqueda" (click)="limpiarBusqueda()">
         Limpiar
       </button>
 
@@ -51,7 +39,6 @@
 
   <!-- INFORMACIÓN -->
   <div class="table-summary">
-
     <div class="summary-left">
 
       <span class="summary-indicator"></span>
@@ -71,198 +58,130 @@
 
 
   <!-- TABLA -->
-  <div class="table-wrapper" tabindex="0"
-       aria-label="Tabla de productividad promedio por proyecto">
-
+  <div class="table-wrapper" tabindex="0" aria-label="Tabla de productividad promedio por proyecto">
     <table>
-
       <thead>
 
         <tr>
 
           <!-- PROYECTO -->
           <th scope="col" class="project-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('proyecto')">
-
+            <button type="button" class="sort-button" (click)="ordenar('proyecto')">
               <span>Proyecto</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('proyecto') }}
               </span>
-
             </button>
-
           </th>
 
 
           <!-- TOTAL TICKETS -->
           <th scope="col" class="number-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('total_tickets')">
-
+            <button type="button" class="sort-button" (click)="ordenar('total_tickets')">
               <span>Total Tickets</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('total_tickets') }}
               </span>
-
             </button>
-
           </th>
 
 
           <!-- PROMEDIO DIARIO -->
           <th scope="col" class="number-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('promedio_diario')">
-
+            <button type="button" class="sort-button" (click)="ordenar('promedio_diario')">
               <span>Prom. Diario</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('promedio_diario') }}
               </span>
-
             </button>
-
           </th>
 
 
           <!-- PROMEDIO SEMANAL -->
           <th scope="col" class="number-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('promedio_semanal')">
-
+            <button type="button" class="sort-button" (click)="ordenar('promedio_semanal')">
               <span>Prom. Semanal</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('promedio_semanal') }}
               </span>
-
             </button>
-
           </th>
 
 
           <!-- PROMEDIO MENSUAL -->
           <th scope="col" class="number-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('promedio_mensual')">
-
+            <button type="button" class="sort-button" (click)="ordenar('promedio_mensual')">
               <span>Prom. Mensual</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('promedio_mensual') }}
               </span>
-
             </button>
-
           </th>
 
 
           <!-- RESOLUTORES -->
           <th scope="col" class="number-column">
-
-            <button type="button"
-                    class="sort-button"
-                    (click)="ordenar('resolutores_distintos')">
-
+            <button type="button" class="sort-button" (click)="ordenar('resolutores_distintos')">
               <span>Resolutores</span>
-
               <span class="sort-icon">
                 {{ indicadorOrden('resolutores_distintos') }}
               </span>
-
             </button>
-
           </th>
 
+
         </tr>
-
       </thead>
-
-
       <tbody>
 
-        <tr *ngFor="
-              let fila of filasVisibles;
-              trackBy: identificarProyecto
-            ">
+        <tr *ngFor=" let fila of filasVisibles; trackBy: identificarProyecto">
 
           <!-- PROYECTO -->
           <td class="project-cell">
-
-            <span class="project-name"
-                  [title]="fila.proyecto">
-
+            <span class="project-name" [title]="fila.proyecto">
               {{ nombreVisibleProyecto(fila.proyecto) }}
-
             </span>
-
           </td>
 
 
           <!-- TOTAL TICKETS -->
           <td class="number-cell total-cell">
-
             <strong>
               {{ formatearEntero(fila.total_tickets) }}
             </strong>
-
           </td>
 
 
           <!-- PROMEDIO DIARIO -->
           <td class="number-cell">
-
             <span class="average-value">
               {{ formatearPromedio(fila.promedio_diario) }}
             </span>
-
           </td>
 
 
           <!-- PROMEDIO SEMANAL -->
           <td class="number-cell">
-
             <span class="average-value">
               {{ formatearPromedio(fila.promedio_semanal) }}
             </span>
-
           </td>
 
 
           <!-- PROMEDIO MENSUAL -->
           <td class="number-cell">
-
             <span class="average-value">
               {{ formatearPromedio(fila.promedio_mensual) }}
             </span>
-
           </td>
 
 
           <!-- RESOLUTORES -->
           <td class="number-cell">
-
             <span class="resolvers-badge">
-
               {{ formatearEntero(fila.resolutores_distintos) }}
-
             </span>
-
           </td>
-
         </tr>
 
 
@@ -291,43 +210,27 @@
               </span>
 
             </div>
-
           </td>
-
         </tr>
-
       </tbody>
-
     </table>
-
   </div>
 
 
   <!-- ERROR -->
-  <div class="table-status error-status"
-       *ngIf="!cargando && error"
-       role="alert">
-
+  <div class="table-status error-status" *ngIf="!cargando && error" role="alert">
     {{ error }}
-
   </div>
 
 
   <!-- CARGANDO -->
-  <div class="table-status loading-status"
-       *ngIf="cargando"
-       role="status">
-
+  <div class="table-status loading-status" *ngIf="cargando" role="status">
     <span class="loading-spinner"></span>
-
     Actualizando productividad por proyecto...
-
   </div>
-
 
   <!-- PIE / PAGINACIÓN -->
   <footer class="table-footer">
-
     <div class="pagination-info">
 
       Mostrando
@@ -340,64 +243,31 @@
     </div>
 
 
-    <div class="pagination-controls">
+    <!-- TAMAÑO DE PÁGINA 
+     <div class="pagination-controls">
 
-      <!-- TAMAÑO DE PÁGINA -->
       <label class="page-size-control">
-
         <span>Filas</span>
-
-        <select [value]="tamanoActual"
-                [disabled]="cargando"
-                (change)="cambiarTamanoPagina($event)">
-
-          <option *ngFor="let tamano of tamanosPagina"
-                  [value]="tamano">
-
+        <select [value]="tamanoActual" [disabled]="cargando" (change)="cambiarTamanoPagina($event)">
+          <option *ngFor="let tamano of tamanosPagina" [value]="tamano">
             {{ tamano }}
-
           </option>
-
         </select>
-
       </label>
 
 
-      <!-- ANTERIOR -->
-      <button type="button"
-              class="page-button"
-              [disabled]="cargando || paginaActual <= 1"
-              (click)="cambiarPagina(paginaActual - 1)"
-              aria-label="Página anterior">
-
-        ‹
-
+      <button type="button" class="page-button" [disabled]="cargando || paginaActual <= 1"
+        (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
       </button>
 
+      <span class="page-indicator">Página <strong>{{ paginaActual }}</strong> de <strong>{{ totalPaginas }}</strong> </span>
 
-      <!-- INDICADOR -->
-      <span class="page-indicator">
-
-        Página
-        <strong>{{ paginaActual }}</strong>
-        de
-        <strong>{{ totalPaginas }}</strong>
-
-      </span>
-
-
-      <!-- SIGUIENTE -->
-      <button type="button"
-              class="page-button"
-              [disabled]="cargando || paginaActual >= totalPaginas"
-              (click)="cambiarPagina(paginaActual + 1)"
-              aria-label="Página siguiente">
-
-        ›
-
+      <button type="button" class="page-button" [disabled]="cargando || paginaActual >= totalPaginas"
+        (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
       </button>
+    </div> 
+    -->
 
-    </div>
 
   </footer>
 
