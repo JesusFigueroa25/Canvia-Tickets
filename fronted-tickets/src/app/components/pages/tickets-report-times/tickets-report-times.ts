@@ -1504,6 +1504,24 @@ export class TicketsReportTimes
     });
   }
 
+  // NAVEGACIÓN POR SECCIONES DEL DASHBOARD
+  irASeccion(id: string): void {
+
+    const seccion = document.getElementById(id);
+
+    if (!seccion) {
+      return;
+    }
+
+    seccion.scrollIntoView({
+      behavior: window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
+
+  }
+
 
 }
 

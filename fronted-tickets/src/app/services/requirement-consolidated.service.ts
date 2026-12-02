@@ -379,7 +379,10 @@ export class RequirementConsolidatedService {
         filtros: RequirementConsolidatedDashboardFilters = {},
         filtroPam: RequirementOcupabilidadFiltroPam = 'todos'
     ): Observable<RequirementOcupabilidadMensualOut> {
-        const params = this.construirParametros(filtros).set('filtro_pam', filtroPam);
+
+        const params = this.construirParametros(filtros)
+            .set('filtro_pam', filtroPam);
+
         return this.http.get<RequirementOcupabilidadMensualOut>(
             `${this.apiUrl}/volumen-mensual-tipos`,
             { params }
@@ -390,7 +393,10 @@ export class RequirementConsolidatedService {
         filtros: RequirementConsolidatedDashboardFilters = {},
         filtroPam: RequirementOcupabilidadFiltroPam = 'todos'
     ): Observable<RequirementOcupabilidadHorasTipoOut> {
-        const params = this.construirParametros(filtros).set('filtro_pam', filtroPam);
+
+        const params = this.construirParametros(filtros)
+            .set('filtro_pam', filtroPam);
+
         return this.http.get<RequirementOcupabilidadHorasTipoOut>(
             `${this.apiUrl}/horas-por-tipo`,
             { params }
@@ -402,12 +408,16 @@ export class RequirementConsolidatedService {
         filtroPam: RequirementOcupabilidadFiltroPam = 'todos',
         limite: number = 5
     ): Observable<RequirementOcupabilidadClientesOut> {
+
         const params = this.construirParametros(filtros)
             .set('filtro_pam', filtroPam)
             .set('limite', String(limite));
+
         return this.http.get<RequirementOcupabilidadClientesOut>(
-            `${this.apiUrl}/horas-clientes-tipos`, { params }
+            `${this.apiUrl}/horas-clientes-tipos`,
+            { params }
         );
     }
+
 }
 

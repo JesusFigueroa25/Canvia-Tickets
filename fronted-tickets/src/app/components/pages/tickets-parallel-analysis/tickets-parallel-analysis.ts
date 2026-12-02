@@ -58,7 +58,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   detalleTicket: TicketsParallelDetailOut | null = null;
   ticketSeleccionado: TicketsParallelTicketItem | null = null;
   paginaTickets = 1;
-  tamanoTickets = 25;
+  tamanoTickets = 100;
   tipoTicketLocal: TipoTicketParalelo | null = null;
   resolutorBusqueda = '';
   graficoExpandido = false;
@@ -400,8 +400,8 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
             borderWidth: 0
           }))
         },
-        plugins: [auroraSoftChart<'bar'>(), 
-          ChartDataLabels as unknown as Plugin<'bar'>
+        plugins: [auroraSoftChart<'bar'>(),
+        ChartDataLabels as unknown as Plugin<'bar'>
         ],
         options: {
           responsive: true,
@@ -445,19 +445,19 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
                 v.toLocaleString('es-PE')
             },
             tooltip: {
-      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-      backgroundColor: '#12372D',
-      titleColor: '#D1FAE5',
-      bodyColor: '#FFFFFF',
-      footerColor: '#D1FAE5',
-      borderColor: '#326856',
-      borderWidth: 1,
-      cornerRadius: 12,
-      padding: 12,
-      titleSpacing: 4,
-      bodySpacing: 5,
-      caretSize: 6,
-      boxPadding: 5,
+              animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+              backgroundColor: '#12372D',
+              titleColor: '#D1FAE5',
+              bodyColor: '#FFFFFF',
+              footerColor: '#D1FAE5',
+              borderColor: '#326856',
+              borderWidth: 1,
+              cornerRadius: 12,
+              padding: 12,
+              titleSpacing: 4,
+              bodySpacing: 5,
+              caretSize: 6,
+              boxPadding: 5,
               callbacks: {
                 label: c =>
                   `${c.dataset.label}: ${Number(
@@ -478,7 +478,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
               }
             },
             y: {
-      border: { dash: [2, 5] },
+              border: { dash: [2, 5] },
               beginAtZero: true,
               grace: '15%',
               ticks: {
@@ -540,6 +540,16 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.graficoExpandido = !!this.resumenFs && document.fullscreenElement === this.resumenFs.nativeElement;
     this.chart?.resize(); this.cdr.markForCheck();
   }
+  // NAVEGACIÓN POR SECCIONES DEL DASHBOARD
+  irASeccion(id: string): void {
+    const seccion = document.getElementById(id);
+    if (!seccion) return;
+
+    seccion.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'start'
+    });
+  }
 }
-
-

@@ -7,6 +7,13 @@
       <p>Seguimiento de incidentes y requerimientos con intervalos de atención coincidentes por especialista, proyecto y
         mes.</p>
     </div>
+    <!-- NAVEGACIÓN POR SECCIONES -->
+    <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
+      <button type="button" (click)="irASeccion('pa-resumen-ejecutivo')">Resumen Ejecutivo</button>
+      <button type="button" (click)="irASeccion('pa-resolutor')">Resolutor</button>
+      <button type="button" (click)="irASeccion('pa-explorador-tickets')">Explorador de Tickets</button>
+      <button type="button" (click)="irASeccion('pa-proyecto')">Proyecto</button>
+    </nav>
   </header>
 
   <section class="filters-card canvia-filter-card" aria-label="Filtros globales">
@@ -179,6 +186,13 @@
       icono="business" color="orange"></app-kpi-card>
   </section>
 
+  <!-- SECCIÓN: RESUMEN EJECUTIVO -->
+  <header id="pa-resumen-ejecutivo"
+    class="analysis-section-header parallel-overview-header canvia-dashboard-heading canvia-heading-sunset">
+    <h2>Resumen Ejecutivo</h2>
+    <p>Evolución mensual de incidentes y requerimientos evaluados y en paralelo.</p>
+  </header>
+
   <section class="chart-full-width chart-expandable" id="fullscreen-parallel-summary" #resumenFs>
     <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(resumenFs)"
       [attr.aria-label]="graficoExpandido ? 'Salir de pantalla completa' : 'Ampliar resumen mensual'">
@@ -241,8 +255,8 @@
     </div>
   </section>
 
-  <section class="analysis-section" aria-label="Análisis por resolutor">
-    <header class="analysis-section-header canvia-dashboard-heading">
+  <section id="pa-resolutor" class="analysis-section" aria-label="Análisis por resolutor">
+    <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Análisis de Tickets en Paralelo por Resolutor</h2>
       <p>Distribución mensual y ranking de especialistas.</p>
     </header>
@@ -293,8 +307,8 @@
       </app-parallel-resolver-ranking-chart>
     </div>
   </section>
-  <section class="analysis-section" aria-label="Explorador de tickets">
-    <header class="analysis-section-header canvia-dashboard-heading">
+  <section id="pa-explorador-tickets" class="analysis-section" aria-label="Explorador de tickets">
+    <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Explorador de Tickets en Paralelo</h2>
       <p>Consulta por ticket y especialista con evidencia de coincidencias registradas.</p>
     </header>
@@ -334,8 +348,8 @@
 
 
   </section>
-  <section class="analysis-section" aria-label="Análisis por proyecto">
-    <header class="analysis-section-header canvia-dashboard-heading">
+  <section id="pa-proyecto" class="analysis-section" aria-label="Análisis por proyecto">
+    <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Análisis de Tickets en Paralelo por Proyecto</h2>
       <p>Distribución mensual por denominación completa del cliente.</p>
     </header>
@@ -390,7 +404,4 @@
     <mat-icon>error_outline</mat-icon>No se completaron todas las consultas del análisis.<button mat-button
       type="button" (click)="reintentarDashboard()">Reintentar</button>
   </section>
-  <p class="method-note"><mat-icon>info</mat-icon>El paralelismo representa coincidencias de intervalos registrados para
-    un mismo resolutor. No demuestra atención humana simultánea; los ajustes manuales no generan intervalos de
-    concurrencia.</p>
 </div>

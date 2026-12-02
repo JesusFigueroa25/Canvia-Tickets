@@ -20,6 +20,7 @@
     </label>
   </header>
 
+
   <div class="local-search-toolbar">
 
     <div class="resolver-search">
@@ -28,19 +29,28 @@
         Buscar resolutor
       </label>
 
-      <div class="resolver-search-input">
+      <div class="resolver-search-actions">
 
-        <mat-icon>search</mat-icon>
+        <div class="resolver-search-input">
 
-        <input id="buscar-resolutor-paralelo" type="text" placeholder="Buscar por nombre del resolutor..."
-          autocomplete="off" maxlength="300" [value]="busquedaResolutor" [disabled]="controlesDeshabilitados"
-          (input)="buscarResolutor($event)" />
+          <mat-icon>search</mat-icon>
 
-        <button *ngIf="busquedaResolutor" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda"
-          [disabled]="controlesDeshabilitados" (click)="limpiarBusquedaResolutor()">
+          <input id="buscar-resolutor-paralelo" type="text" placeholder="Buscar por nombre del resolutor..."
+            autocomplete="off" maxlength="300" [value]="busquedaResolutorPendiente" [disabled]="controlesDeshabilitados"
+            (input)="buscarResolutor($event)" (keydown.enter)="$event.preventDefault(); confirmarBusquedaResolutor()">
 
-          <mat-icon>close</mat-icon>
+          <button *ngIf="busquedaResolutorPendiente || busquedaResolutor" type="button"
+            title="Limpiar búsqueda y restablecer tabla" aria-label="Limpiar búsqueda y restablecer tabla"
+            [disabled]="controlesDeshabilitados" (click)="limpiarBusquedaResolutor()">
+            <mat-icon>close</mat-icon>
+          </button>
 
+        </div>
+
+        <!-- CONFIRMAR BÚSQUEDA -->
+        <button type="button" class="apply-filter-button" [disabled]="controlesDeshabilitados ||
+          busquedaResolutorPendiente.trim() === busquedaResolutor" (click)="confirmarBusquedaResolutor()">
+          Buscar
         </button>
 
       </div>
@@ -55,6 +65,7 @@
     </span>
 
   </div>
+
 
   <div class="table-summary" *ngIf="!cargando && !error && datos">
     <div class="summary-left"><span class="summary-indicator"></span>
@@ -120,10 +131,14 @@
     <div class="pagination-info">Mostrando <strong>{{ primerRegistro }}</strong> – <strong>{{ ultimoRegistro }}</strong>
       de <strong>{{ totalRegistros | number:'1.0-0' }}</strong></div>
     <div class="pagination-controls">
-      <label class="page-size-control">Filas <select [value]="tamanoActual" [disabled]="controlesDeshabilitados"
-          (change)="cambiarTamanoPagina($event)">
-          <option *ngFor="let n of tamanosPagina" [value]="n">{{ n }}</option>
-        </select></label>
+      <label class="page-size-control">
+        Filas
+        <select [disabled]="controlesDeshabilitados" (change)="cambiarTamanoPagina($event)">
+          <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === tamanoActual">
+            {{ n }}
+          </option>
+        </select>
+      </label>
       <button type="button" class="page-button" [disabled]="controlesDeshabilitados || paginaActual <= 1"
         (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">‹</button>
       <span class="page-indicator">Página {{ totalPaginas ? paginaActual : 0 }} de {{ totalPaginas }}</span>

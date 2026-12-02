@@ -5,11 +5,10 @@
             {{
             tituloPersonalizado ||
             (vistaMensual
-            ? 'Tickets por Mes - Proyecto Seleccionado'
+            ? 'Tickets por Mes - ' + proyectoVistaMensual
             : 'Top 10: Tickets por Proyecto y Mes')
             }}
         </h2>
-
 
         <p>
             <ng-container *ngIf="vistaMensual; else descripcionGeneral">
@@ -25,9 +24,12 @@
                 ? 'requerimientos'
                 : 'incidentes'
                 }}
-                del proyecto:
-                <strong>{{ proyectoVistaMensual }}</strong>
+                <!--    del proyecto:
+                <strong>{{ proyectoVistaMensual }}</strong> -->
+
             </ng-container>
+
+
 
             <ng-template #descripcionGeneral>
                 {{

@@ -1,19 +1,8 @@
 
-import {
-  AfterViewInit,
-  Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
-  ViewChild
-} from '@angular/core';
-
+import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
-
 import { RequirementConsolidatedTipoItem } from '../../../../models/requirement-consolidated';
 
 @Component({
@@ -37,6 +26,7 @@ export class RequirementTypeExplorerTable
   @Output() pantallaCompletaSolicitada = new EventEmitter<void>();
 
   busqueda = '';
+  tiposPendientes: string[] = [];
 
   displayedColumns: string[] = [
     'seleccion',
@@ -59,6 +49,12 @@ export class RequirementTypeExplorerTable
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos']) {
       this.dataSource.data = [...this.datos];
+    }
+
+    // Sincronizar cuando el padre cambia el filtro aplicado.
+    // No sobrescribir selecciones pendientes al actualizar datos.
+    if (changes['tiposSeleccionados']) {
+      this.tiposPendientes = [...this.tiposSeleccionados];
     }
   }
 
@@ -89,24 +85,62 @@ export class RequirementTypeExplorerTable
     this.paginator?.firstPage();
   }
 
+  // Consultar selección pendiente, no aplicada.
   estaSeleccionado(tipo: string): boolean {
-    return this.tiposSeleccionados.includes(tipo);
+    return this.tiposPendientes.includes(tipo);
   }
 
+  // Seleccionar o deseleccionar localmente.
   alternarTipo(tipo: string): void {
     if (this.cargando || this.error) {
       return;
     }
 
-    const seleccion = this.estaSeleccionado(tipo)
-      ? this.tiposSeleccionados.filter(item => item !== tipo)
-      : [...this.tiposSeleccionados, tipo];
-
-    this.tiposChange.emit(seleccion);
+    this.tiposPendientes = this.estaSeleccionado(tipo)
+      ? this.tiposPendientes.filter(item => item !== tipo)
+      : [...this.tiposPendientes, tipo];
   }
 
+  // Limpiar únicamente la selección pendiente.
+  // Limpiar selección y restablecer el dashboard.
   limpiarSeleccion(): void {
-    this.tiposChange.emit([]);
+    if (this.cargando || this.error) {
+      return;
+    }
+
+    this.tiposPendientes = [];
+
+    // Limpiar también el buscador y regresar a la primera página.
+    this.limpiarBusqueda();
+
+    // Restablecer automáticamente el filtro aplicado.
+    if (this.tiposSeleccionados.length > 0) {
+      this.tiposChange.emit([]);
+    }
+  }
+
+  // Detectar diferencias entre lo pendiente y lo aplicado.
+  get hayCambiosPendientes(): boolean {
+    const aplicados = new Set(this.tiposSeleccionados);
+    const pendientes = new Set(this.tiposPendientes);
+
+    return (
+      aplicados.size !== pendientes.size ||
+      [...pendientes].some(tipo => !aplicados.has(tipo))
+    );
+  }
+
+  // Único punto desde el cual se aplica el filtro.
+  confirmarFiltro(): void {
+    if (
+      this.cargando ||
+      this.error ||
+      !this.hayCambiosPendientes
+    ) {
+      return;
+    }
+
+    this.tiposChange.emit([...this.tiposPendientes]);
   }
 
   get totalTipos(): number {

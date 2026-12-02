@@ -2,9 +2,17 @@
 
   <!-- CABECERA -->
   <header class="page-header canvia-page-hero">
-    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
+
+    <span class="canvia-hero-icon" aria-hidden="true">
+      <mat-icon>schedule</mat-icon>
+    </span>
+
     <div class="page-header-content canvia-hero-copy">
-        <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
+
+      <span class="canvia-hero-kicker" aria-hidden="true">
+        CANVIA / ANALÍTICA
+      </span>
+
       <h1>Análisis de Tiempos de Informes Mensuales</h1>
 
       <p>
@@ -12,17 +20,45 @@
         en la elaboración de informes mensuales por proyecto
         y especialista.
       </p>
+
     </div>
-    <!-- Boton Descargar reporte -->
-    <!-- 
-      <button mat-flat-button type="button" class="download-report-button" (click)="descargarReporte()"
+
+    <!-- BOTÓN DESCARGAR REPORTE -->
+    <!--
+    <button mat-flat-button
+      type="button"
+      class="download-report-button"
+      (click)="descargarReporte()"
       [disabled]="!reporteListo || exportandoReporte">
-      <mat-icon>{{ exportandoReporte ? 'hourglass_top' : 'download' }}</mat-icon>
+
+      <mat-icon>
+        {{ exportandoReporte ? 'hourglass_top' : 'download' }}
+      </mat-icon>
+
       {{ exportandoReporte ? 'Generando PNG...' : 'Descargar PNG' }}
+
     </button>
-  -->
+    -->
+
+    <!-- NAVEGACIÓN POR SECCIONES -->
+    <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
+
+      <button type="button" (click)="irASeccion('rt-resumen-ejecutivo')">
+        Resumen Ejecutivo
+      </button>
+
+      <button type="button" (click)="irASeccion('rt-analisis-resolutor')">
+        Resolutor
+      </button>
+
+      <button type="button" (click)="irASeccion('rt-analisis-proyecto')">
+        Proyecto
+      </button>
+
+    </nav>
 
   </header>
+
 
   <p class="report-status" *ngIf="preparandoReporte" role="status">Preparando reporte completo...</p>
   <div class="report-error"
@@ -45,14 +81,15 @@
   <!-- FILTROS -->
   <section class="filters-card canvia-filter-card">
     <form [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()" class="filters-form canvia-filter-form"
-        [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
-        [attr.inert]="cargandoFiltros ? '' : null">
+      [class.canvia-filter-loading]="cargandoFiltros" [attr.aria-busy]="cargandoFiltros"
+      [attr.inert]="cargandoFiltros ? '' : null">
       <!-- FECHAS -->
       <div class="date-range-fields">
 
         <div class="filter-field">
           <label>Desde</label>
-          <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
             <input matInput [matDatepicker]="pickerDesde" formControlName="desde" placeholder="Seleccionar fecha" />
             <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
             <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
@@ -66,7 +103,8 @@
         <div class="filter-field">
           <label>Hasta</label>
 
-          <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
             <input matInput [matDatepicker]="pickerHasta" formControlName="hasta" placeholder="Seleccionar fecha" />
 
             <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
@@ -88,7 +126,8 @@
 
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
           <mat-select formControlName="grupo_resolutor" placeholder="Todos los grupos"
-            (selectionChange)="cambiarGrupoResolutor($event.value)" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            (selectionChange)="cambiarGrupoResolutor($event.value)"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
             <mat-option [value]="null">
               Todos los grupos
             </mat-option>
@@ -98,7 +137,7 @@
             </mat-option>
           </mat-select>
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
 
@@ -109,8 +148,8 @@
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
 
           <mat-select formControlName="proyectos" multiple placeholder="Seleccionar proyectos"
-            panelClass="report-times-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel" (openedChange)="alAbrirComboProyecto($event)"
-            (selectionChange)="cambiarSeleccionProyectos($event.value)">
+            panelClass="report-times-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel"
+            (openedChange)="alAbrirComboProyecto($event)" (selectionChange)="cambiarSeleccionProyectos($event.value)">
 
             <mat-select-trigger>
               <ng-container *ngIf="filtrosForm.get('todos_proyectos')?.value; else seleccion">
@@ -173,16 +212,16 @@
           </mat-select>
 
         </mat-form-field>
-          <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
+        <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
 
 
       <!-- BOTONES -->
       <div class="filter-actions">
-          <div *ngIf="cargandoFiltros" class="canvia-filter-actions-placeholder" aria-hidden="true">
-            <span class="canvia-filter-placeholder"></span>
-            <span class="canvia-filter-placeholder"></span>
-          </div>
+        <div *ngIf="cargandoFiltros" class="canvia-filter-actions-placeholder" aria-hidden="true">
+          <span class="canvia-filter-placeholder"></span>
+          <span class="canvia-filter-placeholder"></span>
+        </div>
 
         <button mat-button type="button" class="clear-button" (click)="limpiarFiltros()">
           <mat-icon>restart_alt</mat-icon>
@@ -222,35 +261,70 @@
   </section>
 
   <!-- INDICADORES -->
-  <section class="kpis-section canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis" aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></section>
+  <section class="kpis-section canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
+    aria-hidden="true">
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+    <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
+        class="canvia-skeleton__block canvia-skeleton__icon"></span>
+      <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
+          class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+    </div>
+  </section>
 
-<section class="kpis-section" *ngIf="kpis">
+  <section class="kpis-section" *ngIf="kpis">
 
     <!-- TOTAL TICKETS -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets" [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets" [valor]="kpis.total_tickets"
+      icono="confirmation_number" color="orange">
     </app-kpi-card>
 
     <!-- HORAS TOTALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado" [valor]="formatearTiempo(kpis.segundos_totales, kpis.horas_totales)"
-      icono="schedule" color="green">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado"
+      [valor]="formatearTiempo(kpis.segundos_totales, kpis.horas_totales)" icono="schedule" color="green">
     </app-kpi-card>
 
     <!-- TOTAL PROYECTOS -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="kpis.total_proyectos" icono="business" color="green">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="kpis.total_proyectos"
+      icono="business" color="green">
     </app-kpi-card>
 
     <!-- TOTAL RESOLUTORES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores" [valor]="kpis.total_resolutores" icono="groups" color="orange">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores" [valor]="kpis.total_resolutores"
+      icono="groups" color="orange">
     </app-kpi-card>
 
     <!-- PROMEDIO DE HORAS MENSUALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes" [valor]="formatearTiempo(kpis.promedio_segundos,kpis.promedio_horas)"
-      icono="access_time" color="green">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes"
+      [valor]="formatearTiempo(kpis.promedio_segundos,kpis.promedio_horas)" icono="access_time" color="green">
     </app-kpi-card>
 
     <!-- PROMEDIO DE TICKETS MENSUALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes" [valor]="formatearDecimal(kpis.promedio_tickets)" icono="analytics"
-      color="orange">
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes"
+      [valor]="formatearDecimal(kpis.promedio_tickets)" icono="analytics" color="orange">
     </app-kpi-card>
 
   </section>
@@ -261,6 +335,22 @@
     <mat-icon>hourglass_top</mat-icon>
     Actualizando indicadores...
   </section>
+
+  <!-- VOLUMEN MENSUAL -->
+  <!-- SECCIÓN: RESUMEN EJECUTIVO -->
+  <header id="rt-resumen-ejecutivo" class="report-times-section-header
+           report-times-overview-header
+           canvia-dashboard-heading
+           canvia-heading-sunset">
+
+    <h2>Resumen Ejecutivo</h2>
+
+    <p>
+      Evolución mensual de tickets distintos y horas
+      registradas en la elaboración de informes mensuales.
+    </p>
+
+  </header>
 
   <!-- VOLUMEN MENSUAL -->
   <section class="chart-full-width chart-expandable" id="fullscreen-volumen-report-times" #volumenFs>
@@ -280,10 +370,24 @@
     </button>
 
     <div class="chart-card canvia-extension-host canvia-chart-v2">
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div>
 
 
-      <header class="chart-header canvia-chart-header-v2" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)" [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
+      <header class="chart-header canvia-chart-header-v2"
+        [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)"
+        [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
 
         <div class="chart-header-content">
           <h2>Resumen Ejecutivo Mensual</h2>
@@ -321,14 +425,18 @@
 
       </header>
 
-      <div class="chart-body" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)" [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
+      <div class="chart-body"
+        [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)"
+        [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
 
         <div class="chart-loading canvia-extension-sr" *ngIf="cargandoVolumenMensual" role="status">
           Actualizando volumen mensual...
         </div>
 
         <div class="chart-viewport">
-          <canvas #volumenCanvas role="img" aria-label="Volumen mensual de tickets distintos y horas registradas" [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)" [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
+          <canvas #volumenCanvas role="img" aria-label="Volumen mensual de tickets distintos y horas registradas"
+            [class.canvia-extension-pending]="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)"
+            [attr.inert]="((cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)) ? '' : null">
           </canvas>
         </div>
 
@@ -336,7 +444,8 @@
           {{ errorVolumen }}
         </div>
 
-        <div class="chart-message" *ngIf="!(cargandoFiltros) && (!cargandoVolumenMensual && !errorVolumen && volumenMensual.length === 0)">
+        <div class="chart-message"
+          *ngIf="!(cargandoFiltros) && (!cargandoVolumenMensual && !errorVolumen && volumenMensual.length === 0)">
           No se encontraron registros para los filtros seleccionados.
         </div>
 
@@ -348,9 +457,11 @@
 
 
   <!-- ANÁLISIS DE TIEMPOS POR RESOLUTOR -->
-  <section class="report-times-resolver-section">
+  <section id="rt-analisis-resolutor" class="report-times-resolver-section">
 
-    <header class="report-times-section-header canvia-dashboard-heading">
+    <header class="report-times-section-header
+                 canvia-dashboard-heading
+                 canvia-heading-sunset">
       <h2>Análisis de Tiempos por Resolutor</h2>
 
       <p>
@@ -361,8 +472,8 @@
     </header>
 
     <!-- GRÁFICO -->
-    <div class="report-times-resolver-chart chart-expandable canvia-extension-host" id="fullscreen-report-times-resolver-chart"
-      #resolverChartFs>
+    <div class="report-times-resolver-chart chart-expandable canvia-extension-host"
+      id="fullscreen-report-times-resolver-chart" #resolverChartFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(resolverChartFs)"
         [attr.aria-label]="
@@ -379,14 +490,28 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-report-times-resolver-chart [datos]="datosGraficoResolutores" [cargando]="cargandoGraficoResolutores"
-        [error]="errorGraficoResolutores" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))" [attr.inert]="((cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))) ? '' : null"></app-report-times-resolver-chart>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-report-times-resolver-chart [datos]="datosGraficoResolutores" [cargando]="cargandoGraficoResolutores"
+        [error]="errorGraficoResolutores"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))) ? '' : null"></app-report-times-resolver-chart>
 
     </div>
 
     <!-- TABLA -->
-    <div class="report-times-resolver-table table-expandable canvia-extension-host" id="fullscreen-report-times-resolver-table"
-      #resolverTableFs>
+    <div class="report-times-resolver-table table-expandable canvia-extension-host"
+      id="fullscreen-report-times-resolver-table" #resolverTableFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(resolverTableFs)"
         [attr.aria-label]="
@@ -403,9 +528,27 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-report-times-resolver-table [datos]="datosTablaResolutores" [cargando]="cargandoTablaResolutores"
-        [error]="errorTablaResolutores"
-        (paginaChange)="cambiarPaginaResolutores($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))" [attr.inert]="((cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))) ? '' : null"></app-report-times-resolver-table>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-report-times-resolver-table [datos]="datosTablaResolutores" [cargando]="cargandoTablaResolutores"
+        [error]="errorTablaResolutores" (paginaChange)="cambiarPaginaResolutores($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))) ? '' : null"></app-report-times-resolver-table>
 
     </div>
 
@@ -413,9 +556,11 @@
 
 
   <!-- ANÁLISIS DE TIEMPOS POR PROYECTO -->
-  <section class="report-times-project-section">
+  <section id="rt-analisis-proyecto" class="report-times-project-section">
 
-    <header class="report-times-section-header canvia-dashboard-heading">
+    <header class="report-times-section-header
+                 canvia-dashboard-heading
+                 canvia-heading-sunset">
       <h2>Análisis de Tiempos por Proyecto</h2>
 
       <p>
@@ -426,7 +571,8 @@
     </header>
 
     <!-- GRÁFICO -->
-    <div class="report-times-project-chart chart-expandable canvia-extension-host" id="fullscreen-report-times-project-chart" #projectChartFs>
+    <div class="report-times-project-chart chart-expandable canvia-extension-host"
+      id="fullscreen-report-times-project-chart" #projectChartFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(projectChartFs)"
         [attr.aria-label]="
@@ -443,13 +589,28 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-report-times-project-chart [datos]="datosGraficoProyectos" [cargando]="cargandoGraficoProyectos"
-        [error]="errorGraficoProyectos" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))" [attr.inert]="((cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))) ? '' : null"></app-report-times-project-chart>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--chart"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span><span
+              class="canvia-skeleton__block canvia-skeleton__short"></span>
+            <div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-report-times-project-chart [datos]="datosGraficoProyectos" [cargando]="cargandoGraficoProyectos"
+        [error]="errorGraficoProyectos"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))) ? '' : null"></app-report-times-project-chart>
 
     </div>
 
     <!-- TABLA -->
-    <div class="report-times-project-table table-expandable canvia-extension-host" id="fullscreen-report-times-project-table" #projectTableFs>
+    <div class="report-times-project-table table-expandable canvia-extension-host"
+      id="fullscreen-report-times-project-table" #projectTableFs>
 
       <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(projectTableFs)"
         [attr.aria-label]="
@@ -466,8 +627,27 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-report-times-project-table [datos]="datosTablaProyectos" [cargando]="cargandoTablaProyectos"
-        [error]="errorTablaProyectos" (paginaChange)="cambiarPaginaProyectos($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))" [attr.inert]="((cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))) ? '' : null"></app-report-times-project-table>
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+        *ngIf="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table"><span
+              class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div><app-report-times-project-table [datos]="datosTablaProyectos" [cargando]="cargandoTablaProyectos"
+        [error]="errorTablaProyectos" (paginaChange)="cambiarPaginaProyectos($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))) ? '' : null"></app-report-times-project-table>
 
     </div>
 
@@ -475,6 +655,3 @@
 
 
 </div>
-
-
-
