@@ -1,20 +1,19 @@
-import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, HostListener, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, HostListener, ChangeDetectorRef, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { TipoTicketParalelo, TicketsParallelTicketsOut, TicketsParallelTicketItem } from '../../../../models/tickets-manual-updates';
 import { fechaParalela, tipoParalelo, identidadParalela } from '../parallel-ticket-view.utils';
-import { Subject, Subscription, debounceTime } from 'rxjs';
 @Component({
   selector: 'app-parallel-ticket-explorer-table',
   standalone: false,
   styleUrl: './parallel-ticket-explorer-table.css',
   templateUrl: './parallel-ticket-explorer-table.html',
 })
-export class ParallelTicketExplorerTable implements OnDestroy {
+export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   @Input() datos: TicketsParallelTicketsOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Input() tipo: TipoTicketParalelo | null = null;
   @Input() pagina = 1;
-  @Input() tamano = 25;
+  @Input() tamano = 100;
   @Output() paginaChange = new EventEmitter<{ pagina: number; tamano: number }>();
   @Output() tipoChange = new EventEmitter<TipoTicketParalelo | null>();
   @Output() detalle = new EventEmitter<TicketsParallelTicketItem>();
@@ -24,19 +23,18 @@ export class ParallelTicketExplorerTable implements OnDestroy {
   readonly nombreTipo = tipoParalelo;
   readonly identificarFila = (_: number, fila: TicketsParallelTicketItem) => identidadParalela(fila);
   expandida = false;
+
   @Input() busquedaResolutor = '';
+  @Output() busquedaResolutorChange = new EventEmitter<string>();
 
-  @Output() busquedaResolutorChange =
-    new EventEmitter<string>();
+  busquedaResolutorPendiente = '';
 
-  private busquedaSubject = new Subject<string>();
-
-  private busquedaSub: Subscription =
-    this.busquedaSubject.pipe(
-      debounceTime(350)
-    ).subscribe(valor => {
-      this.busquedaResolutorChange.emit(valor);
-    });
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['busquedaResolutor']) {
+      this.busquedaResolutorPendiente =
+        this.busquedaResolutor;
+    }
+  }
   errorPantallaCompleta: string | null = null;
   private destruido = false;
 
@@ -53,21 +51,34 @@ export class ParallelTicketExplorerTable implements OnDestroy {
   }
 
   buscarResolutor(evento: Event): void {
-
-    this.busquedaResolutor =
+    this.busquedaResolutorPendiente =
       (evento.target as HTMLInputElement).value;
-
-    this.busquedaSubject.next(
-      this.busquedaResolutor
-    );
   }
 
   limpiarBusquedaResolutor(): void {
+    if (this.controlesDeshabilitados) {
+      return;
+    }
 
-    this.busquedaResolutor = '';
+    this.busquedaResolutorPendiente = '';
 
-    this.busquedaSubject.next('');
+    // Restablecer la tabla si existe un filtro aplicado.
+    if (this.busquedaResolutor !== '') {
+      this.busquedaResolutorChange.emit('');
+    }
   }
+
+  confirmarBusquedaResolutor(): void {
+    if (this.controlesDeshabilitados) {
+      return;
+    }
+    const valor = this.busquedaResolutorPendiente.trim();
+    if (valor === this.busquedaResolutor) {
+      return;
+    }
+    this.busquedaResolutorChange.emit(valor);
+  }
+
   get totalRegistros(): number { return this.datos?.total ?? 0; }
   get paginaActual(): number { return this.datos?.pagina ?? this.pagina; }
   get tamanoActual(): number { return this.datos?.tamano ?? this.tamano; }
@@ -128,17 +139,10 @@ export class ParallelTicketExplorerTable implements OnDestroy {
     this.expandida = !!this.tablaFs && document.fullscreenElement === this.tablaFs.nativeElement;
     this.cdr.markForCheck();
   }
+
   ngOnDestroy(): void {
-
-    this.busquedaSub.unsubscribe();
-    this.busquedaSubject.complete();
-
     this.destruido = true;
-
-    if (
-      this.tablaFs &&
-      document.fullscreenElement === this.tablaFs.nativeElement
-    ) {
+    if (this.tablaFs && document.fullscreenElement === this.tablaFs.nativeElement) {
       void document.exitFullscreen().catch(() => { });
     }
   }

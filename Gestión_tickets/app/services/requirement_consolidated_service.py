@@ -1,7 +1,4 @@
-from app.services.resolutor_dashboard_service import (
-    construir_rendimiento_resolutores,
-    construir_tickets_por_resolutor,
-)
+from app.services.resolutor_dashboard_service import (construir_rendimiento_resolutores, construir_tickets_por_resolutor,)
 from datetime import datetime
 from sqlalchemy.orm import Session
 from app.database.sqlserver import SQLServerSessionLocal, verificar_conexion_sqlserver
@@ -11,7 +8,8 @@ from app.repositories import (requirement_consolidated_repository,import_run_rep
 from app.schemas.consolidated_import_schema import RequirementConsolidatedDashboardFilters
 from datetime import date as _date, timedelta as _timedelta
 from calendar import monthrange as _monthrange
-
+from collections import defaultdict
+from decimal import Decimal
 
 def importar(db: Session,archivo,nombre_archivo=None):
     fecha_inicio = datetime.now()
@@ -177,7 +175,6 @@ def importar(db: Session,archivo,nombre_archivo=None):
         "mensaje": "Archivo procesado y cambios clasificados"
     }
     
-
 def obtener_opciones_filtros(db: Session):
     resultado = requirement_consolidated_repository.obtener_opciones_filtros(db)
 
@@ -196,12 +193,7 @@ def obtener_opciones_filtros(db: Session):
     }    
 
 
-
-
-#-------------------------------------------------------------
 #KPIs
-#-------------------------------------------------------------
-
 def obtener_kpis(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -230,7 +222,6 @@ def obtener_kpis(
 
 
 #Volumen Mensual de Requerimientos
-
 def obtener_volumen_mensual(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -1286,22 +1277,20 @@ def obtener_tickets_por_resolutor(
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
 
 # OCUPABILIDAD DBA - DISTRIBUCIÓN MENSUAL, HORAS Y ALCANCE
-from collections import defaultdict
-from decimal import Decimal
-
 _OCUP_CERO = Decimal(0)
 _OCUP_HORAS_FTE = 189
 _OCUP_SALARIO = Decimal(3500)
+
+# Cantidad predeterminada de tipos para ocupabilidad.
+_OCUP_TOP_TIPOS = 5
 
 
 def _ocup_decimal(valor):
     return Decimal(str(valor)) if valor is not None else _OCUP_CERO
 
-
 def _ocup_num(valor):
     # Mantener precisión en todos los cálculos; redondear solo en la salida.
     return round(float(valor), 4)
-
 
 def _ocup_ratio(numerador, denominador):
     return numerador / denominador if denominador else _OCUP_CERO
@@ -1332,27 +1321,90 @@ def _ocup_filtros_tipos(filtros):
 
 
 def _ocup_base(db, filtros, filtro_pam="todos"):
+
     repo = requirement_consolidated_repository
-    desde, hasta = repo.obtener_rango_ocupabilidad(db, filtros)
-    periodos = _periodos_grafico(desde, hasta, "mes")
-    filtros_ocupabilidad = _ocup_filtros_tipos(filtros)
-    filas = repo.obtener_datos_ocupabilidad(db, filtros_ocupabilidad, desde, hasta, filtro_pam)
+
+    # 1. Obtener rango temporal.
+    desde, hasta = repo.obtener_rango_ocupabilidad(
+        db,
+        filtros
+    )
+
+    periodos = _periodos_grafico(
+        desde,
+        hasta,
+        "mes"
+    )
+
+    rango = {
+        "fecha_desde": desde,
+        "fecha_hasta": hasta,
+        "meses": len(periodos),
+        "periodos": periodos,
+    }
+
+    # 2. Resolver los tipos:
+    # selección manual o Top 10 predeterminado.
+    filtros_ocupabilidad = _ocup_resolver_filtros_tipos(
+        db,
+        filtros
+    )
+
     nombres = {}
+
+    # 3. Procesar solamente los tipos considerados.
+    # Si no hay categorías, evitar consultar todos los tipos.
+    if (
+        desde is None
+        or hasta is None
+        or not filtros_ocupabilidad.tipo_requerimiento
+    ):
+        filas = []
+    else:
+        filas = repo.obtener_datos_ocupabilidad(
+            db,
+            filtros_ocupabilidad,
+            desde,
+            hasta,
+            filtro_pam
+        )
+
+    # 4. Identificar categorías presentes en los resultados.
     for fila in filas:
-        clave = _ocup_tipo_clave(fila["tipo_clave"])
-        nombre = _OCUP_CHECKLIST_NOMBRE if clave == _OCUP_CHECKLIST_NOMBRE.casefold() else fila["tipo"]
+
+        clave = _ocup_tipo_clave(
+            fila["tipo_clave"]
+        )
+
+        nombre = (
+            _OCUP_CHECKLIST_NOMBRE
+            if clave == _OCUP_CHECKLIST_NOMBRE.casefold()
+            else fila["tipo"]
+        )
+
         if clave not in nombres or nombre < nombres[clave]:
             nombres[clave] = nombre
-    # Conservar las columnas seleccionadas sin datos, sin duplicar los alias.
+
+    # 5. Conservar categorías seleccionadas sin datos.
+    # Evitar duplicar los alias de Checklist Diario.
     for tipo in filtros_ocupabilidad.tipo_requerimiento:
+
         if tipo.strip():
+
             clave = _ocup_tipo_clave(tipo)
-            nombre = _OCUP_CHECKLIST_NOMBRE if clave == _OCUP_CHECKLIST_NOMBRE.casefold() else tipo.strip()
-            nombres.setdefault(clave, nombre)
-    return {
-        "fecha_desde": desde, "fecha_hasta": hasta,
-        "meses": len(periodos), "periodos": periodos,
-    }, filas, nombres
+
+            nombre = (
+                _OCUP_CHECKLIST_NOMBRE
+                if clave == _OCUP_CHECKLIST_NOMBRE.casefold()
+                else tipo.strip()
+            )
+
+            nombres.setdefault(
+                clave,
+                nombre
+            )
+
+    return rango, filas, nombres
 
 
 def _ocup_totales(filas, nombres):
@@ -1417,11 +1469,6 @@ def obtener_horas_por_tipo(db: Session, filtros: RequirementConsolidatedDashboar
     repo = requirement_consolidated_repository
     dba = _ocup_decimal(repo.obtener_horas_torre_dba(db, rango["fecha_desde"], rango["fecha_hasta"]))
     auditoria = {k: {"candidatos": 0, "revision": 0, "sin_evidencia": 0, "sin_regla": 0} for k in nombres}
-    # Auditoría del universo original de aperturas, con las MISMAS reglas V3.
-    # Los campos se mantienen para no romper el contrato de Angular:
-    # candidatos = incluidos con regla (también checklist sin exclusión),
-    # sin_regla = incluidos sin regla; revision / sin_evidencia = excluidos.
-    # La suma de los cuatro estados es el total ORIGINAL, no el filtrado.
     for fila in filas:
         k = _ocup_tipo_clave(fila["tipo_clave"])
         auditoria[k][fila["estado_textual"]] += int(fila["tickets_originales"] or 0)
@@ -1440,7 +1487,6 @@ def obtener_horas_por_tipo(db: Session, filtros: RequirementConsolidatedDashboar
             "promedio_horas_mes": _ocup_num(_ocup_ratio(total, meses)),
             "total_horas_dba": _ocup_num(dba), "promedio_horas_dba_mes": _ocup_num(_ocup_ratio(dba, meses)),
             "porcentaje_horas_dba": _ocup_num(_ocup_ratio(total * 100, dba))}
-
 
 def obtener_horas_clientes_tipos(db: Session, filtros: RequirementConsolidatedDashboardFilters,
                                  filtro_pam: str = "todos", limite: int = 5):
@@ -1500,4 +1546,63 @@ def obtener_horas_clientes_tipos(db: Session, filtros: RequirementConsolidatedDa
                         "porcentaje_cobertura": _ocup_num(_ocup_ratio(total * 100, total_categorias))}}
 
 
+def _ocup_resolver_filtros_tipos(
+    db: Session,
+    filtros: RequirementConsolidatedDashboardFilters,
+) -> RequirementConsolidatedDashboardFilters:
 
+    repo = requirement_consolidated_repository
+
+    # 1. Respetar la selección explícita del usuario.
+    tipos_seleccionados = [
+        tipo.strip()
+        for tipo in filtros.tipo_requerimiento
+        if tipo and tipo.strip()
+    ]
+
+    if tipos_seleccionados:
+        filtros_seleccionados = filtros.model_copy(
+            update={
+                "tipo_requerimiento": tipos_seleccionados
+            }
+        )
+
+        return _ocup_filtros_tipos(
+            filtros_seleccionados
+        )
+
+    # 2. Obtener el ranking de tipos.
+    # Mantener los filtros globales y el alcance DBA.
+    filtros_ranking = filtros.model_copy(
+        update={
+            "tipo_requerimiento": [],
+            "grupo_resolutor": (
+                filtros.grupo_resolutor
+                or "BASE DE DATOS Y EBS"
+            ),
+        }
+    )
+
+    ranking = repo.obtener_tipos(
+        db=db,
+        filtros=filtros_ranking,
+        limite=_OCUP_TOP_TIPOS,
+    )
+
+    # 3. Extraer los nombres del Top 10.
+    tipos_top = [
+        fila["tipo_requerimiento"]
+        for fila in ranking
+        if fila["tipo_requerimiento"]
+    ]
+
+    # 4. Crear una copia de los filtros.
+    # No modificar los filtros originales del dashboard.
+    filtros_top = filtros.model_copy(
+        update={
+            "tipo_requerimiento": tipos_top
+        }
+    )
+
+    # 5. Conservar la agrupación de Checklist Diario.
+    return _ocup_filtros_tipos(filtros_top)

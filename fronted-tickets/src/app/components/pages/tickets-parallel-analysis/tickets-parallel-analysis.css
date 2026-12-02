@@ -808,7 +808,8 @@
   background: #E7F5EC !important;
 }
 .canvia-filter-form .filter-actions > .apply-button:not(:disabled) {
-  color: #101828 !important;
+  --mat-button-filled-label-text-color: #FFFFFF;
+  color: #FFFFFF !important;
   background: #FF620F !important;
   border: 1px solid #FF620F !important;
 }
@@ -1248,4 +1249,48 @@ button.canvia-hero-action:disabled { box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .canvia-hero-nav > button, button.canvia-hero-action { transition: none; }
+}
+
+
+/* CANVIA — Navegación y cabeceras de Atención Paralela */
+#pa-resumen-ejecutivo,
+#pa-resolutor,
+#pa-explorador-tickets,
+#pa-proyecto {
+  scroll-margin-top: 24px;
+}
+
+.parallel-overview-header {
+  margin-top: 28px;
+  margin-bottom: 12px;
+}
+
+.parallel-overview-header + .chart-full-width {
+  margin-top: 0;
+}
+
+.canvia-hero-nav > button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.analysis-section-header.canvia-dashboard-heading.canvia-heading-sunset {
+  padding-top: 4px;
+  padding-bottom: 12px;
+  border-inline-start: 3px solid #FF620F;
+  padding-inline-start: 13px;
+  border-bottom: 1px solid rgba(255,255,255,.65);
+}
+
+@media (max-width: 768px) {
+  #pa-resumen-ejecutivo,
+  #pa-resolutor,
+  #pa-explorador-tickets,
+  #pa-proyecto {
+    scroll-margin-top: 16px;
+  }
+
+  .parallel-overview-header {
+    margin-top: 22px;
+  }
 }

@@ -128,9 +128,9 @@ export class ResolverMonthlyTickets implements OnChanges {
     }
   };
 
-  readonly chartPlugins = [auroraSoftChart(), 
+  readonly chartPlugins = [auroraSoftChart(),
     ChartDataLabels,
-    this.etiquetasResolutoresPlugin
+  this.etiquetasResolutoresPlugin
   ];
 
   // CONFIGURACIÓN CHART.JS
@@ -198,7 +198,7 @@ export class ResolverMonthlyTickets implements OnChanges {
         grace: '15%',
 
         border: {
-      dash: [2, 5],
+          dash: [2, 5],
           display: false
         },
 
@@ -236,13 +236,13 @@ export class ResolverMonthlyTickets implements OnChanges {
       },
 
       tooltip: {
-      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-      footerColor: '#D1FAE5',
-      cornerRadius: 12,
-      titleSpacing: 4,
-      bodySpacing: 5,
-      caretSize: 6,
-      boxPadding: 5,
+        animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+        footerColor: '#D1FAE5',
+        cornerRadius: 12,
+        titleSpacing: 4,
+        bodySpacing: 5,
+        caretSize: 6,
+        boxPadding: 5,
         enabled: true,
         mode: 'index',
         intersect: false,
@@ -381,17 +381,17 @@ export class ResolverMonthlyTickets implements OnChanges {
     }
   }
 
-  // CONSTRUIR GRÁFICO
+
   private actualizarGrafico(): void {
 
     const periodos = this.datos?.periodos ?? [];
     const resolutores = this.datos?.resolutores ?? [];
 
-    // Limpiar información anterior
     this.gruposResolutores = [];
     this.detalleBarras = [];
 
     if (!resolutores.length || !periodos.length) {
+
       this.anchoGrafico = 600;
 
       this.chartData = {
@@ -402,11 +402,21 @@ export class ResolverMonthlyTickets implements OnChanges {
       return;
     }
 
+    const unSoloMes = periodos.length === 1;
+
+    // ==========================================
+    // MODO AGRUPADO POR RESOLUTOR
+    // ==========================================
+
     if (!this.mostrarMesesEnEjeX) {
 
+      const anchoPorResolutor = unSoloMes
+        ? 160
+        : Math.max(220, periodos.length * 30 + 50);
+
       this.anchoGrafico = Math.max(
-        1050,
-        resolutores.length * 270
+        900,
+        resolutores.length * anchoPorResolutor
       );
 
       this.chartData = {
@@ -441,17 +451,21 @@ export class ResolverMonthlyTickets implements OnChanges {
 
             borderWidth: 1,
             borderRadius: 8,
-            maxBarThickness: 28,
-            barPercentage: 0.9,
-            categoryPercentage: 0.82
+            maxBarThickness: unSoloMes ? 70 : 24,
+            barPercentage: unSoloMes ? 0.90 : 0.88,
+            categoryPercentage: unSoloMes ? 0.72 : 0.78
           };
         })
       };
 
       this.actualizarEspacioInferior();
+
       return;
     }
 
+    // ==========================================
+    // MODO DETALLADO: MESES POR RESOLUTOR
+    // ==========================================
 
     const etiquetas: string[] = [];
     const valores: (number | null)[] = [];
@@ -461,7 +475,6 @@ export class ResolverMonthlyTickets implements OnChanges {
 
       const inicio = etiquetas.length;
 
-      // Barras mensuales juntas dentro del grupo
       periodos.forEach((periodo, indiceMes) => {
 
         const registro = resolutor.mensual.find(
@@ -475,13 +488,13 @@ export class ResolverMonthlyTickets implements OnChanges {
         );
 
         valores.push(tickets);
-        //09/11/2026
+
+        // IMPORTANTE: asignar color a cada barra.
         colores.push(
-          periodos.length === 1
+          unSoloMes
             ? this.colorPeriodo(indiceResolutor)
             : this.colorPeriodo(indiceMes)
         );
-        //Fin
 
         this.detalleBarras.push({
           nombre: resolutor.nombre_resolutor || 'Sin especificar',
@@ -489,6 +502,7 @@ export class ResolverMonthlyTickets implements OnChanges {
           tickets,
           total: resolutor.total_tickets
         });
+
       });
 
       const fin = etiquetas.length - 1;
@@ -499,6 +513,7 @@ export class ResolverMonthlyTickets implements OnChanges {
         fin
       });
 
+      // Separación visual entre resolutores.
       if (indiceResolutor < resolutores.length - 1) {
 
         etiquetas.push('');
@@ -507,14 +522,16 @@ export class ResolverMonthlyTickets implements OnChanges {
 
         this.detalleBarras.push(null);
       }
+
     });
 
-    //09/11/2026
+    // Calcular el ancho una sola vez, fuera del forEach.
+    const anchoPorMes = unSoloMes ? 160 : 40;
+
     this.anchoGrafico = Math.max(
       620,
-      etiquetas.length * 85
+      etiquetas.length * anchoPorMes
     );
-    //Fin
 
     this.chartData = {
 
@@ -534,10 +551,9 @@ export class ResolverMonthlyTickets implements OnChanges {
           borderRadius: 8,
           borderSkipped: false,
 
-          // Mantener las barras delgadas
-          maxBarThickness: 18,
-          barPercentage: 0.86,
-          categoryPercentage: 0.92
+          maxBarThickness: unSoloMes ? 70 : 28,
+          barPercentage: unSoloMes ? 0.90 : 0.95,
+          categoryPercentage: unSoloMes ? 0.72 : 0.90
         }
       ]
     };

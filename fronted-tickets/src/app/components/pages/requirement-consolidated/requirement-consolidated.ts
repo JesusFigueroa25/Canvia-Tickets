@@ -192,6 +192,16 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
     private changeDetector: ChangeDetectorRef
   ) { }
 
+  // Navegación interna: no cambia la URL ni consulta el backend.
+  irASeccion(id: string): void {
+    const seccion = document.getElementById(id);
+    if (!seccion) return;
+    seccion.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
+  }
+
   // PANTALLA COMPLETA DE GRÁFICOS
   graficoExpandido: string | null = null;
   async alternarPantallaCompleta(elemento: HTMLElement): Promise<void> {
@@ -697,9 +707,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
   //Filtro Proyectos
   cargarOpcionesProyectos(): void {
-
     const solicitudActual = ++this.solicitudOpcionesProyectos;
-
 
     const filtrosBase: RequirementConsolidatedDashboardFilters = {
       ...this.filtrosActuales,
@@ -729,15 +737,12 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
         },
 
         error: (error) => {
-
           if (solicitudActual !== this.solicitudOpcionesProyectos) {
             return;
           }
 
           console.error('Error obteniendo opciones de proyectos:', error);
-
           this.opcionesProyectos = [];
-
           this.changeDetector.markForCheck();
         }
       });
@@ -746,17 +751,12 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
 
   cambiarProyecto(proyecto: string | null): void {
-
     if (this.proyectoSeleccionado === proyecto) {
       return;
     }
 
-    // Si seleccionamos un proyecto excluido,
-    // volver a incluirlo en el análisis.
     if (proyecto) {
-
       const claveProyecto = proyecto.trim().toLocaleLowerCase();
-
       this.proyectosExcluidos = this.proyectosExcluidos.filter(
         excluido =>
           excluido.trim().toLocaleLowerCase() !== claveProyecto
@@ -767,9 +767,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
     this.filtrosActuales = {
       ...this.filtrosActuales,
-
       proyecto: proyecto ?? undefined,
-
       proyectos_excluidos: this.proyectosExcluidos.length > 0
         ? [...this.proyectosExcluidos]
         : undefined
@@ -1544,4 +1542,5 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       });
   }
 }
+
 
