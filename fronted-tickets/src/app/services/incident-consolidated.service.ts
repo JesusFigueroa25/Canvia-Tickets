@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { IncidentConsolidatedDiagnosticoIAIn, IncidentConsolidatedDiagnosticoIAOut, IncidentConsolidatedMitigacionIAIn, IncidentConsolidatedMitigacionIAOut } from '../models/incident-consolidated';
 import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedTicketsOut, IncidentConsolidatedAnalisisEjecutivoIAOut } from '../models/incident-consolidated';
 import { ImportResultado } from '../models/import-result';
 
@@ -21,6 +22,24 @@ export class IncidentConsolidatedService {
     private readonly apiUrl = 'api/incident-consolidated';
 
     constructor(private http: HttpClient) { }
+
+    // IA: los filtros viajan en el cuerpo POST, no como HttpParams.
+    diagnosticarTendenciasIA(
+        solicitud: IncidentConsolidatedDiagnosticoIAIn
+    ): Observable<IncidentConsolidatedDiagnosticoIAOut> {
+        return this.http.post<IncidentConsolidatedDiagnosticoIAOut>(
+            `${this.apiUrl}/ia/diagnostico-tendencias`, solicitud
+        );
+    }
+
+    mitigarAlertasIA(
+        solicitud: IncidentConsolidatedMitigacionIAIn
+    ): Observable<IncidentConsolidatedMitigacionIAOut> {
+        return this.http.post<IncidentConsolidatedMitigacionIAOut>(
+            `${this.apiUrl}/ia/mitigacion-alertas`, solicitud
+        );
+    }
+
     private construirParametros(filtros: IncidentConsolidatedDashboardFilters = {}): HttpParams {
         let params = new HttpParams();
         if (filtros.desde) {
@@ -493,3 +512,4 @@ export class IncidentConsolidatedService {
 
 
 }
+

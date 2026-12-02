@@ -404,3 +404,51 @@ def generar_analisis_ejecutivo_incidentes_ia(
         filtros=filtros,
         incluir_servidores=incluir_servidores
     )
+
+# FASE 1 - IA CONTEXTUAL DE INCIDENTES CONSOLIDADOS
+# No altera los endpoints existentes ni ejecuta acciones sobre SQL Server.
+from app.schemas.incident_consolidated_ai_schema import (
+    DiagnosticoTendenciasIAIn,
+    DiagnosticoTendenciasIAOut,
+    MitigacionAlertasIAIn,
+    MitigacionAlertasIAOut,
+)
+from app.services import incident_consolidated_ai_service
+from fastapi.responses import JSONResponse
+
+
+class _UTF8JSONResponse(JSONResponse):
+    """PowerShell 5.1 interpreta correctamente los acentos sin heurísticas."""
+    media_type = "application/json; charset=utf-8"
+
+
+@router.post(
+    "/ia/diagnostico-tendencias",
+    response_model=DiagnosticoTendenciasIAOut,
+    response_class=_UTF8JSONResponse,
+)
+def diagnostico_tendencias_ia(
+    solicitud: DiagnosticoTendenciasIAIn,
+    db: Session = Depends(get_sqlserver_db),
+):
+    """Comparación de dos meses completos, por proyecto, tipo y descripción."""
+    try:
+        return incident_consolidated_ai_service.diagnosticar_tendencias(db, solicitud)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post(
+    "/ia/mitigacion-alertas",
+    response_model=MitigacionAlertasIAOut,
+    response_class=_UTF8JSONResponse,
+)
+def mitigacion_alertas_ia(
+    solicitud: MitigacionAlertasIAIn,
+    db: Session = Depends(get_sqlserver_db),
+):
+    """Acciones de revisión para descripciones recurrentes; sin remediar automáticamente."""
+    try:
+        return incident_consolidated_ai_service.mitigar_alertas(db, solicitud)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
