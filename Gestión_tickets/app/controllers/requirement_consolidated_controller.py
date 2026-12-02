@@ -296,3 +296,50 @@ def obtener_tickets_por_resolutor(
     return requirement_consolidated_service.obtener_tickets_por_resolutor(
         db, filtros, limite=tamano
     )
+
+# OCUPABILIDAD DBA 
+from app.schemas.consolidated_import_schema import (
+    RequirementOcupabilidadMensualOut,
+    RequirementOcupabilidadHorasTipoOut,
+    RequirementOcupabilidadClientesOut,
+)
+
+def _validar_filtros_ocupabilidad(filtros: RequirementConsolidatedDashboardFilters):
+    if filtros.desde and filtros.hasta and filtros.desde > filtros.hasta:
+        raise HTTPException(status_code=422, detail="La fecha Desde no puede superar Hasta.")
+    if filtros.hasta == date.max:
+        raise HTTPException(status_code=422, detail="La fecha Hasta debe permitir calcular el día siguiente.")
+    if len(filtros.tipo_requerimiento) > 100:
+        raise HTTPException(status_code=422, detail="Selecciona como máximo 100 tipos de requerimiento.")
+
+
+@router.get("/volumen-mensual-tipos", response_model=RequirementOcupabilidadMensualOut)
+def obtener_volumen_mensual_tipos(
+    filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos"),
+    filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_filtros_ocupabilidad(filtros)
+    return requirement_consolidated_service.obtener_volumen_mensual_tipos(db, filtros, filtro_pam)
+
+
+@router.get("/horas-por-tipo", response_model=RequirementOcupabilidadHorasTipoOut)
+def obtener_horas_por_tipo(
+    filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos"),
+    filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_filtros_ocupabilidad(filtros)
+    return requirement_consolidated_service.obtener_horas_por_tipo(db, filtros, filtro_pam)
+
+
+@router.get("/horas-clientes-tipos", response_model=RequirementOcupabilidadClientesOut)
+def obtener_horas_clientes_tipos(
+    filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos"),
+    limite: int = Query(5, ge=1, le=100),
+    filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_filtros_ocupabilidad(filtros)
+    return requirement_consolidated_service.obtener_horas_clientes_tipos(db, filtros, filtro_pam, limite)
+

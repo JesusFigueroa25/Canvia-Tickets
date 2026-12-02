@@ -1650,3 +1650,151 @@ button.canvia-hero-action:focus-visible {
     transition: none;
   }
 }
+
+/* EXPLORADOR POR TIPOS DE REQUERIMIENTO */
+
+.table-expandable>app-requirement-type-explorer-table {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.table-expandable:fullscreen>app-requirement-type-explorer-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+
+/* ==========================================================
+   PANEL PRINCIPAL - REQUERIMIENTOS CONSOLIDADOS
+   Volumen a ancho completo; tablas y gráficos en dos columnas.
+   ========================================================== */
+
+.req-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "volume volume"
+    "projects priority"
+    "types-table types-chart";
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 24px;
+}
+
+.req-overview-grid>.req-overview-item {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.req-overview-volume {
+  grid-area: volume;
+}
+
+.req-overview-projects {
+  grid-area: projects;
+}
+
+.req-overview-priority {
+  grid-area: priority;
+}
+
+.req-overview-types-table {
+  grid-area: types-table;
+}
+
+.req-overview-types-chart {
+  grid-area: types-chart;
+}
+
+/* El explorador ya tiene un margen propio fuera de esta grilla. */
+.req-overview-grid>.req-overview-projects>.projects-section:not(:fullscreen) {
+  margin-top: 0;
+  height: 100%;
+}
+
+/* Alinear las tarjetas de cada pareja sin tocar el modo fullscreen. */
+.req-overview-grid>.req-overview-priority:not(:fullscreen)>app-category-distribution,
+.req-overview-grid>.req-overview-types-chart:not(:fullscreen)>app-category-distribution,
+.req-overview-grid>.req-overview-types-table:not(:fullscreen)>app-requirement-type-explorer-table,
+.req-overview-grid>.req-overview-projects>.projects-section:not(:fullscreen)>app-project-explorer-table {
+  height: 100%;
+  min-width: 0;
+}
+
+:host ::ng-deep .req-overview-grid>.req-overview-priority:not(:fullscreen)>app-category-distribution .chart-card,
+:host ::ng-deep .req-overview-grid>.req-overview-types-chart:not(:fullscreen)>app-category-distribution .chart-card,
+:host ::ng-deep .req-overview-grid>.req-overview-types-table:not(:fullscreen)>app-requirement-type-explorer-table .table-card,
+:host ::ng-deep .req-overview-grid>.req-overview-projects>.projects-section:not(:fullscreen)>app-project-explorer-table .table-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* En tablet y móvil, apilar los componentes conservando su orden. */
+@media (max-width: 1000px) {
+  .req-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "volume"
+      "projects"
+      "priority"
+      "types-table"
+      "types-chart";
+  }
+}
+
+@media (max-width: 768px) {
+  .req-overview-grid {
+    gap: 14px;
+    margin-top: 20px;
+  }
+}
+/* OCUPABILIDAD DBA — sección aislada, Aurora Soft */
+.ocupabilidad-section { gap: 16px; }
+.ocupabilidad-section .productivity-section-header { margin-bottom: 0; }
+.ocupabilidad-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; min-width: 0; }
+.ocupabilidad-kpis > * { min-width: 0; }
+.ocupabilidad-nota { margin: -6px 0 0; color: var(--canvia-text-secondary, #475467); font-size: 12px; line-height: 1.6; }
+.ocupabilidad-panel { position: relative; width: 100%; min-width: 0; }
+.ocupabilidad-panel > app-requirement-type-monthly-chart,
+.ocupabilidad-panel > app-requirement-type-hours-table,
+.ocupabilidad-panel > app-requirement-client-hours-table { display: block; width: 100%; min-width: 0; }
+.ocupabilidad-panel > .chart-expand-btn { position: absolute; top: 14px; right: 14px; z-index: 20; }
+.ocupabilidad-panel:fullscreen { display: block !important; padding: 20px !important; overflow: auto !important; background: var(--req-bg); }
+.ocupabilidad-panel:fullscreen > .chart-expand-btn { top: 34px; right: 34px; }
+@media (max-width: 1000px) { .ocupabilidad-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .ocupabilidad-kpis { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* PAM compartido: únicamente afecta la sección de ocupabilidad. */
+.ocupabilidad-filtro-pam {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px;
+  padding: 14px 18px; border: 1px solid #D8E8DF; border-radius: 16px;
+  background: linear-gradient(145deg, #FFFFFF, #F2FCF5);
+  box-shadow: 0 2px 8px rgba(16,24,40,.04); min-width: 0;
+}
+.ocupabilidad-filtro-copy { flex: 1 1 250px; min-width: 0; display: grid; gap: 4px; }
+.ocupabilidad-filtro-copy label { color: #102D25; font-weight: 650; font-size: 13px; }
+.ocupabilidad-filtro-copy span, .ocupabilidad-pam-cargando { color: #475467; font-size: 12px; line-height: 1.5; }
+.ocupabilidad-pam-opciones { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #CBE7DB; border-radius: 12px; background: #fff; }
+.ocupabilidad-pam-opciones button { border: 1px solid transparent; border-radius: 9px; padding: 8px 15px; min-height: 36px; background: transparent; color: #475467; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.ocupabilidad-pam-opciones button[aria-pressed="true"] { color: #fff; background: #16835B; border-color: #16835B; }
+.ocupabilidad-pam-opciones button:not(:disabled):not([aria-pressed="true"]):hover { color: #12633F; background: #E7F5EC; }
+.ocupabilidad-pam-opciones button:focus-visible { outline: 2px solid #12633F; outline-offset: 2px; }
+.ocupabilidad-pam-opciones button:disabled { cursor: wait; opacity: .65; }
+.ocupabilidad-pam-cargando { flex-basis: 100%; }
+@media (max-width: 520px) {
+  .ocupabilidad-filtro-pam { padding: 12px; }
+  .ocupabilidad-pam-opciones { width: 100%; box-sizing: border-box; }
+  .ocupabilidad-pam-opciones button { flex: 1 1 auto; padding-inline: 8px; }
+}

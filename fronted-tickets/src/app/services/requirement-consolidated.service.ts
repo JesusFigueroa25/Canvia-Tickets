@@ -3,6 +3,7 @@ import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../mod
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RequirementConsolidatedFilters, RequirementConsolidatedDashboardFilters, RequirementConsolidatedKPI, RequirementConsolidatedVolumenItem, RequirementConsolidatedProyectoItem, RequirementConsolidatedTipoItem, RequirementConsolidatedPrioridadItem, RequirementConsolidatedTopProyectos, RequirementConsolidatedPrioridadMensualItem, RequirementConsolidatedTicketsOut, RequirementProductividadGranularidad, RequirementProductividadOut, RequirementDotacionOut, RequirementAtencionParalelaOut, RequirementActualizacionesManualesOut } from '../models/requirement-consolidated';
+import { RequirementOcupabilidadMensualOut, RequirementOcupabilidadHorasTipoOut, RequirementOcupabilidadClientesOut, RequirementOcupabilidadFiltroPam } from '../models/requirement-consolidated';
 import { ImportResultado } from '../models/import-result';
 
 @Injectable({ providedIn: 'root' })
@@ -186,14 +187,21 @@ export class RequirementConsolidatedService {
         );
     }
 
-    obtenerTipos(filtros: RequirementConsolidatedDashboardFilters = {}): Observable<RequirementConsolidatedTipoItem[]> {
+
+    obtenerTipos(
+        filtros: RequirementConsolidatedDashboardFilters = {},
+        limite: number = 10
+    ): Observable<RequirementConsolidatedTipoItem[]> {
+
+        const params = this.construirParametros(filtros)
+            .set('limite', String(limite));
+
         return this.http.get<RequirementConsolidatedTipoItem[]>(
             `${this.apiUrl}/tipos`,
-            {
-                params: this.construirParametros(filtros)
-            }
+            { params }
         );
     }
+
 
     obtenerPrioridades(filtros: RequirementConsolidatedDashboardFilters = {}): Observable<RequirementConsolidatedPrioridadItem[]> {
         return this.http.get<RequirementConsolidatedPrioridadItem[]>(
@@ -365,4 +373,41 @@ export class RequirementConsolidatedService {
             { params }
         );
     }
+
+    // OCUPABILIDAD DBA - los tres recursos comparten los filtros globales.
+    obtenerVolumenMensualTipos(
+        filtros: RequirementConsolidatedDashboardFilters = {},
+        filtroPam: RequirementOcupabilidadFiltroPam = 'todos'
+    ): Observable<RequirementOcupabilidadMensualOut> {
+        const params = this.construirParametros(filtros).set('filtro_pam', filtroPam);
+        return this.http.get<RequirementOcupabilidadMensualOut>(
+            `${this.apiUrl}/volumen-mensual-tipos`,
+            { params }
+        );
+    }
+
+    obtenerHorasPorTipo(
+        filtros: RequirementConsolidatedDashboardFilters = {},
+        filtroPam: RequirementOcupabilidadFiltroPam = 'todos'
+    ): Observable<RequirementOcupabilidadHorasTipoOut> {
+        const params = this.construirParametros(filtros).set('filtro_pam', filtroPam);
+        return this.http.get<RequirementOcupabilidadHorasTipoOut>(
+            `${this.apiUrl}/horas-por-tipo`,
+            { params }
+        );
+    }
+
+    obtenerHorasClientesTipos(
+        filtros: RequirementConsolidatedDashboardFilters = {},
+        filtroPam: RequirementOcupabilidadFiltroPam = 'todos',
+        limite: number = 5
+    ): Observable<RequirementOcupabilidadClientesOut> {
+        const params = this.construirParametros(filtros)
+            .set('filtro_pam', filtroPam)
+            .set('limite', String(limite));
+        return this.http.get<RequirementOcupabilidadClientesOut>(
+            `${this.apiUrl}/horas-clientes-tipos`, { params }
+        );
+    }
 }
+

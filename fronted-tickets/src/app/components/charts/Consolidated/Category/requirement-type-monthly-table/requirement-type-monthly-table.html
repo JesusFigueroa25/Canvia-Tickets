@@ -1,0 +1,81 @@
+<article class="table-card canvia-table-v3 canvia-tokens" [attr.aria-busy]="cargando">
+  <header class="table-header">
+    <div class="table-title">
+      <h3>Detalle Mensual por Tipo de Requerimiento</h3>
+      <p>Comparación mensual de tickets abiertos y horas reportadas por categoría.</p>
+    </div>
+    <div class="table-actions">
+      <label class="metric-control">
+        <span>Indicador</span>
+        <select [value]="metrica" [disabled]="cargando" (change)="cambiarMetrica($event)" aria-label="Seleccionar indicador de la tabla">
+          <option value="tickets">Tickets</option>
+          <option value="horas">Horas (HH)</option>
+        </select>
+      </label>
+      <label class="search-control">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" placeholder="Buscar tipo de requerimiento..." aria-label="Buscar tipo de requerimiento"
+          [value]="busqueda" [disabled]="cargando" (input)="buscar($event)">
+      </label>
+      <button *ngIf="busqueda" type="button" class="clear-search" [disabled]="cargando" (click)="limpiarBusqueda()">Limpiar</button>
+    </div>
+  </header>
+
+  <div class="table-status loading-status" *ngIf="cargando" role="status">
+    <span class="loading-spinner" aria-hidden="true"></span> Actualizando distribución mensual…
+  </div>
+  <div class="table-status error-status" *ngIf="!cargando && error" role="alert">
+    <span>{{ error }}</span>
+    <button type="button" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+
+  <ng-container *ngIf="!cargando && !error">
+    <div class="table-summary">
+      <span class="summary-left"><span class="summary-indicator" aria-hidden="true"></span>
+        <strong>{{ filasVisibles.length }}</strong> de {{ datos?.tipos?.length ?? 0 }} tipos visibles
+      </span>
+      <span class="summary-note">{{ metrica === 'tickets' ? 'Tickets por apertura' : 'Horas decimales por inicio de acción' }}</span>
+    </div>
+    <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila.</span></div>
+    <div class="table-wrapper" tabindex="0" aria-label="Matriz mensual por tipo de requerimiento">
+      <table class="pivot-table">
+        <thead>
+          <tr>
+            <th class="name-column" scope="col" [attr.aria-sort]="ariaOrden('nombre')">
+              <button type="button" class="sort-button" (click)="ordenar('nombre')">Tipo de requerimiento <span>{{ indicadorOrden('nombre') }}</span></button>
+            </th>
+            <th *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column" scope="col" [attr.aria-sort]="ariaOrden(periodo)">
+              <button type="button" class="sort-button numeric-sort" (click)="ordenar(periodo)">{{ formatearPeriodo(periodo) }} <span>{{ indicadorOrden(periodo) }}</span></button>
+            </th>
+            <th class="total-column" scope="col" [attr.aria-sort]="ariaOrden('total')">
+              <button type="button" class="sort-button numeric-sort" (click)="ordenar('total')">TOTAL <span>{{ indicadorOrden('total') }}</span></button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of filasVisibles; trackBy: identificarFila">
+            <td class="name-column"><span class="entity-name" [title]="fila.nombre">{{ fila.nombre }}</span></td>
+            <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column" [class.zero-value]="obtenerValor(fila, periodo) === 0">
+              <span class="canvia-volume-cell" [style.--canvia-intensity]="intensidad(fila, periodo)">{{ formatearValor(obtenerValor(fila, periodo)) }}</span>
+            </td>
+            <td class="total-column row-total">{{ formatearValor(fila.total) }}</td>
+          </tr>
+          <tr *ngIf="filasVisibles.length === 0">
+            <td class="empty-cell" [attr.colspan]="periodos.length + 2"><strong>Sin resultados</strong><span>No hay tipos para la búsqueda o filtros actuales.</span></td>
+          </tr>
+        </tbody>
+        <tfoot *ngIf="filasVisibles.length > 0">
+          <tr class="totals-row">
+            <td class="name-column">TOTAL VISIBLE</td>
+            <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column">{{ formatearValor(totalesMensuales.get(periodo) ?? 0) }}</td>
+            <td class="total-column grand-total">{{ formatearValor(totalVisible) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="methodology-note">
+      <span>Los meses sin actividad se muestran en cero. Horas expresadas en HH decimales.</span>
+      <span>El total visible suma los tipos que coinciden con la búsqueda local; el gráfico y sus KPIs no se modifican.</span>
+    </div>
+  </ng-container>
+</article>

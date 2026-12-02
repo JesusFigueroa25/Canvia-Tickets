@@ -9,6 +9,8 @@ from app.etl.requirement_consolidated_etl import procesar_requirement_consolidat
 from app.etl.change_detector import detectar_cambios
 from app.repositories import (requirement_consolidated_repository,import_run_repository,)
 from app.schemas.consolidated_import_schema import RequirementConsolidatedDashboardFilters
+from datetime import date as _date, timedelta as _timedelta
+from calendar import monthrange as _monthrange
 
 
 def importar(db: Session,archivo,nombre_archivo=None):
@@ -227,14 +229,13 @@ def obtener_kpis(
     }
 
 
-#-------------------------------------------------------------
 #Volumen Mensual de Requerimientos
-#-------------------------------------------------------------
 
 def obtener_volumen_mensual(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
 ):
+    # 1. Obtener volumen mensual con todos los filtros aplicados
     resultados = (
         requirement_consolidated_repository.obtener_volumen_mensual(
             db,
@@ -257,21 +258,47 @@ def obtener_volumen_mensual(
         12: "DIC"
     }
 
+    # 2. Obtener los períodos disponibles sin el filtro de tipo
+    if filtros.tipo_requerimiento:
+
+        filtros_periodos = filtros.model_copy(
+            update={
+                "tipo_requerimiento": []
+            }
+        )
+
+        periodos_disponibles = (
+            requirement_consolidated_repository.obtener_volumen_mensual(
+                db,
+                filtros_periodos
+            )
+        )
+
+    else:
+        periodos_disponibles = resultados
+
+    # 3. Crear diccionario con los conteos filtrados
+    conteos = {
+        (row.anio, row.mes): row.tickets
+        for row in resultados
+    }
+
+    # 4. Completar los períodos sin tickets con cero
     return [
         {
             "anio": row.anio,
             "mes": row.mes,
             "periodo": f"{meses[row.mes]}-{str(row.anio)[-2:]}",
-            "tickets": row.tickets
+            "tickets": conteos.get(
+                (row.anio, row.mes),
+                0
+            )
         }
-        for row in resultados
+        for row in periodos_disponibles
     ]
 
 
-#-------------------------------------------------------------
 #Explorador por Proyectos
-#-------------------------------------------------------------
-
 def obtener_proyectos(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -290,10 +317,7 @@ def obtener_proyectos(
     ]
 
 
-#-------------------------------------------------------------
 #Distribución por Tipo de Requerimiento
-#-------------------------------------------------------------
-
 def obtener_tipos(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters,
@@ -314,10 +338,7 @@ def obtener_tipos(
     ]
 
 
-#-------------------------------------------------------------
 #Distribución por Prioridad
-#-------------------------------------------------------------
-
 def obtener_prioridades(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -335,12 +356,8 @@ def obtener_prioridades(
         for row in resultados
     ]
    
-    
 
-#-------------------------------------------------------------
 #Top 10: Tickets por Proyecto y Mes
-#-------------------------------------------------------------
-
 def obtener_top_proyectos(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -488,12 +505,7 @@ def obtener_top_proyectos(
     }
 
 
-
-
-#-------------------------------------------------------------
 #N.º de Requerimientos por Prioridad
-#-------------------------------------------------------------
-
 def obtener_prioridad_mensual(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters
@@ -603,7 +615,6 @@ def obtener_prioridad_mensual(
     return respuesta
 
 
-
 # TABLA PAGINADA - DETALLE DE TICKETS REQUERIMIENTOS CONSOLIDADOS
 def obtener_tickets(
     db: Session,
@@ -636,13 +647,7 @@ def obtener_tickets(
     }
 
 
-# ===============================================================
 # INDICADORES PRODUCTIVIDAD - REQUERIMIENTOS CONSOLIDADOS
-# ===============================================================
-from datetime import date as _date, timedelta as _timedelta
-from calendar import monthrange as _monthrange
-
-
 def _rango_productividad(filtros, minimo, maximo):
     """Rango compartido por proyectos; respeta fechas y mes seleccionados."""
     if minimo is None or maximo is None:
@@ -957,10 +962,7 @@ def obtener_dotacion_resolutores(db: Session, filtros: RequirementConsolidatedDa
     }
 
 
-
-# ===============================================================
 # ALCANCE 3 - ATENCIÓN PARALELA (SOLO CONSOLIDADOS)
-# ===============================================================
 def _ventana_atencion_paralela(filtros: RequirementConsolidatedDashboardFilters):
     """Intervalo [inicio, fin) combinando Desde/Hasta y período mensual."""
     from datetime import datetime as _datetime, time as _time, timedelta as _td
@@ -1176,10 +1178,7 @@ def obtener_atencion_paralela(
     }
 
 
-
-
 # ALCANCE 4 - ACTUALIZACIONES MANUALES
-
 def obtener_actualizaciones_manuales(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters,
@@ -1267,7 +1266,6 @@ def obtener_actualizaciones_manuales(
     }
 
 
-
 # PRD 06 - SERVICIO COMPARTIDO DE RESOLUTORES.
 def obtener_rendimiento_resolutores(
     db: Session,
@@ -1286,3 +1284,220 @@ def obtener_tickets_por_resolutor(
 ) -> dict:
     rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+
+# OCUPABILIDAD DBA - DISTRIBUCIÓN MENSUAL, HORAS Y ALCANCE
+from collections import defaultdict
+from decimal import Decimal
+
+_OCUP_CERO = Decimal(0)
+_OCUP_HORAS_FTE = 189
+_OCUP_SALARIO = Decimal(3500)
+
+
+def _ocup_decimal(valor):
+    return Decimal(str(valor)) if valor is not None else _OCUP_CERO
+
+
+def _ocup_num(valor):
+    # Mantener precisión en todos los cálculos; redondear solo en la salida.
+    return round(float(valor), 4)
+
+
+def _ocup_ratio(numerador, denominador):
+    return numerador / denominador if denominador else _OCUP_CERO
+
+
+# Agrupación analítica, sin cambiar las categorías almacenadas ni las reglas SQL.
+_OCUP_CHECKLIST_NOMBRE = "Checklist Diario"
+_OCUP_CHECKLIST_ALIAS = ("Checklist Diario", "Checklist Diario de BD")
+_OCUP_CHECKLIST_CLAVES = frozenset(nombre.casefold() for nombre in _OCUP_CHECKLIST_ALIAS)
+
+
+def _ocup_tipo_clave(valor):
+    clave = valor.strip().lower()
+    return _OCUP_CHECKLIST_NOMBRE.casefold() if clave in _OCUP_CHECKLIST_CLAVES else clave
+
+
+def _ocup_filtros_tipos(filtros):
+    """En ocupabilidad, seleccionar cualquiera de los alias selecciona ambos."""
+    tipos = filtros.tipo_requerimiento
+    if not any(tipo.strip().casefold() in _OCUP_CHECKLIST_CLAVES for tipo in tipos):
+        return filtros
+    expandidos = list(dict.fromkeys(
+        tipo.strip() for tipo in tipos
+        if tipo.strip() and tipo.strip().casefold() not in _OCUP_CHECKLIST_CLAVES
+    ))
+    expandidos.extend(_OCUP_CHECKLIST_ALIAS)
+    return filtros.model_copy(update={"tipo_requerimiento": expandidos})
+
+
+def _ocup_base(db, filtros, filtro_pam="todos"):
+    repo = requirement_consolidated_repository
+    desde, hasta = repo.obtener_rango_ocupabilidad(db, filtros)
+    periodos = _periodos_grafico(desde, hasta, "mes")
+    filtros_ocupabilidad = _ocup_filtros_tipos(filtros)
+    filas = repo.obtener_datos_ocupabilidad(db, filtros_ocupabilidad, desde, hasta, filtro_pam)
+    nombres = {}
+    for fila in filas:
+        clave = _ocup_tipo_clave(fila["tipo_clave"])
+        nombre = _OCUP_CHECKLIST_NOMBRE if clave == _OCUP_CHECKLIST_NOMBRE.casefold() else fila["tipo"]
+        if clave not in nombres or nombre < nombres[clave]:
+            nombres[clave] = nombre
+    # Conservar las columnas seleccionadas sin datos, sin duplicar los alias.
+    for tipo in filtros_ocupabilidad.tipo_requerimiento:
+        if tipo.strip():
+            clave = _ocup_tipo_clave(tipo)
+            nombre = _OCUP_CHECKLIST_NOMBRE if clave == _OCUP_CHECKLIST_NOMBRE.casefold() else tipo.strip()
+            nombres.setdefault(clave, nombre)
+    return {
+        "fecha_desde": desde, "fecha_hasta": hasta,
+        "meses": len(periodos), "periodos": periodos,
+    }, filas, nombres
+
+
+def _ocup_totales(filas, nombres):
+    totales = {clave: {"tickets": 0, "horas": _OCUP_CERO} for clave in nombres}
+    for fila in filas:
+        item = totales[_ocup_tipo_clave(fila["tipo_clave"])]
+        item["tickets"] += int(fila["tickets"] or 0)
+        item["horas"] += _ocup_decimal(fila["horas"])
+    return totales
+
+
+def _ocup_orden(nombres, totales):
+    return sorted(nombres, key=lambda k: (-totales[k]["tickets"], nombres[k].casefold()))
+
+
+def obtener_volumen_mensual_tipos(db: Session, filtros: RequirementConsolidatedDashboardFilters,
+                                    filtro_pam: str = "todos"):
+    rango, filas, nombres = _ocup_base(db, filtros, filtro_pam)
+    meses = rango["meses"]
+    totales = _ocup_totales(filas, nombres)
+    mensual = defaultdict(lambda: {"tickets": 0, "horas": _OCUP_CERO})
+    for fila in filas:
+        periodo = f'{fila["anio"]:04d}-{fila["mes"]:02d}'
+        clave = _ocup_tipo_clave(fila["tipo_clave"])
+        punto = mensual[clave, periodo]
+        punto["tickets"] += int(fila["tickets"] or 0)
+        punto["horas"] += _ocup_decimal(fila["horas"])
+
+    def punto_out(periodo, punto):
+        return {"periodo": periodo, "tickets": punto["tickets"], "horas": _ocup_num(punto["horas"])}
+
+    tipos = [{
+        "tipo_requerimiento": nombres[k], "total_tickets": totales[k]["tickets"],
+        "total_horas": _ocup_num(totales[k]["horas"]),
+        "mensual": [punto_out(p, mensual[k, p]) for p in rango["periodos"]],
+    } for k in _ocup_orden(nombres, totales)]
+    # El mes top se determina por la métrica global seleccionada, no por un tipo individual.
+    puntos = [{"periodo": p,
+               "tickets": sum(mensual[k, p]["tickets"] for k in nombres),
+               "horas": sum((mensual[k, p]["horas"] for k in nombres), _OCUP_CERO)}
+              for p in rango["periodos"]]
+    total_tickets = sum(x["tickets"] for x in totales.values())
+    total_horas = sum((x["horas"] for x in totales.values()), _OCUP_CERO)
+
+    def top(metrica):
+        elegido = max(puntos, key=lambda x: x[metrica], default=None)
+        return punto_out(elegido["periodo"], elegido) if elegido and elegido[metrica] > 0 else None
+
+    return {**rango, "tipos": tipos,
+            "totales_mensuales": [punto_out(p["periodo"], p) for p in puntos],
+            "resumen": {"total_tickets": total_tickets, "total_horas": _ocup_num(total_horas),
+                        "promedio_tickets_mes": _ocup_num(_ocup_ratio(Decimal(total_tickets), meses)),
+                        "promedio_horas_mes": _ocup_num(_ocup_ratio(total_horas, meses)),
+                        "mes_top_tickets": top("tickets"), "mes_top_horas": top("horas")}}
+
+
+def obtener_horas_por_tipo(db: Session, filtros: RequirementConsolidatedDashboardFilters,
+                                    filtro_pam: str = "todos"):
+    rango, filas, nombres = _ocup_base(db, filtros, filtro_pam)
+    meses = rango["meses"]
+    totales = _ocup_totales(filas, nombres)
+    repo = requirement_consolidated_repository
+    dba = _ocup_decimal(repo.obtener_horas_torre_dba(db, rango["fecha_desde"], rango["fecha_hasta"]))
+    auditoria = {k: {"candidatos": 0, "revision": 0, "sin_evidencia": 0, "sin_regla": 0} for k in nombres}
+    # Auditoría del universo original de aperturas, con las MISMAS reglas V3.
+    # Los campos se mantienen para no romper el contrato de Angular:
+    # candidatos = incluidos con regla (también checklist sin exclusión),
+    # sin_regla = incluidos sin regla; revision / sin_evidencia = excluidos.
+    # La suma de los cuatro estados es el total ORIGINAL, no el filtrado.
+    for fila in filas:
+        k = _ocup_tipo_clave(fila["tipo_clave"])
+        auditoria[k][fila["estado_textual"]] += int(fila["tickets_originales"] or 0)
+    items = [{"tipo_requerimiento": nombres[k], "total_tickets": totales[k]["tickets"],
+              "promedio_tickets_mes": _ocup_num(_ocup_ratio(Decimal(totales[k]["tickets"]), meses)),
+              "total_horas": _ocup_num(totales[k]["horas"]),
+              "promedio_horas_mes": _ocup_num(_ocup_ratio(totales[k]["horas"], meses)),
+              "porcentaje_horas_dba": _ocup_num(_ocup_ratio(totales[k]["horas"] * 100, dba)),
+              "revision_textual": auditoria[k]}
+             for k in sorted(nombres, key=lambda k: (-totales[k]["horas"], nombres[k].casefold()))]
+    total = sum((x["horas"] for x in totales.values()), _OCUP_CERO)
+    total_tickets = sum(x["tickets"] for x in totales.values())
+    return {**rango, "items": items, "total_tickets": total_tickets,
+            "promedio_tickets_mes": _ocup_num(_ocup_ratio(Decimal(total_tickets), meses)),
+            "total_horas": _ocup_num(total),
+            "promedio_horas_mes": _ocup_num(_ocup_ratio(total, meses)),
+            "total_horas_dba": _ocup_num(dba), "promedio_horas_dba_mes": _ocup_num(_ocup_ratio(dba, meses)),
+            "porcentaje_horas_dba": _ocup_num(_ocup_ratio(total * 100, dba))}
+
+
+def obtener_horas_clientes_tipos(db: Session, filtros: RequirementConsolidatedDashboardFilters,
+                                 filtro_pam: str = "todos", limite: int = 5):
+    rango, filas, nombres = _ocup_base(db, filtros, filtro_pam)
+    meses = rango["meses"]
+    totales = _ocup_totales(filas, nombres)
+    orden = _ocup_orden(nombres, totales)
+    proyectos = {}
+    for fila in filas:
+        if (fila["tipo_cliente"] or "").strip().casefold() != "admitido":
+            continue
+        pam = (fila["tipo_pam"] or "Sin información").strip()
+        if filtro_pam == "con_pam" and pam.casefold() != "con pam":
+            continue
+        if filtro_pam == "sin_pam" and pam.casefold() != "sin pam":
+            continue
+        proyecto = fila["proyecto"]
+        item = proyectos.setdefault(proyecto, {
+            "proyecto": proyecto, "tipo_cliente": fila["tipo_cliente"], "tipo_pam": pam,
+            "tipo_vpn": fila["tipo_vpn"], "tipo_motor": fila["tipo_motor"],
+            "horas": defaultdict(lambda: _OCUP_CERO), "total": _OCUP_CERO,
+        })
+        h = _ocup_decimal(fila["horas"])
+        item["horas"][_ocup_tipo_clave(fila["tipo_clave"])] += h
+        item["total"] += h
+    elegibles = sorted((p for p in proyectos.values() if p["total"] > 0),
+                       key=lambda p: (-p["total"], p["proyecto"].casefold()))
+    ranking = elegibles[:limite]
+    total_categorias = sum((x["horas"] for x in totales.values()), _OCUP_CERO)
+    total_elegibles = sum((p["total"] for p in elegibles), _OCUP_CERO)
+    total = sum((p["total"] for p in ranking), _OCUP_CERO)
+    pam = sum((p["total"] for p in ranking if p["tipo_pam"].casefold() == "con pam"), _OCUP_CERO)
+
+    def tipo_out(k, h):
+        return {"tipo_requerimiento": nombres[k], "total_horas": _ocup_num(h),
+                "promedio_horas_mes": _ocup_num(_ocup_ratio(h, meses))}
+
+    items = [{**{k: p[k] for k in ("proyecto", "tipo_cliente", "tipo_pam", "tipo_vpn", "tipo_motor")},
+              "tipos": [tipo_out(k, p["horas"][k]) for k in orden],
+              "total_horas": _ocup_num(p["total"]),
+              "promedio_horas_mes": _ocup_num(_ocup_ratio(p["total"], meses)),
+              "porcentaje_bloque": _ocup_num(_ocup_ratio(p["total"] * 100, total))}
+             for p in ranking]
+    promedio = _ocup_ratio(total, meses)
+    fte = _ocup_ratio(promedio, _OCUP_HORAS_FTE)
+    return {**rango, "tipos": [nombres[k] for k in orden], "items": items,
+            "total_considerado": [tipo_out(k, sum((p["horas"][k] for p in ranking), _OCUP_CERO)) for k in orden],
+            "total_proyectos_elegibles": len(elegibles), "total_proyectos_mostrados": len(ranking),
+            "total_horas_categorias": _ocup_num(total_categorias), "total_horas_elegibles": _ocup_num(total_elegibles),
+            "filtro_pam": filtro_pam,
+            "resumen": {"total_horas": _ocup_num(total), "promedio_horas_mes": _ocup_num(promedio),
+                        "horas_por_fte": _OCUP_HORAS_FTE, "fte": _ocup_num(fte),
+                        "salario_mensual": _ocup_num(_OCUP_SALARIO),
+                        "costo_anual": round(float(fte * _OCUP_SALARIO * 12), 2),
+                        "promedio_horas_pam_mes": _ocup_num(_ocup_ratio(pam, meses)),
+                        "porcentaje_horas_pam": _ocup_num(_ocup_ratio(pam * 100, total)),
+                        "porcentaje_cobertura": _ocup_num(_ocup_ratio(total * 100, total_categorias))}}
+
+
+

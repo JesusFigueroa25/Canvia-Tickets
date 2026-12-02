@@ -1104,3 +1104,323 @@ def obtener_rendimiento_resolutores(db: Session, filtros: RequirementConsolidate
         resolutor=RequirementConsolidated.Nombre_Resolutor,
         aplicar_filtros=aplicar_filtros_dashboard,
     )
+
+# ===============================================================
+# OCUPABILIDAD DBA - TICKETS Y HORAS POR TIPO Y PROYECTO
+# ===============================================================
+from decimal import Decimal
+from sqlalchemy import Numeric, literal, Unicode, and_, or_, union_all
+from sqlalchemy.dialects.mssql import NVARCHAR
+from app.models.tickets_report_times_model import TicketReportTime
+from app.models.project_catalog_model import ProjectCatalog
+
+_OCUPABILIDAD_GRUPO = "BASE DE DATOS Y EBS"
+_OCUPABILIDAD_SR = "Service Request"
+
+
+def obtener_rango_ocupabilidad(db: Session, filtros: RequirementConsolidatedDashboardFilters):
+    """Rango común inclusive, independiente de las categorías seleccionadas."""
+    desde, hasta = filtros.desde, filtros.hasta
+    if filtros.periodo:
+        inicio, fin = obtener_rango_periodo(filtros.periodo)
+        desde = max(desde, inicio) if desde else inicio
+        ultimo = fin - timedelta(days=1)
+        hasta = min(hasta, ultimo) if hasta else ultimo
+    if desde is None or hasta is None:
+        r = RequirementConsolidated
+        t = TicketReportTime
+        rangos = [
+            db.execute(select(func.min(cast(r.Fecha_Apertura, Date)),
+                              func.max(cast(r.Fecha_Apertura, Date)))
+                       .where(func.trim(r.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO)).one(),
+            db.execute(select(func.min(cast(t.Action_Start_Date, Date)),
+                              func.max(cast(t.Action_Start_Date, Date)))
+                       .where(func.trim(t.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO)).one(),
+        ]
+        minimos = [fila[0] for fila in rangos if fila[0] is not None]
+        maximos = [fila[1] for fila in rangos if fila[1] is not None]
+        desde = desde or (min(minimos) if minimos else None)
+        hasta = hasta or (max(maximos) if maximos else None)
+    if desde is None or hasta is None or desde > hasta:
+        return None, None
+    return desde, hasta
+
+
+# Reglas V3: transcripción literal de CANVIA_Filtro_Real_Inclusion_Exclusion_DBA_V3.sql.
+# Una regla exige TODOS sus patrones (AND); las reglas de cada clase son OR.
+# Validación genérica deshabilitada, igual que @IncluirValidacionGenerica = 0.
+_OCUP_V3_REGLAS = {
+    'validacion de servicios bd': {
+        'I': (
+            ('Validación de servicios', ('% valid%', '% servicio%')),
+            ('Validación de instancia', ('% valid%', '% instancia%')),
+            ('Validación de base de datos', ('% valid%', '% base%', '% dato%')),
+            ('Validación de BD', ('% valid%', '% bd %')),
+            ('Verificación de servicios', ('% verific%', '% servicio%')),
+            ('Validación de disponibilidad', ('% valid%', '% disponibil%')),
+            ('Verificación de disponibilidad', ('% verific%', '% disponibil%')),
+            ('Estado de servicios', ('% estado%', '% servicio%')),
+            ('Servicios activos', ('% servicio%', '% activo%')),
+            ('Servicios activas', ('% servicio%', '% activa %')),
+            ('Servicios activas plural', ('% servicio%', '% activas %')),
+            ('Servicios iniciados', ('% servicio%', '% iniciad%')),
+            ('Servicios arriba', ('% servicio%', '% arriba%')),
+            ('Servicios operativos', ('% servicio%', '% operativ%')),
+            ('Instancia operativa', ('% instancia%', '% operativ%')),
+            ('Base de datos disponible', ('% base%', '% dato%', '% disponib%')),
+            ('Verificación de conexión', ('% verific%', '% conex%')),
+            ('Validación de conectividad', ('% valid%', '% conect%')),
+            ('Estado de instancia', ('% estado%', '% instancia%')),
+            ('Sincronización de bases de datos', ('% sincroniz%', '% base%', '% dato%')),
+            ('Replicación de bases de datos', ('% replic%', '% base%', '% dato%')),
+            ('Data Guard', ('% data%', '% guard%')),
+            ('Log Shipping', ('% log%', '% shipping%')),
+            ('Always On', ('% always on %',)),
+            ('AlwaysOn', ('% alwayson %',)),
+            ('BD online con jobs activos', ('% bd online %', '% job%', '% activo%')),
+            ('BD online con réplicas', ('% bd online %', '% replic%', '% funcion%')),
+        ),
+        'E': (
+            ('Mantenimiento de estadísticas', ('% manten%', '% estadistic%')),
+            ('Revisión de estadísticas', ('% revis%', '% estadistic%')),
+            ('Ejecución de estadísticas', ('% ejecut%', '% estadistic%')),
+            ('Actualización de estadísticas', ('% actualiz%', '% estadistic%')),
+            ('Revisión de índices', ('% revis%', '% indice%')),
+            ('Tablespace', ('% tablespace%',)),
+            ('TBS', ('% tbs %',)),
+            ('Datafile', ('% datafile%',)),
+            ('ASM', ('% asm %',)),
+            ('Espacio en disco', ('% espacio%', '% disco%')),
+            ('Low Disk Space', ('% low disk space %',)),
+            ('Bloqueos', ('% bloque%',)),
+            ('Rendimiento', ('% rendimiento%',)),
+            ('Tuning', ('% tuning%',)),
+            ('Optimización de consultas', ('% optimiz%', '% consulta%')),
+            ('Backup', ('% backup%',)),
+            ('Restore', ('% restore%',)),
+            ('Recuperación de BD', ('% recuper%', '% bd %')),
+            ('Recuperación de base de datos', ('% recuper%', '% base%', '% dato%')),
+            ('Instalación', ('% instalaci%',)),
+            ('Configuración', ('% configuraci%',)),
+            ('Upgrade', ('% upgrade%',)),
+            ('Parchado', ('% parch%',)),
+            ('Desarrollo', ('% desarroll%',)),
+            ('Desarrollo backend', ('% backend%',)),
+            ('Desarrollo frontend', ('% frontend%',)),
+            ('Desarrollo fronted', ('% fronted%',)),
+            ('Desarrollo chatbot', ('% chatbot%',)),
+            ('Inteligencia artificial', ('% inteligencia%', '% artificial%')),
+            ('IA', ('% ia %',)),
+            ('Dashboard', ('% dashboard%',)),
+            ('Implementación de métricas', ('% implement%', '% metric%')),
+            ('Automatización', ('% automatizaci%',)),
+            ('Reunión', ('% reunion%',)),
+            ('Coordinación', ('% coordinaci%',)),
+            ('Daily de Cloud DBA', ('% daily%', '% cloud%', '% dba %')),
+        ),
+    },
+    'consulta de usuario en bd': {
+        'I': (
+            ('Consulta de usuario en BD', ('% consulta%', '% usuario%')),
+            ('Validación de usuario', ('% valid%', '% usuario%')),
+            ('Verificación de existencia de usuario', ('% verific%', '% exist%', '% usuario%')),
+            ('Búsqueda de usuario', ('% busc%', '% usuario%')),
+            ('Creación de usuario', ('% crea%', '% usuario%')),
+            ('Alta de usuario', ('% alta%', '% usuario%')),
+            ('Baja de usuario', ('% baja%', '% usuario%')),
+            ('Eliminación de usuario', ('% elimin%', '% usuario%')),
+            ('Modificación de usuario', ('% modific%', '% usuario%')),
+            ('Desbloqueo de usuario', ('% desbloq%', '% usuario%')),
+            ('Bloqueo de usuario', ('% bloque%', '% usuario%')),
+            ('Cambio de contraseña', ('% cambi%', '% contrase%')),
+            ('Reset de contraseña', ('% reset%', '% contrase%')),
+            ('Asignación de permisos', ('% asign%', '% permiso%')),
+            ('Otorgamiento de permisos', ('% otorg%', '% permiso%')),
+            ('Revocación de permisos', ('% revoc%', '% permiso%')),
+            ('Asignación de roles', ('% asign%', '% rol%')),
+            ('Acceso a BD', ('% acceso%', '% bd %')),
+            ('Acceso a base de datos', ('% acceso%', '% base%', '% dato%')),
+            ('Habilitación de usuario', ('% habilit%', '% usuario%')),
+            ('Validación de privilegios', ('% valid%', '% privilegi%')),
+            ('Permisos sobre tablas', ('% permiso%', '% tabla%')),
+            ('Permisos sobre esquemas', ('% permiso%', '% esquema%')),
+            ('Permisos sobre objetos', ('% permiso%', '% objeto%')),
+            ('Existencia de usuario', ('% usuario%', '% exist%')),
+        ),
+        'E': (
+            ('Pase a producción', ('% pase%', '% producci%')),
+            ('Deploy', ('% deploy%',)),
+            ('Despliegue de aplicaciones', ('% desplieg%', '% aplicaci%')),
+            ('Ejecución de scripts de actualización', ('% ejecut%', '% script%', '% actualiz%')),
+            ('UPDATE masivo', ('% update%', '% masiv%')),
+            ('Ejecución de jobs', ('% ejecut%', '% job%')),
+            ('Monitoreo de BD', ('% monitore%', '% bd %')),
+            ('Monitoreo de base de datos', ('% monitore%', '% base%', '% dato%')),
+            ('Políticas de monitoreo', ('% politic%', '% monitore%')),
+            ('Revisión de rendimiento', ('% revis%', '% rendimiento%')),
+            ('Incidentes de BD', ('% incident%', '% bd %')),
+            ('Incidentes de base de datos', ('% incident%', '% base%', '% dato%')),
+            ('Problemas de conectividad', ('% problema%', '% conect%')),
+            ('Validación de servicios', ('% valid%', '% servicio%')),
+            ('Backup', ('% backup%',)),
+            ('Respaldo', ('% respald%',)),
+            ('Restore', ('% restore%',)),
+            ('Restauración', ('% restaur%',)),
+            ('Revisión de tablespaces', ('% revis%', '% tablespace%')),
+            ('Revisión de TBS', ('% revis%', '% tbs %')),
+            ('Revisión de espacio en disco', ('% revis%', '% espacio%', '% disco%')),
+            ('Tareas Qlik', ('% tarea%', '% qlik%')),
+            ('Configuración de servidores', ('% configur%', '% servidor%')),
+            ('Acceso a Linux', ('% acceso%', '% servidor%', '% linux%')),
+            ('Acceso a Windows', ('% acceso%', '% servidor%', '% windows%')),
+            ('Validación de acceso PAM', ('% valid%', '% acceso%', '% pam %')),
+            ('Reunión de soporte', ('% reunion%', '% soporte%')),
+            ('Reunión de coordinación', ('% reunion%', '% coordinaci%')),
+        ),
+    },
+    'checklist diario': {
+        'I': (
+        ),
+        'E': (
+            ('Reportes de ocupabilidad', ('% reporte%', '% ocupabilidad%')),
+            ('Descarga de archivos para checklist', ('% descarg%', '% archivo%', '% checklist%')),
+        ),
+    },
+    'checklist diario de bd': {
+        'I': (
+        ),
+        'E': (
+            ('Reportes de ocupabilidad', ('% reporte%', '% ocupabilidad%')),
+            ('Descarga de archivos para checklist', ('% descarg%', '% archivo%', '% checklist%')),
+        ),
+    },
+}
+
+# La misma colación y separadores que el SQL V3 validado.
+_OCUP_V3_COLACION = "Latin1_General_100_CI_AI"
+_OCUP_V3_SEPARADORES = '.,;:!?()[]{}<>/\\|+-=*&#@$%^~`"\'\t\n\r\xa0¿¡–—…“”‘’'
+_OCUP_V3_INCLUIDOS = ("candidatos", "sin_regla")
+
+
+from sqlalchemy import text, table, column
+from datetime import datetime, time
+from time import perf_counter
+import logging
+from app.repositories.requirement_ocupabilidad_sql import SQL_BASE, DROP_TEMP
+
+_OCUP_LOG = logging.getLogger(__name__)
+
+def _ocup_v3_base_select(filtros, desde, hasta, filtro_pam):
+    r = RequirementConsolidated
+    p = ProjectCatalog
+    fin = hasta + timedelta(days=1)
+    h = table("#canvia_ocup_horas", column("ticket_id"))
+    sin_fechas = filtros.model_copy(update={"desde": None, "hasta": None, "periodo": None})
+    consulta = aplicar_filtros_dashboard(
+        select(r.Ticket_ID.label("ticket_id"), r.Fecha_Apertura.label("apertura"),
+               normalizar_tipo_requerimiento().label("tipo"),
+               normalizar_proyecto().label("proyecto"),
+               func.concat(cast(r.Descripcion, NVARCHAR(None)), literal(" ", type_=Unicode()),
+                           cast(r.Detalle, NVARCHAR(None)), literal(" ", type_=Unicode()),
+                           cast(r.Solucion, NVARCHAR(None))).label("texto"))
+        .select_from(r).where(
+            func.trim(r.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO,
+            or_(and_(r.Fecha_Apertura >= desde, r.Fecha_Apertura < fin),
+                select(h.c.ticket_id).where(h.c.ticket_id == r.Ticket_ID).exists()),
+        ), sin_fechas,
+    )
+    if filtro_pam not in ("todos", "con_pam", "sin_pam"):
+        raise ValueError("Filtro PAM inválido")
+    if filtro_pam != "todos":
+        valor = "con pam" if filtro_pam == "con_pam" else "sin pam"
+        consulta = consulta.where(select(p.Cliente).where(
+            p.Cliente == normalizar_proyecto(),
+            func.lower(func.trim(p.TipoPAM)) == valor,
+        ).exists())
+    return consulta
+
+
+def obtener_datos_ocupabilidad(db: Session, filtros, desde, hasta, filtro_pam="todos"):
+    if desde is None or hasta is None:
+        return []
+    conn = db.connection()
+    inicio = perf_counter()
+    consulta = _ocup_v3_base_select(filtros, desde, hasta, filtro_pam)
+    compilada = consulta.compile(dialect=conn.dialect, compile_kwargs={"render_postcompile": True})
+    parametros_base = tuple(compilada.params[k] for k in compilada.positiontup)
+    reglas = []
+    for tipo, clases in _OCUP_V3_REGLAS.items():
+        for clase, items in clases.items():
+            for _, patrones in items:
+                reglas.append((tipo, clase, *patrones, *([None] * (3 - len(patrones)))))
+    valores = ", ".join("(?, ?, ?, ?, ?)" for _ in reglas)
+    parametros = (datetime.combine(desde, time.min),
+                  datetime.combine(hasta + timedelta(days=1), time.min),
+                  _OCUPABILIDAD_GRUPO, _OCUPABILIDAD_SR, _OCUP_V3_SEPARADORES,
+                  *parametros_base, *(v for fila in reglas for v in fila))
+    batch = DROP_TEMP + "\n" + SQL_BASE.replace("/*BASE_SELECT*/", str(compilada)).replace(
+        "/*REGLAS_VALUES*/", valores) + "\n" + DROP_TEMP
+    if len(parametros) > 2100:
+        raise ValueError("Demasiados parámetros en la consulta de ocupabilidad.")
+    nocount_original = bool(conn.execute(text("SELECT @@OPTIONS & 512")).scalar_one())
+    cursor = conn.connection.cursor()
+    try:
+        cursor.execute(batch, *parametros)
+        conjuntos = []
+        while True:
+            if cursor.description is not None:
+                columnas = [c[0] for c in cursor.description]
+                conjuntos.append([dict(zip(columnas, fila)) for fila in cursor.fetchall()])
+            if not cursor.nextset():
+                break
+        if len(conjuntos) != 1:
+            raise RuntimeError("El batch de ocupabilidad no devolvió el conjunto esperado.")
+        resultado = conjuntos[0]
+        _OCUP_LOG.info("[OCUP DBA SQL] PAM=%s | filas=%s | total=%.3fs",
+                       filtro_pam, len(resultado), perf_counter() - inicio)
+        return resultado
+    except Exception:
+        # Si el batch falla, desechar la conexión para no reutilizar tablas o SET residuales.
+        conn.invalidate()
+        raise
+    finally:
+        try:
+            cursor.close()
+        except Exception:
+            if not conn.invalidated:
+                conn.invalidate()
+        if not conn.invalidated:
+            try:
+                conn.execute(text("SET NOCOUNT ON" if nocount_original else "SET NOCOUNT OFF")).close()
+            except Exception:
+                conn.invalidate()
+                raise
+
+
+def obtener_horas_torre_dba(db: Session, desde, hasta):
+    """Denominador de toda la torre: todos los tipos, solo filtro temporal."""
+    if desde is None or hasta is None:
+        return Decimal(0)
+    t = TicketReportTime
+    return db.execute(select(func.sum(t.Horas)).where(
+        func.trim(t.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO,
+        t.Action_Start_Date >= desde,
+        t.Action_Start_Date < hasta + timedelta(days=1),
+    )).scalar_one() or Decimal(0)
+
+
+def obtener_textos_ocupabilidad(db: Session, filtros, desde, hasta, tipos_reglas):
+    """Solo aperturas en el período, para revisión textual no excluyente."""
+    if desde is None or hasta is None or not tipos_reglas:
+        return []
+    r = RequirementConsolidated
+    consulta = select(normalizar_tipo_requerimiento().label("tipo"),
+                      r.Descripcion.label("descripcion"), r.Detalle.label("detalle"),
+                      r.Solucion.label("solucion")).select_from(r).where(
+        func.trim(r.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO,
+        func.lower(normalizar_tipo_requerimiento()).in_(tipos_reglas),
+    )
+    filtro = filtros.model_copy(update={"desde": desde, "hasta": hasta, "periodo": None})
+    return db.execute(aplicar_filtros_dashboard(consulta, filtro)).mappings().all()
+
+

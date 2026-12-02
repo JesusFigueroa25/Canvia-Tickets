@@ -687,3 +687,110 @@ class RequirementActualizacionesManualesOut(BaseModel):
     grafico: list[RequirementActualizacionManualItem]
     tabla: RequirementActualizacionManualTabla
 
+# ===============================================================
+# OCUPABILIDAD DBA POR TIPO DE REQUERIMIENTO Y PROYECTO
+# ===============================================================
+class RequirementOcupabilidadPeriodoOut(BaseModel):
+    fecha_desde: date | None = None
+    fecha_hasta: date | None = None
+    meses: int
+    periodos: list[str]
+
+
+class RequirementOcupabilidadMesItem(BaseModel):
+    periodo: str  # YYYY-MM
+    tickets: int
+    horas: float
+
+
+class RequirementOcupabilidadTipoSerie(BaseModel):
+    tipo_requerimiento: str
+    total_tickets: int
+    total_horas: float
+    mensual: list[RequirementOcupabilidadMesItem]
+
+
+class RequirementOcupabilidadMensualResumen(BaseModel):
+    total_tickets: int
+    total_horas: float
+    promedio_tickets_mes: float
+    promedio_horas_mes: float
+    mes_top_tickets: RequirementOcupabilidadMesItem | None = None
+    mes_top_horas: RequirementOcupabilidadMesItem | None = None
+
+
+class RequirementOcupabilidadMensualOut(RequirementOcupabilidadPeriodoOut):
+    tipos: list[RequirementOcupabilidadTipoSerie]
+    totales_mensuales: list[RequirementOcupabilidadMesItem]
+    resumen: RequirementOcupabilidadMensualResumen
+
+
+class RequirementOcupabilidadRevisionOut(BaseModel):
+    candidatos: int = 0
+    revision: int = 0
+    sin_evidencia: int = 0
+    sin_regla: int = 0
+
+
+class RequirementOcupabilidadHorasTipoItem(BaseModel):
+    tipo_requerimiento: str
+    total_tickets: int
+    promedio_tickets_mes: float
+    total_horas: float
+    promedio_horas_mes: float
+    porcentaje_horas_dba: float
+    revision_textual: RequirementOcupabilidadRevisionOut
+
+
+class RequirementOcupabilidadHorasTipoOut(RequirementOcupabilidadPeriodoOut):
+    items: list[RequirementOcupabilidadHorasTipoItem]
+    total_tickets: int
+    promedio_tickets_mes: float
+    total_horas: float
+    promedio_horas_mes: float
+    total_horas_dba: float
+    promedio_horas_dba_mes: float
+    porcentaje_horas_dba: float
+
+
+class RequirementOcupabilidadClienteTipoItem(BaseModel):
+    tipo_requerimiento: str
+    total_horas: float
+    promedio_horas_mes: float
+
+
+class RequirementOcupabilidadClienteItem(BaseModel):
+    proyecto: str
+    tipo_cliente: str
+    tipo_pam: str
+    tipo_vpn: str | None = None
+    tipo_motor: str | None = None
+    tipos: list[RequirementOcupabilidadClienteTipoItem]
+    total_horas: float
+    promedio_horas_mes: float
+    porcentaje_bloque: float
+
+
+class RequirementOcupabilidadEsfuerzoOut(BaseModel):
+    total_horas: float
+    promedio_horas_mes: float
+    horas_por_fte: int
+    fte: float
+    salario_mensual: float
+    costo_anual: float
+    promedio_horas_pam_mes: float
+    porcentaje_horas_pam: float
+    porcentaje_cobertura: float
+
+
+class RequirementOcupabilidadClientesOut(RequirementOcupabilidadPeriodoOut):
+    tipos: list[str]
+    items: list[RequirementOcupabilidadClienteItem]
+    total_considerado: list[RequirementOcupabilidadClienteTipoItem]
+    resumen: RequirementOcupabilidadEsfuerzoOut
+    total_proyectos_elegibles: int
+    total_proyectos_mostrados: int
+    total_horas_categorias: float
+    total_horas_elegibles: float
+    filtro_pam: Literal["todos", "con_pam", "sin_pam"]
+

@@ -1,0 +1,58 @@
+<article class="chart-card canvia-chart-v2 canvia-tokens" [attr.aria-busy]="cargando">
+  <header class="chart-header canvia-chart-header-v2">
+    <h2>Distribución Mensual por Tipo de Requerimiento</h2>
+    <p>Aperturas por mes y horas por inicio de acción. Comparación de períodos dentro de cada categoría.</p>
+  </header>
+  <div class="ocup-controls" role="group" aria-label="Métrica del gráfico">
+    <button type="button" class="ocup-action" [attr.aria-pressed]="modo === 'tickets'" [disabled]="cargando"
+      (click)="cambiarModo('tickets')">Tickets</button>
+    <button type="button" class="ocup-action" [attr.aria-pressed]="modo === 'horas'" [disabled]="cargando"
+      (click)="cambiarModo('horas')">Horas</button>
+  </div>
+  <div *ngIf="cargando" class="canvia-skeleton canvia-skeleton--chart ocup-skeleton" aria-hidden="true">
+    <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+    <div class="canvia-skeleton__plot canvia-skeleton__bars"><span *ngFor="let i of [1,2,3,4,5,6]"
+        class="canvia-skeleton__block"></span></div>
+  </div>
+  <span *ngIf="cargando" class="ocup-sr" role="status">Cargando…</span>
+  <div *ngIf="!cargando && error" class="ocup-state ocup-error" role="alert">
+    <span>{{ error }}</span><button type="button" class="ocup-action" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+  <ng-container *ngIf="!cargando && !error">
+    <ng-container *ngIf="datos as d">
+      <div class="ocup-summary">
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens"
+          [titulo]="modo === 'tickets' ? 'Total tickets' : 'Total horas'"
+          [valor]="(modo === 'tickets' ? (d.resumen.total_tickets | number:'1.0-0') : (d.resumen.total_horas | number:'1.2-2')) || '0'"
+          icono="analytics" color="orange"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Mes de mayor volumen" [valor]="mesTop"
+          icono="calendar_month" color="green"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio tickets/mes"
+          [valor]="(d.resumen.promedio_tickets_mes | number:'1.2-2') || '0'" icono="confirmation_number"
+          color="green"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio HH/mes"
+          [valor]="(d.resumen.promedio_horas_mes | number:'1.2-2') || '0'" icono="schedule"
+          color="orange"></app-kpi-card>
+      </div>
+      <ng-container *ngIf="tieneActividad; else sinActividad">
+        <div class="ocup-controls" *ngIf="totalPaginasTipos > 1" aria-label="Paginación de categorías">
+          <button type="button" class="ocup-action" [disabled]="paginaTipos === 0"
+            (click)="cambiarPaginaTipos(-1)">Anterior</button>
+          <span class="ocup-note">Página {{ paginaTipos + 1 }} de {{ totalPaginasTipos }} · {{ d.tipos.length }} tipos ·
+            KPIs de toda la selección</span>
+          <button type="button" class="ocup-action" [disabled]="paginaTipos + 1 >= totalPaginasTipos"
+            (click)="cambiarPaginaTipos(1)">Siguiente</button>
+        </div>
+        <div class="chart-scroll" tabindex="0" aria-label="Gráfico mensual desplazable">
+          <div class="chart-container" [style.min-width.px]="anchoGrafico">
+            <canvas baseChart [type]="'bar'" [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" role="img"
+              aria-label="Distribución mensual por tipo de requerimiento"></canvas>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #sinActividad>
+        <div class="ocup-state">No hay tickets ni horas para los filtros actuales.</div>
+      </ng-template>
+    </ng-container>
+  </ng-container>
+</article>
