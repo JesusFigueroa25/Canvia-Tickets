@@ -2,7 +2,13 @@
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedTicketsOut } from '../../../models/incident-consolidated';
 import { IncidentConsolidatedService } from '../../../services/incident-consolidated.service';
+import {
+  IncidentConsolidatedDiagnosticoIAOut,
+  IncidentConsolidatedMitigacionIAOut,
+  IncidentConsolidatedDashboardFilters as FiltrosSnapshotIA
+} from '../../../models/incident-consolidated';
 import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } from 'chart.js';
 import { forkJoin, Subscription, timeout } from 'rxjs';
 import { toPng } from 'html-to-image';
 import { IncidentMonthlyReportData } from '../../../models/incident-monthly-report';
@@ -14,6 +20,8 @@ import { claveReporteAlertas, crearReporteAlertas, filtrosReporteAlertas, filtro
 import { claveProyectoMensual, crearReporteProyectoMensual, filtrosReporteProyectoMensual, seleccionProyectoMensualValida } from '../../charts/Consolidated/incident-project-monthly-report/incident-project-monthly-report.utils';
 import { claveFiltrosProyectos, crearReporteProyectos, filtrosReporteProyectos, rangoProyectosValido } from '../../charts/Consolidated/incident-project-report/incident-project-report.utils';
 import { MAT_DATE_LOCALE, MatDateFormats, provideNativeDateAdapter } from '@angular/material/core';
+
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
 const FORMATOS_FECHA: MatDateFormats = {
 
@@ -105,6 +113,141 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   errorDashboard: string | null = null;
   private solicitudDashboard = 0;
   periodoSeleccionado: string | null = null;
+
+  // FASE 2 — IA se genera solo al pulsar un botón, nunca en las cargas del dashboard.
+  diagnosticoIA: IncidentConsolidatedDiagnosticoIAOut | null = null;
+  mitigacionIA: IncidentConsolidatedMitigacionIAOut | null = null;
+  cargandoDiagnosticoIA = false;
+  cargandoMitigacionIA = false;
+  errorDiagnosticoIA: string | null = null;
+  errorMitigacionIA: string | null = null;
+  private solicitudDiagnosticoIA = 0;
+  private solicitudMitigacionIA = 0;
+  private consultaDiagnosticoIA?: Subscription;
+  private consultaMitigacionIA?: Subscription;
+
+  private chartEvolucionIA: Chart | null = null;
+
+  // El canvas se monta después de recibir los datos; no se usan temporizadores.
+  @ViewChild('canvasEvolucionIA')
+  set canvasEvolucionIA(referencia: ElementRef<HTMLCanvasElement> | undefined) {
+    this.destruirGraficoEvolucionIA();
+    if (referencia && this.diagnosticoIA?.evolucion_mensual?.length) {
+      this.dibujarGraficoEvolucionIA(referencia.nativeElement);
+    }
+  }
+
+  private readonly mesesIA = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ];
+
+  nombreMesIA(periodo: string, nombre?: string | null): string {
+    if (nombre?.trim()) return nombre.trim();
+    const partes = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodo);
+    if (!partes) return periodo;
+    return `${this.mesesIA[Number(partes[2]) - 1]} de ${partes[1]}`;
+  }
+
+  get advertenciaDiagnosticoVisible(): string | null {
+    const texto = this.diagnosticoIA?.advertencia;
+    if (!texto) return null;
+    // Eliminar solo esta leyenda repetitiva, preservando errores de IA y cobertura.
+    const limpio = texto
+      .replace(/Las menciones se basan en muestras recientes no aleatorias;\s*no extrapolar frecuencias\.?/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return limpio || null;
+  }
+
+  private destruirGraficoEvolucionIA(): void {
+    this.chartEvolucionIA?.destroy();
+    this.chartEvolucionIA = null;
+  }
+
+  private dibujarGraficoEvolucionIA(canvas: HTMLCanvasElement): void {
+    const meses = this.diagnosticoIA?.evolucion_mensual ?? [];
+    const contexto = canvas.getContext('2d');
+    if (!meses.length || !contexto) return;
+
+    const numeros = meses.map(mes => mes.tickets);
+    const etiquetas = meses.map(mes => this.nombreMesIA(mes.periodo, mes.periodo_nombre).split(' de ')[0]);
+    const cambios = meses.map(mes => mes.delta);
+    const numero = (valor: number): string => valor.toLocaleString('es-PE');
+
+    this.chartEvolucionIA = new Chart(contexto, {
+      type: 'bar',
+      data: {
+        labels: etiquetas,
+        datasets: [{
+          label: 'Incidentes',
+          data: numeros,
+          backgroundColor: meses.map((_, indice) => indice === meses.length - 1 ? '#FF620F' : '#16835B'),
+          hoverBackgroundColor: meses.map((_, indice) => indice === meses.length - 1 ? '#E3550B' : '#12633F'),
+          borderRadius: 8,
+          borderSkipped: false,
+          maxBarThickness: 76,
+          categoryPercentage: 0.72,
+          barPercentage: 0.85
+        }]
+      },
+      plugins: [{
+        id: 'canviaEtiquetasEvolucionIA',
+        afterDatasetsDraw: (grafico) => {
+          const ctx = grafico.ctx;
+          ctx.save();
+          ctx.fillStyle = '#344054';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.font = '600 12px Arial, sans-serif';
+          grafico.getDatasetMeta(0).data.forEach((barra, indice) => {
+            ctx.fillText(numero(numeros[indice]), barra.x, barra.y - 8);
+          });
+          ctx.restore();
+        }
+      }],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 350 },
+        layout: { padding: { top: 28, bottom: 4 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#101828',
+            padding: 12,
+            callbacks: {
+              title: (elementos) => {
+                const mes = meses[elementos[0]?.dataIndex ?? 0];
+                return mes ? this.nombreMesIA(mes.periodo, mes.periodo_nombre) : '';
+              },
+              label: (elemento) => `Incidentes: ${numero(elemento.parsed.y ?? 0)}`,
+              afterLabel: (elemento) => {
+                const delta = cambios[elemento.dataIndex];
+                return delta === null || delta === undefined
+                  ? 'Sin comparación anterior'
+                  : `Cambio: ${delta > 0 ? '+' : ''}${numero(delta)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: { color: '#475467', maxRotation: 0, font: { size: 11, weight: 'bold' } }
+          },
+          y: {
+            beginAtZero: true,
+            border: { display: false, dash: [4, 4] },
+            grid: { color: '#E5E9EE' },
+            ticks: { color: '#667085', precision: 0, callback: valor => numero(Number(valor)) }
+          }
+        }
+      }
+    });
+  }
+
 
   @ViewChild('reporteMensualImagen') reporteMensualImagen?: ElementRef<HTMLElement>;
   datosReporteMensual: IncidentMonthlyReportData | null = null;
@@ -446,8 +589,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       const pixelRatio = height > 4000 ? 1 : 2;
       if (width * pixelRatio > 16384 || height * pixelRatio > 16384 || width * height * pixelRatio ** 2 > 32000000) throw new Error('limite');
       const imagen = await Promise.race([
-        toPng(elemento, { backgroundColor: '#F7F9FB', width, height, pixelRatio, skipFonts: true, skipAutoScale: true,
-          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' } }),
+        toPng(elemento, {
+          backgroundColor: '#F7F9FB', width, height, pixelRatio, skipFonts: true, skipAutoScale: true,
+          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' }
+        }),
         new Promise<never>((_, reject) => { temporizador = setTimeout(() => reject(new Error('timeout')), 30000); }),
       ]);
       if (this.proyectoMensualDestruido) return;
@@ -562,8 +707,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       const pixelRatio = height > 4000 ? 1 : 2;
       if (width * pixelRatio > 16384 || height * pixelRatio > 16384 || width * height * pixelRatio ** 2 > 32000000) throw new Error('limite');
       const imagen = await Promise.race([
-        toPng(elemento, { backgroundColor: '#F7F9FB', width, height, pixelRatio, skipFonts: true, skipAutoScale: true,
-          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' } }),
+        toPng(elemento, {
+          backgroundColor: '#F7F9FB', width, height, pixelRatio, skipFonts: true, skipAutoScale: true,
+          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' }
+        }),
         new Promise<never>((_, reject) => { temporizador = setTimeout(() => reject(new Error('timeout')), 30000); }),
       ]);
       if (this.reporteAlertasDestruido) return;
@@ -716,7 +863,105 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
 
 
+  private snapshotFiltrosIA(): FiltrosSnapshotIA {
+    return {
+      ...this.filtrosActuales,
+      proyectos_excluidos: [...(this.filtrosActuales.proyectos_excluidos ?? [])],
+      tipo_incidente: [...(this.filtrosActuales.tipo_incidente ?? [])]
+    };
+  }
+
+  private invalidarAnalisisIA(): void {
+    this.destruirGraficoEvolucionIA();
+    ++this.solicitudDiagnosticoIA;
+    ++this.solicitudMitigacionIA;
+    this.consultaDiagnosticoIA?.unsubscribe();
+    this.consultaMitigacionIA?.unsubscribe();
+    this.consultaDiagnosticoIA = undefined;
+    this.consultaMitigacionIA = undefined;
+    this.diagnosticoIA = null;
+    this.mitigacionIA = null;
+    this.cargandoDiagnosticoIA = false;
+    this.cargandoMitigacionIA = false;
+    this.errorDiagnosticoIA = null;
+    this.errorMitigacionIA = null;
+  }
+
+  generarDiagnosticoIA(): void {
+    this.destruirGraficoEvolucionIA();
+    if (this.cargandoFiltros || this.cargandoDiagnosticoIA || !this.filtrosActuales.desde ||
+      !this.filtrosActuales.hasta) return;
+
+    const solicitudActual = ++this.solicitudDiagnosticoIA;
+    this.consultaDiagnosticoIA?.unsubscribe();
+    this.diagnosticoIA = null;
+    this.errorDiagnosticoIA = null;
+    this.cargandoDiagnosticoIA = true;
+    const filtros = this.snapshotFiltrosIA();
+
+    this.consultaDiagnosticoIA = this.incidentConsolidatedService.diagnosticarTendenciasIA({
+      filtros,
+      periodo_objetivo: filtros.periodo ?? null,
+      alcance: filtros.proyecto ? 'proyecto' : 'global',
+      limite_proyectos: 4,
+      limite_descripciones: 8
+    }).subscribe({
+      next: (respuesta) => {
+        if (solicitudActual !== this.solicitudDiagnosticoIA) return;
+        this.diagnosticoIA = respuesta;
+        this.cargandoDiagnosticoIA = false;
+        this.changeDetector.markForCheck();
+      },
+      error: (error) => {
+        if (solicitudActual !== this.solicitudDiagnosticoIA) return;
+        console.error('Error consultando diagnóstico IA:', error?.status ?? error);
+        this.errorDiagnosticoIA = error?.status === 422 || error?.status === 400
+          ? 'El servidor rechazó la combinación de fechas o filtros. Comprueba el mes seleccionado y utiliza un mes completo.'
+          : 'No se pudo generar el diagnóstico. Comprueba la conexión con FastAPI e inténtalo nuevamente.';
+        this.cargandoDiagnosticoIA = false;
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  generarMitigacionIA(): void {
+    if (this.cargandoFiltros || this.cargandoMitigacionIA || !this.filtrosActuales.desde ||
+      !this.filtrosActuales.hasta) return;
+
+    const solicitudActual = ++this.solicitudMitigacionIA;
+    this.consultaMitigacionIA?.unsubscribe();
+    this.mitigacionIA = null;
+    this.errorMitigacionIA = null;
+    this.cargandoMitigacionIA = true;
+    const filtros = this.snapshotFiltrosIA();
+
+    this.consultaMitigacionIA = this.incidentConsolidatedService.mitigarAlertasIA({
+      filtros,
+      descripcion_objetivo: this.descripcionSeleccionada?.trim() || null,
+      limite: 3,
+      // Mismo texto de búsqueda del Explorador por Descripciones x Mes.
+      buscar: this.descripcionSeleccionada ? null : (this.busquedaDescripcion.trim() || null)
+    }).subscribe({
+      next: (respuesta) => {
+        if (solicitudActual !== this.solicitudMitigacionIA) return;
+        this.mitigacionIA = respuesta;
+        this.cargandoMitigacionIA = false;
+        this.changeDetector.markForCheck();
+      },
+      error: (error) => {
+        if (solicitudActual !== this.solicitudMitigacionIA) return;
+        console.error('Error consultando mitigación IA:', error?.status ?? error);
+        this.errorMitigacionIA = error?.status === 422 || error?.status === 400
+          ? 'El servidor rechazó los filtros de esta alerta. Revisa la selección e inténtalo nuevamente.'
+          : 'No se pudieron generar las recomendaciones. Comprueba FastAPI e inténtalo nuevamente.';
+        this.cargandoMitigacionIA = false;
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
   ngOnDestroy(): void {
+    this.invalidarAnalisisIA();
     this.reporteAlertasDestruido = true;
     this.invalidarReporteAlertas();
     this.proyectoMensualDestruido = true;
@@ -751,6 +996,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
 
   cargarDashboard(): void {
+    this.invalidarAnalisisIA();
     this.sincronizarReporteAlertas();
     this.sincronizarReporteProyectoMensual();
     this.sincronizarReporteProyectos();
@@ -1412,6 +1658,12 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   cambiarBusquedaDescripciones(busqueda: string): void {
 
+    // La mitigación corresponde al Top visible bajo la búsqueda vigente.
+    ++this.solicitudMitigacionIA;
+    this.consultaMitigacionIA?.unsubscribe();
+    this.mitigacionIA = null;
+    this.errorMitigacionIA = null;
+    this.cargandoMitigacionIA = false;
     this.busquedaDescripcion = busqueda;
     this.paginaDescripciones = 1;
 
@@ -2235,5 +2487,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
+
 
 

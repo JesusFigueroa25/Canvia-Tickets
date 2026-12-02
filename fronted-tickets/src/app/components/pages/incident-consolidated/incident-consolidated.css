@@ -1599,3 +1599,287 @@ button.canvia-hero-action:disabled { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   .canvia-hero-nav > button, button.canvia-hero-action { transition: none; }
 }
+
+
+
+/* ===============================================================
+   CANVIA · FASE 2.1 — IA AURORA SOFT ENTERPRISE UI
+   Alcance aislado: paneles IA de incidentes consolidados.
+   Ningún cambio en gráficos, filtros, reportes PNG o componentes KPI.
+   =============================================================== */
+.canvia-ai-section, .canvia-ai-mitigation {
+  --ai-orange: var(--canvia-brand-orange, #FF620F);
+  --ai-green: var(--canvia-brand-green, #16835B);
+  --ai-brand-text: var(--canvia-text-brand, #12633F);
+  --ai-title: var(--canvia-text-primary, #101828);
+  --ai-secondary: var(--canvia-text-secondary, #475467);
+  --ai-border: var(--canvia-border-default, #E5E9EE);
+  --ai-card: var(--canvia-surface-card, #FFFFFF);
+  --ai-shadow: var(--canvia-elevation-1, 0 2px 8px rgba(16,24,40,.06));
+  font-family: Roboto, Arial, sans-serif;
+  color: var(--ai-title);
+  min-width: 0;
+}
+.canvia-ai-section { scroll-margin-top: 24px; }
+.canvia-ai-overview {
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid #F2C9AE;
+  border-inline-start: 3px solid var(--ai-orange);
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--ai-shadow);
+}
+.canvia-ai-overview-heading, .canvia-ai-mitigation-heading {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+}
+.canvia-ai-hero-symbol {
+  flex: 0 0 48px;
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border-radius: 15px;
+  color: #9A3412;
+  background: linear-gradient(145deg,#FFFFFF,#FFF1E7);
+  border: 1px solid #FFE1CC;
+}
+.canvia-ai-hero-symbol.is-green { background: linear-gradient(145deg,#FFFFFF,#E7F5EC); border-color: #CBE7DB; color: var(--ai-brand-text); }
+.canvia-ai-hero-symbol mat-icon { width: 25px; height: 25px; font-size: 25px; }
+.canvia-ai-overview-copy { flex: 1 1 380px; min-width: 0; }
+.canvia-ai-eyebrow {
+  display: block; color: var(--ai-brand-text); font-size: 10px; font-weight: 700;
+  letter-spacing: .085em; line-height: 1.4; margin-bottom: 6px;
+}
+.canvia-ai-overview-copy h1, .canvia-ai-overview-copy h2 {
+  color: #102D25; font-size: clamp(21px,1.7vw,25px); font-weight: 700;
+  letter-spacing: -.025em; line-height: 1.25; margin: 0; overflow-wrap: anywhere;
+}
+.canvia-ai-overview-copy p { font-size: 13px; line-height: 1.55; color: var(--ai-secondary); margin: 6px 0 0; max-width: 82ch; }
+.canvia-ai-run {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  flex: 0 0 auto; min-height: 44px; padding: 9px 17px;
+  border: 1px solid var(--ai-orange); border-radius: 12px;
+  color: #101828; background: var(--ai-orange);
+  font: inherit; font-size: 13px; font-weight: 700; line-height: 1.25; cursor: pointer;
+  box-shadow: 0 3px 9px rgba(255,98,15,.12);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 150ms ease;
+}
+.canvia-ai-run mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.canvia-ai-run:hover:not(:disabled) { background: #D64D00; border-color: #D64D00; box-shadow: 0 5px 12px rgba(255,98,15,.17); }
+.canvia-ai-run--green { color: #FFFFFF; background: var(--ai-brand-text); border-color: var(--ai-brand-text); box-shadow: 0 3px 9px rgba(0,52,33,.11); }
+.canvia-ai-run--green:hover:not(:disabled) { background: #0D5034; border-color: #0D5034; box-shadow: 0 5px 12px rgba(0,52,33,.16); }
+.canvia-ai-run:disabled { color: #98A2B3; background: #F2F4F7; border-color: #E5E9EE; box-shadow: none; cursor: not-allowed; }
+.canvia-ai-run:focus-visible, .canvia-ai-state button:focus-visible, .canvia-ai-details summary:focus-visible {
+  outline: 2px solid var(--canvia-focus, #12633F); outline-offset: 3px;
+}
+.canvia-ai-capabilities {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px 26px; margin-top: 22px; padding: 20px 0;
+  border-top: 1px solid var(--ai-border); border-bottom: 1px solid var(--ai-border);
+}
+.canvia-ai-capability { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
+.canvia-ai-capability-icon, .canvia-ai-card-icon, .canvia-ai-step-icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 11px;
+}
+.canvia-ai-capability-icon.is-orange, .canvia-ai-card-icon.is-orange, .canvia-ai-step-icon.is-orange { color: #9A3412; background: #FFF1E7; }
+.canvia-ai-capability-icon.is-green, .canvia-ai-card-icon.is-green, .canvia-ai-step-icon.is-green { color: #12633F; background: #E7F5EC; }
+.canvia-ai-capability-icon mat-icon, .canvia-ai-card-icon mat-icon, .canvia-ai-step-icon mat-icon {
+  width: 20px; height: 20px; font-size: 20px;
+}
+.canvia-ai-capability div { min-width: 0; }
+.canvia-ai-capability strong { display: block; font-size: 14px; font-weight: 650; color: #102D25; line-height: 1.45; }
+.canvia-ai-capability span:not(.canvia-ai-capability-icon) { display: block; font-size: 12px; color: var(--ai-secondary); line-height: 1.5; margin-top: 2px; }
+.canvia-ai-overview-foot {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px;
+  padding-top: 14px; color: var(--ai-secondary); font-size: 12px;
+}
+.canvia-ai-overview-foot span, .canvia-ai-mitigation-hint { display: inline-flex; align-items: center; gap: 7px; }
+.canvia-ai-overview-foot mat-icon, .canvia-ai-mitigation-hint mat-icon { font-size: 17px; height: 17px; width: 17px; color: var(--ai-brand-text); }
+.canvia-ai-state {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  padding: 13px 16px; margin-top: 14px; border: 1px solid #CBE7DB;
+  background: #F2FCF5; border-radius: 12px; font-size: 13px; color: #12633F;
+}
+.canvia-ai-state > mat-icon { flex-shrink: 0; }
+.canvia-ai-error { background: #FEF3F2; border-color: #FECDCA; color: #B42318; }
+.canvia-ai-state button { margin-left: auto; padding: 7px 12px; border: 1px solid currentColor; border-radius: 8px; color: inherit; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.canvia-ai-idle {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ai-secondary); margin: 12px 0 0; padding: 0 2px;
+}
+.canvia-ai-idle mat-icon { color: var(--ai-brand-text); font-size: 17px; width: 17px; height: 17px; }
+.canvia-ai-results-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; margin: 30px 0 14px; }
+.canvia-ai-results-heading h2, .canvia-ai-results-heading h3 { font-size: 21px; line-height: 1.3; color: #102D25; margin: 0; font-weight: 700; }
+.canvia-ai-results-heading .canvia-ai-eyebrow { margin-bottom: 3px; }
+.canvia-ai-source {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  font-size: 12px; color: #12633F; font-weight: 650;
+  padding: 8px 12px; border-radius: 10px; background: #F2FCF5; border: 1px solid #CBE7DB;
+}
+.canvia-ai-source > mat-icon { width: 17px; height: 17px; font-size: 17px; }
+.canvia-ai-source--rules { color: #9A3412; border-color: #FFE1CC; background: #FFF1E7; }
+.canvia-ai-source-model { font-weight: 500; color: var(--ai-secondary); border-left: 1px solid #CBE7DB; padding-left: 10px; }
+.canvia-ai-note {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 11px 14px; background: #FFF8F3; color: #9A3412;
+  border: 1px solid #FFE1CC; border-radius: 11px;
+  font-size: 12px; line-height: 1.55; margin: 10px 0; overflow-wrap: anywhere;
+}
+.canvia-ai-note mat-icon { flex: 0 0 18px; height: 18px; width: 18px; font-size: 18px; }
+.canvia-ai-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: stretch; gap: 16px; margin: 16px 0 22px; }
+.canvia-ai-kpi-card { display: block; min-width: 0; height: 100%; }
+.canvia-ai-kpi-card:not(:last-child) { min-width: 0; }
+.canvia-ai-analysis-grid { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); align-items: start; gap: 20px; }
+.canvia-ai-aside { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; min-width: 0; }
+.canvia-ai-card {
+  min-width: 0; padding: 22px 24px; background: var(--ai-card); border: 1px solid var(--ai-border);
+  border-radius: 16px; box-shadow: var(--ai-shadow);
+}
+.canvia-ai-card-heading { display: flex; align-items: center; gap: 11px; padding-bottom: 16px; border-bottom: 1px solid var(--ai-border); margin-bottom: 2px; }
+.canvia-ai-card-heading > div { flex: 1; min-width: 0; }
+.canvia-ai-card-heading h3 { margin: 0; font-size: 16px; line-height: 1.4; color: #102D25; font-weight: 700; }
+.canvia-ai-card-heading p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--ai-secondary); }
+.canvia-ai-count { color: var(--ai-brand-text); background: #F2FCF5; border: 1px solid #CBE7DB; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.canvia-ai-evidence {
+  display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start;
+  gap: 8px 12px; padding: 15px 0; border-bottom: 1px solid #EDF0F3; min-width: 0;
+  color: var(--ai-title); overflow-wrap: anywhere;
+}
+.canvia-ai-evidence:last-child { border-bottom: none; padding-bottom: 0; }
+.canvia-ai-evidence strong { display: block; margin: 0; font-size: 13px; line-height: 1.6; font-weight: 650; color: #344054; }
+.canvia-ai-evidence p { margin: 5px 0 0; font-size: 13px; line-height: 1.65; color: var(--ai-secondary); }
+.canvia-ai-evidence p b { color: #344054; font-weight: 650; }
+.canvia-ai-code {
+  display: inline-block; flex-shrink: 0; align-self: start; width: fit-content;
+  padding: 4px 8px; border: 1px solid #FFD7BE; border-radius: 7px;
+  background: #FFF8F3; color: #9A3412; font-size: 11px; font-weight: 700;
+  line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+.canvia-ai-empty { padding: 12px 14px; border: 1px dashed #D0D5DD; border-radius: 10px; color: var(--ai-secondary); background: #fff; font-size: 13px; line-height: 1.6; }
+.canvia-ai-appendix { display: grid; gap: 12px; margin-top: 18px; }
+.canvia-ai-details {
+  display: block; min-width: 0; margin: 0; padding: 0;
+  background: rgba(255,255,255,.96); border: 1px solid var(--ai-border);
+  border-radius: 12px; color: var(--ai-secondary);
+  box-shadow: var(--ai-shadow); overflow-wrap: anywhere;
+}
+.canvia-ai-details summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px;
+  padding: 12px 16px; list-style: none; cursor: pointer;
+  font-size: 13px; font-weight: 650; color: #344054;
+}
+.canvia-ai-details summary::-webkit-details-marker { display: none; }
+.canvia-ai-details summary::marker { content: ''; }
+.canvia-ai-details summary > mat-icon:first-child { color: var(--ai-brand-text); width: 19px; height: 19px; font-size: 19px; }
+.canvia-ai-details summary > span { flex: 1 1 auto; }
+.canvia-ai-details .canvia-ai-chevron { margin-left: auto; color: #667085; width: 20px; height: 20px; font-size: 20px; transition: transform 150ms ease; }
+.canvia-ai-details[open] .canvia-ai-chevron { transform: rotate(180deg); }
+.canvia-ai-details[open] summary { border-bottom: 1px solid var(--ai-border); }
+.canvia-ai-details > p, .canvia-ai-details > div:not(.canvia-ai-table-wrap) { margin: 12px 16px; font-size: 13px; line-height: 1.65; }
+.canvia-ai-details > .canvia-ai-evidence { margin: 0 16px; }
+.canvia-ai-table-wrap { padding: 10px 16px 12px; overflow-x: auto; max-width: 100%; }
+.canvia-ai-table-wrap h3 { margin: 9px 0; color: #344054; font-size: 14px; font-weight: 650; }
+.canvia-ai-table-wrap table { width: 100%; min-width: 500px; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.canvia-ai-table-wrap th, .canvia-ai-table-wrap td { padding: 10px 12px; border-bottom: 1px solid var(--ai-border); text-align: left; }
+.canvia-ai-table-wrap th { font-weight: 650; color: #344054; background: #F7F9FB; }
+.canvia-ai-table-wrap td { color: var(--ai-secondary); }
+.canvia-ai-table-wrap td:not(:first-child), .canvia-ai-table-wrap th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.canvia-ai-table-wrap tr:hover td { background: #F2FCF5; }
+.canvia-ai-table-wrap .canvia-ai-note { font-size: 12px; }
+/* Mitigación: superficie separada, sin gradiente de página repetido. */
+.canvia-ai-mitigation { margin: 22px 0 24px; padding: 22px 24px; border: 1px solid #CBE7DB; border-inline-start: 3px solid var(--ai-green); border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: var(--ai-shadow); scroll-margin-top: 24px; }
+.canvia-ai-mitigation-hint { color: var(--ai-secondary); font-size: 12px; margin: 14px 0 0; line-height: 1.5; }
+.canvia-ai-mitigation .canvia-ai-results-heading { margin-top: 24px; }
+.canvia-ai-mitigation-total { display: inline-flex; align-items: center; gap: 6px; color: #344054; font-size: 12px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.canvia-ai-mitigation-total mat-icon { width: 17px; height: 17px; font-size: 17px; color: var(--ai-brand-text); }
+.canvia-ai-alert-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); align-items: start; gap: 16px; margin-top: 7px; }
+.canvia-ai-alert-card { display: flex; flex-direction: column; gap: 0; padding: 20px; background: #fff; }
+.canvia-ai-alert-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.canvia-ai-alert-count { color: #9A3412; background: #FFF8F3; border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.canvia-ai-alert-card h4 { margin: 13px 0 8px; font-size: 15px; font-weight: 700; line-height: 1.5; color: #102D25; overflow-wrap: anywhere; }
+.canvia-ai-alert-origin { display: flex; gap: 6px; align-items: center; color: var(--ai-secondary); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
+.canvia-ai-alert-origin mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--ai-brand-text); }
+.canvia-ai-alert-step { display: flex; gap: 10px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--ai-border); }
+.canvia-ai-step-icon { width: 30px; height: 30px; border-radius: 9px; }
+.canvia-ai-step-icon mat-icon { font-size: 18px; height: 18px; width: 18px; }
+.canvia-ai-alert-step > div { min-width: 0; flex: 1; }
+.canvia-ai-alert-step strong { font-size: 13px; color: #344054; font-weight: 700; }
+.canvia-ai-alert-step p { color: var(--ai-secondary); margin: 5px 0 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.canvia-ai-alert-card .canvia-ai-details { margin-top: 10px; box-shadow: none; }
+.canvia-ai-mitigation-method { margin-top: 14px; }
+@media(max-width: 1200px) {
+  .canvia-ai-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 1050px) {
+  .canvia-ai-analysis-grid { grid-template-columns: minmax(0,1fr); }
+  .canvia-ai-aside { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+}
+@media(max-width: 768px) {
+  .canvia-ai-overview, .canvia-ai-mitigation { padding: 18px; }
+  .canvia-ai-overview-heading, .canvia-ai-mitigation-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .canvia-ai-hero-symbol { flex-basis: 44px; width: 44px; height: 44px; }
+  .canvia-ai-overview-copy { flex: 1 1 calc(100% - 60px); }
+  .canvia-ai-run { margin-left: 0; }
+  .canvia-ai-aside { grid-template-columns: minmax(0,1fr); }
+  .canvia-ai-card { padding: 18px; }
+}
+@media(max-width: 560px) {
+  .canvia-ai-overview, .canvia-ai-mitigation { padding: 16px; }
+  .canvia-ai-capabilities { grid-template-columns: minmax(0,1fr); gap: 14px; margin-top: 16px; padding: 16px 0; }
+  .canvia-ai-kpis { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .canvia-ai-run { width: 100%; }
+  .canvia-ai-card-heading { align-items: flex-start; }
+  .canvia-ai-evidence { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .canvia-ai-alert-card { padding: 16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .canvia-ai-run, .canvia-ai-details .canvia-ai-chevron { transition: none; }
+}
+
+
+/* Fase alcance real: explicación mensual, por proyecto y mitigación preventiva. */
+.canvia-ai-causal-summary { margin: 18px 0; border-left: 3px solid #FF620F; background: #FFFAF7; }
+.canvia-ai-causal-summary > p { margin: 12px 0 0; font-size: 14px; line-height: 1.75; color: #344054; }
+.canvia-ai-trend-card { display: block; width: 100%; min-width: 0; margin: 16px 0 22px; }
+.canvia-ai-trend-plot { position: relative; width: 100%; height: 320px; min-height: 270px; margin-top: 18px; }
+.canvia-ai-trend-plot canvas { display: block; width: 100% !important; height: 100% !important; }
+.canvia-ai-trend-changes {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+  border-top: 1px solid #E5E9EE; margin-top: 8px; padding-top: 14px;
+}
+.canvia-ai-trend-change {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0;
+  padding: 8px 4px; border-radius: 9px; background: #F7F9FB;
+}
+.canvia-ai-trend-change span { color: #667085; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.canvia-ai-trend-change strong { color: #667085; font-size: 13px; font-variant-numeric: tabular-nums; }
+.canvia-ai-trend-change .canvia-ai-delta-up { color: #C2410C; }
+.canvia-ai-trend-change .canvia-ai-delta-down { color: #16835B; }
+@media (max-width: 760px) {
+  .canvia-ai-trend-plot { height: 260px; }
+  .canvia-ai-trend-changes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .canvia-ai-trend-changes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.canvia-ai-project-detail { margin: 20px 0; }
+.canvia-ai-project-heading { margin-bottom: 14px; }
+.canvia-ai-project-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.canvia-ai-project-item { min-width: 0; padding: 18px; }
+.canvia-ai-project-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.canvia-ai-project-title h4 { margin: 0; font-size: 14px; color: #101828; overflow-wrap: anywhere; }
+.canvia-ai-project-delta { flex-shrink: 0; color: #9A3412; background: #FFF5ED; border-radius: 7px; padding: 4px 7px; font-size: 12px; font-weight: 700; }
+.canvia-ai-project-item > p { line-height: 1.6; color: #475467; margin: 12px 0 0; font-size: 13px; }
+.canvia-ai-project-factors { margin-top: 12px; padding: 10px; border-radius: 9px; background: #F7F9FB; }
+.canvia-ai-project-factors > div { display: grid; grid-template-columns: 66px minmax(0,1fr) auto; gap: 8px; align-items: baseline; padding: 7px 0; font-size: 12px; border-bottom: 1px solid #E5E9EE; color: #344054; }
+.canvia-ai-project-factors > div:last-child { border-bottom: 0; }
+.canvia-ai-project-factors strong { color: #C2410C; font-variant-numeric: tabular-nums; }
+.canvia-ai-factor-label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #16835B; }
+.canvia-ai-project-item .canvia-ai-verification { padding-top: 10px; border-top: 1px solid #E5E9EE; }
+.canvia-ai-alert-category { margin: -5px 0 10px; color: #667085; font-size: 11px; line-height: 1.5; }
+.canvia-ai-alert-step.canvia-ai-preventive { background: #F5FCF8; padding: 14px 10px; border-radius: 9px; border: 1px solid #DAF0E4; }
+@media(max-width:1000px) { .canvia-ai-project-grid { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:600px) { .canvia-ai-project-title { flex-wrap: wrap; } .canvia-ai-project-factors > div { grid-template-columns: 50px minmax(0,1fr) auto; } }
+

@@ -403,3 +403,185 @@ export interface IncidentConsolidatedAnalisisEjecutivoIAOut {
   hallazgos: IncidentConsolidatedPrincipalesHallazgosOut;
   conclusiones: IncidentConsolidatedConclusionesOut;
 }
+
+
+
+// FASE 2 — Contratos tipados de las dos operaciones IA (FastAPI, fase 1.4).
+export type IncidentConsolidatedIAOrigen = 'ia' | 'reglas' | 'sin_datos';
+
+export interface IncidentConsolidatedDiagnosticoIAIn {
+  filtros: IncidentConsolidatedDashboardFilters;
+  periodo_objetivo: string | null;
+  alcance: 'global' | 'proyecto';
+  limite_proyectos: number;
+  limite_descripciones: number;
+}
+
+export interface IncidentConsolidatedMitigacionIAIn {
+  filtros: IncidentConsolidatedDashboardFilters;
+  descripcion_objetivo: string | null;
+  limite: number;
+  buscar?: string | null;
+}
+
+export interface IncidentConsolidatedComparacionIA {
+  periodo_anterior: string;
+  periodo_actual: string;
+  periodo_anterior_nombre?: string | null;
+  periodo_actual_nombre?: string | null;
+  tickets_anterior: number;
+  tickets_actual: number;
+  delta: number | null;
+  variacion_porcentual: number | null;
+  comparacion_valida: boolean;
+  fecha_ultima_apertura: string | null;
+  comparacion_fuera_rango_original: boolean;
+  alcance_temporal: string;
+}
+
+export interface IncidentConsolidatedContribucionIA {
+  evidencia_id: string;
+  nombre: string;
+  anterior: number;
+  actual: number;
+  delta: number;
+  variacion_porcentual: number | null;
+  porcentaje_incrementos_positivos: number | null;
+}
+
+export interface IncidentConsolidatedCruceIA {
+  evidencia_id: string;
+  proyecto: string;
+  categoria: string;
+  anterior: number;
+  actual: number;
+  delta: number;
+}
+
+export interface IncidentConsolidatedPatronTecnicoIA {
+  patron: string;
+  anterior: number;
+  actual: number;
+  altas_anterior: number;
+  altas_actual: number;
+}
+
+export interface IncidentConsolidatedEvidenciaTecnicaIA {
+  evidencia_id: string;
+  ambito: string;
+  proyecto: string | null;
+  examinados_anterior: number;
+  examinados_actual: number;
+  universo_anterior: number;
+  universo_actual: number;
+  cobertura_completa_anterior: boolean;
+  cobertura_completa_actual: boolean;
+  patrones: IncidentConsolidatedPatronTecnicoIA[];
+  advertencia: string;
+}
+
+export interface IncidentConsolidatedHallazgoIA {
+  evidencia_id: string;
+  hecho_verificado: string;
+  interpretacion: string;
+}
+
+export interface IncidentConsolidatedHipotesisIA {
+  evidencia_id: string;
+  hipotesis: string;
+  como_verificar: string;
+  requiere_validacion: boolean;
+}
+
+export interface IncidentConsolidatedAccionIA {
+  evidencia_id: string;
+  accion: string;
+  entregable_verificable: string;
+  requiere_aprobacion: boolean;
+}
+
+export interface IncidentConsolidatedEvolucionMensualIA {
+  periodo: string;
+  periodo_nombre?: string | null;
+  tickets: number;
+  delta: number | null;
+  variacion_porcentual: number | null;
+}
+export interface IncidentConsolidatedFactorProyectoIA {
+  dimension: 'tipo_incidente' | 'descripcion';
+  nombre: string;
+  anterior: number;
+  actual: number;
+  delta: number;
+}
+export interface IncidentConsolidatedExplicacionProyectoIA {
+  proyecto: string;
+  anterior: number;
+  actual: number;
+  delta: number;
+  factores: IncidentConsolidatedFactorProyectoIA[];
+  interpretacion: string;
+  como_verificar: string;
+}
+
+export interface IncidentConsolidatedDiagnosticoIAOut {
+  origen: IncidentConsolidatedIAOrigen;
+  modelo: string | null;
+  advertencia: string | null;
+  filtros_efectivos: IncidentConsolidatedDashboardFilters;
+  comparacion: IncidentConsolidatedComparacionIA;
+  proyectos: IncidentConsolidatedContribucionIA[];
+  otros_proyectos_delta: number;
+  conciliacion_proyectos: boolean | null;
+  tipos: IncidentConsolidatedContribucionIA[];
+  descripciones: IncidentConsolidatedContribucionIA[];
+  cruces_proyecto_tipo: IncidentConsolidatedCruceIA[];
+  cruces_proyecto_descripcion: IncidentConsolidatedCruceIA[];
+  evidencias_tecnicas: IncidentConsolidatedEvidenciaTecnicaIA[];
+  hallazgos: IncidentConsolidatedHallazgoIA[];
+  hipotesis: IncidentConsolidatedHipotesisIA[];
+  acciones: IncidentConsolidatedAccionIA[];
+  metodologia: string;
+  resumen_ejecutivo?: string;
+  evolucion_mensual?: IncidentConsolidatedEvolucionMensualIA[];
+  explicaciones_por_proyecto?: IncidentConsolidatedExplicacionProyectoIA[];
+}
+
+export interface IncidentConsolidatedDesgloseAlertaIA {
+  nombre: string;
+  tickets: number;
+}
+
+export interface IncidentConsolidatedAlertaMitigacionIA {
+  evidencia_id: string;
+  descripcion: string;
+  total_tickets: number;
+  porcentaje_total: number;
+  principales_proyectos: IncidentConsolidatedDesgloseAlertaIA[];
+  principales_tipos: IncidentConsolidatedDesgloseAlertaIA[];
+  prioridades: IncidentConsolidatedDesgloseAlertaIA[];
+  examinados_patrones: number;
+  cobertura_completa_patrones: boolean;
+  sintomas_mencionados: Record<string, unknown>[];
+  soluciones_mencionadas: Record<string, unknown>[];
+  hipotesis: string;
+  accion_sugerida: string;
+  como_verificar: string;
+  origen_recomendacion: 'ia' | 'reglas';
+  perfil_tecnico?: { categoria: string; tecnologia: string; fuente: string };
+  accion_preventiva?: string;
+  indicador_seguimiento?: string;
+  requiere_validacion: boolean;
+}
+
+export interface IncidentConsolidatedMitigacionIAOut {
+  origen: IncidentConsolidatedIAOrigen;
+  modelo: string | null;
+  advertencia: string | null;
+  filtros_efectivos: IncidentConsolidatedDashboardFilters;
+  total_incidentes: number;
+  busqueda_aplicada?: string | null;
+  alertas: IncidentConsolidatedAlertaMitigacionIA[];
+  metodologia: string;
+}
+

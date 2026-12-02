@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, aliased
 from app.models.incident_consolidated_model import (IncidentConsolidated,stg_incident_consolidated_table,)
 from sqlalchemy import (func,cast,Integer,UnicodeText,)
 from datetime import date, timedelta
-from sqlalchemy.dialects.mssql import NVARCHAR
+from sqlalchemy.dialects.mssql import NVARCHAR, VARBINARY
 from app.schemas.consolidated_import_schema import (
     IncidentConsolidatedDashboardFilters
 )
@@ -147,6 +147,31 @@ def normalizar_tipo_incidente(modelo=IncidentConsolidated):
         func.nullif(func.trim(modelo.Categorizacion_Nivel_3), ""),
         "Sin especificar"
     )
+
+def descripcion_exacta_ia(modelo=IncidentConsolidated):
+    """Clave Unicode reproducible para el explorador y la IA.
+
+    Se convierte explícitamente a NVARCHAR(1000) ANTES de comparar, agrupar
+    o convertir a bytes: un VARCHAR heredado no debe decidir cómo se interpreta
+    el valor según la colación o las conversiones implícitas de una consulta.
+
+    NO repara mojibake ni agrupa variantes textuales: las mantiene distintas
+    hasta que exista una decisión de limpieza de datos independiente.
+    """
+    return func.coalesce(
+        func.nullif(func.trim(cast(modelo.Descripcion, NVARCHAR(1000))), ""),
+        "Sin especificar",
+    ).collate("Latin1_General_BIN2")
+
+
+def descripcion_clave_binaria(modelo=IncidentConsolidated):
+    """Identidad UTF-16 completa (máximo 2.000 bytes) sin reglas de colación.
+
+    Se usa para GROUP BY/ORDER BY/IN del explorador. Evita que un empate
+    en 91 tickets elija una representación Unicode diferente por ejecución.
+    """
+    return cast(descripcion_exacta_ia(modelo), VARBINARY(2000))
+
 
 def normalizar_detalle(modelo=IncidentConsolidated):
     return func.coalesce(
@@ -748,154 +773,124 @@ def obtener_explorador_descripciones(
     filtros: IncidentConsolidatedDashboardFilters,
     pagina: int = 1,
     tamano: int = 10,
-    buscar: str | None = None
+    buscar: str | None = None,
 ):
-    descripcion_col = func.coalesce(
-        func.nullif(
-            func.trim(IncidentConsolidated.Descripcion),
-            ""
-        ),
-        "Sin especificar"
-    )
+    """Ranking único de descripciones, compatible con la mitigación IA.
 
-    anio = func.year(
-        IncidentConsolidated.Fecha_Apertura
-    )
-
-    mes = func.month(
-        IncidentConsolidated.Fecha_Apertura
-    )
+    Dos textos con distinto UTF-16 —por ejemplo EjecuciÃ³n / EjecuciÃÂ³n—
+    son dos descripciones diferentes, aun cuando ambos tengan 91 tickets.
+    GROUP BY y el desempate operan sobre la misma identidad VARBINARY(2000)
+    calculada a partir de NVARCHAR(1000). No hay representante arbitrario.
+    """
+    descripcion = descripcion_exacta_ia()
+    clave = descripcion_clave_binaria()
+    anio = func.year(IncidentConsolidated.Fecha_Apertura)
+    mes = func.month(IncidentConsolidated.Fecha_Apertura)
 
     consulta_base = (
         select(
-            descripcion_col.label("descripcion"),
+            descripcion.label("descripcion"),
+            clave.label("descripcion_bin"),
             anio.label("anio"),
-            mes.label("mes")
+            mes.label("mes"),
         )
         .select_from(IncidentConsolidated)
-        .where(
-            IncidentConsolidated.Fecha_Apertura.isnot(None)
+        .where(IncidentConsolidated.Fecha_Apertura.isnot(None))
+    )
+    consulta_base = aplicar_filtros_dashboard(consulta_base, filtros)
+    if filtros.descripcion and filtros.descripcion.strip():
+        consulta_base = consulta_base.where(
+            clave == descripcion_clave_literal(filtros.descripcion.strip())
         )
-    )
-
-    consulta = aplicar_filtros_dashboard(
-        consulta_base,
-        filtros
-    )
 
     busqueda = buscar.strip() if buscar and buscar.strip() else None
-
     if busqueda:
-        consulta = consulta.where(
-            descripcion_col.contains(
-                busqueda,
-                autoescape=True
-            )
+        # La búsqueda libre sigue usando su colación normal (CI/AI).
+        # Solo la IDENTIDAD de las descripciones exige igualdad binaria.
+        descripcion_para_busqueda = func.coalesce(
+            func.nullif(func.trim(IncidentConsolidated.Descripcion), ""),
+            "Sin especificar",
+        )
+        consulta_base = consulta_base.where(
+            descripcion_para_busqueda.contains(busqueda, autoescape=True)
         )
 
-    datos = consulta.subquery()
-
-    consulta_resumen = (
+    datos = consulta_base.subquery()
+    cantidad = func.count()
+    resumen = (
         select(
-            datos.c.descripcion,
-            func.count().label("total_tickets")
+            func.min(datos.c.descripcion).label("descripcion"),
+            datos.c.descripcion_bin,
+            cantidad.label("total_tickets"),
         )
         .select_from(datos)
-        .group_by(datos.c.descripcion)
+        .group_by(datos.c.descripcion_bin)
+        .subquery()
     )
-
-    resumen = consulta_resumen.subquery()
-
     inicio = (pagina - 1) * tamano
+    orden = (resumen.c.total_tickets.desc(), resumen.c.descripcion_bin.asc())
 
     if busqueda:
         total_descripciones = db.execute(
             select(func.count()).select_from(resumen)
         ).scalar_one()
-
-        consulta_pagina = (
-            select(
-                resumen.c.descripcion,
-                resumen.c.total_tickets
-            )
-            .order_by(
-                resumen.c.total_tickets.desc(),
-                resumen.c.descripcion.asc()
-            )
+        pagina_query = (
+            select(resumen.c.descripcion, resumen.c.descripcion_bin,
+                   resumen.c.total_tickets)
+            .order_by(*orden)
             .limit(tamano)
             .offset(inicio)
         )
-
-        descripciones = db.execute(
-            consulta_pagina
-        ).mappings().all()
-
+        filas_ranking = db.execute(pagina_query).mappings().all()
     else:
-        consulta_top = (
-            select(
-                resumen.c.descripcion,
-                resumen.c.total_tickets
-            )
-            .order_by(
-                resumen.c.total_tickets.desc(),
-                resumen.c.descripcion.asc()
-            )
+        # Se conserva el alcance original: los 10 principales para búsquedas vacías.
+        pagina_query = (
+            select(resumen.c.descripcion, resumen.c.descripcion_bin,
+                   resumen.c.total_tickets)
+            .order_by(*orden)
             .limit(10)
         )
+        top = db.execute(pagina_query).mappings().all()
+        total_descripciones = len(top)
+        filas_ranking = top[inicio:inicio + tamano]
 
-        top_descripciones = db.execute(
-            consulta_top
-        ).mappings().all()
+    if not filas_ranking:
+        return {"descripciones": [], "mensual": [],
+                "total_descripciones": total_descripciones}
 
-        total_descripciones = len(top_descripciones)
-        descripciones = top_descripciones[
-            inicio:inicio + tamano
-        ]
-
-    if not descripciones:
-        return {
-            "descripciones": [],
-            "mensual": [],
-            "total_descripciones": total_descripciones
-        }
-
-    nombres = [
-        row["descripcion"]
-        for row in descripciones
+    # Exponer únicamente los campos del contrato anterior; la identidad
+    # binaria es un dato interno usado para el segundo SELECT.
+    descripciones = [
+        {"descripcion": fila["descripcion"],
+         "total_tickets": int(fila["total_tickets"])}
+        for fila in filas_ranking
     ]
-
-    consulta_mensual = (
+    claves = [fila["descripcion_bin"] for fila in filas_ranking]
+    mensual_query = (
         select(
-            datos.c.descripcion,
+            func.min(datos.c.descripcion).label("descripcion"),
             datos.c.anio,
             datos.c.mes,
-            func.count().label("tickets")
+            func.count().label("tickets"),
         )
         .select_from(datos)
-        .where(datos.c.descripcion.in_(nombres))
-        .group_by(
-            datos.c.descripcion,
-            datos.c.anio,
-            datos.c.mes
-        )
-        .order_by(
-            datos.c.descripcion,
-            datos.c.anio,
-            datos.c.mes
-        )
+        .where(datos.c.descripcion_bin.in_(claves))
+        .group_by(datos.c.descripcion_bin, datos.c.anio, datos.c.mes)
+        .order_by(datos.c.descripcion_bin, datos.c.anio, datos.c.mes)
     )
-
-    mensual = db.execute(
-        consulta_mensual
-    ).mappings().all()
-
+    mensual = db.execute(mensual_query).mappings().all()
     return {
         "descripciones": descripciones,
         "mensual": mensual,
-        "total_descripciones": total_descripciones
+        "total_descripciones": total_descripciones,
     }
 
- 
+
+def descripcion_clave_literal(texto: str):
+    """Tipo SQL NVARCHAR para parámetros del buscador seleccionado."""
+    return cast(cast(texto, NVARCHAR(1000)), VARBINARY(2000))
+
+
 def obtener_detalle_eventos_tecnicos(
     db: Session,
     filtros: IncidentConsolidatedDashboardFilters,
@@ -1509,6 +1504,12 @@ def obtener_tickets_para_patrones_ia(
         func.substring(IncidentConsolidated.Solucion, 1, 800).label("solucion"),
     ).select_from(IncidentConsolidated)
     consulta = aplicar_filtros_dashboard(consulta, filtros)
+    # Para inferencia de alertas, no mezclar variantes de un mismo titulo
+    # que SQL Server compararia como equivalentes bajo una colacion CI/AI.
+    if filtros.descripcion and filtros.descripcion.strip():
+        consulta = consulta.where(
+            descripcion_clave_binaria() == descripcion_clave_literal(filtros.descripcion.strip())
+        )
     consulta = (
         consulta.order_by(
             IncidentConsolidated.Fecha_Apertura.desc(),
@@ -1516,3 +1517,5 @@ def obtener_tickets_para_patrones_ia(
         ).limit(max(1, min(limite, 4000)))
     )
     return db.execute(consulta).mappings().all()
+
+

@@ -21,6 +21,12 @@ export class IncidentPercentageBars implements OnChanges {
   readonly chartType: 'bar' = 'bar';
   readonly opcionesLimite = [10, 20, 30, 50];
 
+  // Paleta oficial utilizada en el gráfico de resolutores de CANVIA.
+  private readonly coloresBarras = [
+    '#FF620F', '#16835B', '#D97706', '#12633F',
+    '#FFB184', '#63B891', '#F4C95D', '#A8DCC2'
+  ];
+
   alturaGrafico = 360;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -41,7 +47,7 @@ export class IncidentPercentageBars implements OnChanges {
     layout: {
       padding: {
         top: 12,
-        right: 30,
+        right: 56,
         bottom: 8,
         left: 4
       }
@@ -62,7 +68,7 @@ export class IncidentPercentageBars implements OnChanges {
         },
 
         grid: {
-          color: '#DCE8E2'
+          color: '#E5E9EE'
         },
 
         ticks: {
@@ -169,7 +175,10 @@ export class IncidentPercentageBars implements OnChanges {
           },
 
           porcentaje: {
-            color: '#7a3109',
+            color: (contexto) => {
+              const indice = contexto.dataIndex;
+              return indice % this.coloresBarras.length < 4 ? '#FFFFFF' : '#344054';
+            },
             anchor: 'end',
             align: 'start',
             offset: 5,
@@ -203,10 +212,10 @@ export class IncidentPercentageBars implements OnChanges {
         {
           label: 'N.º de incidentes',
           data: items.map(item => item.cantidad),
-          backgroundColor: '#ffb184',
-          borderColor: '#ff620f',
-          hoverBackgroundColor: '#ff9656',
-          borderWidth: 1,
+          backgroundColor: items.map((_, indice) => this.coloresBarras[indice % this.coloresBarras.length]),
+          borderColor: items.map((_, indice) => this.coloresBarras[indice % this.coloresBarras.length]),
+          hoverBackgroundColor: items.map((_, indice) => this.coloresBarras[indice % this.coloresBarras.length]),
+          borderWidth: 0,
           borderRadius: 8,
           maxBarThickness: 24,
           barPercentage: 0.78,
@@ -223,4 +232,3 @@ export class IncidentPercentageBars implements OnChanges {
     this.limiteChange.emit(valor);
   }
 }
-

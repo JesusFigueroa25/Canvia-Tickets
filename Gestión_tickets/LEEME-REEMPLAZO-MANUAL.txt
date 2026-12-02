@@ -1,0 +1,44 @@
+CANVIA - CIERRE BACKEND IA INCIDENTES - REEMPLAZO MANUAL (sin instaladores)
+
+Base local esperada:
+C:\PROYECTO - GESTION TICKETS\Gestión_tickets\
+
+REEMPLAZAR MANUALMENTE solo estos 5 archivos:
+1) app\repositories\incident_consolidated_repository.py
+2) app\repositories\incident_consolidated_ai_repository.py
+3) app\services\incident_consolidated_ai_service.py
+4) app\schemas\incident_consolidated_ai_schema.py
+5) test\test_incident_consolidated_ia_fase1.py
+
+COLOCAR el UNICO script PS1 (solo validación de endpoints) en:
+C:\PROYECTO - GESTION TICKETS\Gestión_tickets\Validar-Backend-IA-Endpoints.ps1
+
+NO sustituir: controllers, incident_consolidated_service.py,
+incident_consolidated_ai_provider.py, base de datos ni Angular.
+Crear respaldos o commit Git de los cinco archivos actuales ANTES de reemplazar.
+
+VALIDACIONES:
+- cd "C:\PROYECTO - GESTION TICKETS\Gestión_tickets"
+- py -m compileall -q app
+- py -m pytest -q test/test_incident_consolidated_ia_fase1.py
+- Reiniciar FastAPI y, en otra terminal:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Validar-Backend-IA-Endpoints.ps1" -Periodo "2026-10"
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Validar-Backend-IA-Endpoints.ps1" -Periodo "2026-10" -Buscar "JVM"
+
+QUE CAMBIA:
+- Diagnóstico: resumen con variaciones de los últimos seis meses y nombres legibles.
+- Máximo 4 proyectos y contribuciones contables conciliadas.
+- Cada proyecto entrega diagnostico_tecnico, accion_recomendada,
+  accion_preventiva e indicador_seguimiento, además de campos previos.
+- Mitigación toma el Top de la MISMA función de explorador.
+- El SQL del explorador agrupa y desempata por identidad Unicode binaria
+  de NVARCHAR(1000), sin fusionar variantes de mojibake ni modificar datos.
+- El PS1 decodifica AMBAS respuestas HTTP desde bytes UTF-8 sin depender de
+  supuestos de codificación de Windows PowerShell 5.1.
+
+IMPORTANTE:
+- Las 68 pruebas fueron ejecutadas LOCALMENTE con SQL Server/OpenAI simulados.
+- NO se ha ejecutado la integración contra tu SQL Server real en este entorno.
+- No se afirma una causa raíz técnica cuando los logs y evidencias no la confirman.
+- La corrección de caracteres mal codificados en los registros es una tarea
+  separada de calidad de datos. Se preservan los textos originales como claves.
