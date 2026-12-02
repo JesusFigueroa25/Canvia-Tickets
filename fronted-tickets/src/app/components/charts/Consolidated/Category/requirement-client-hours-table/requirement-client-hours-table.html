@@ -1,0 +1,76 @@
+<article class="ocup-card table-card canvia-tokens" [attr.aria-busy]="cargando">
+  <header class="ocup-header">
+    <h3>Distribución de Horas Mensuales por Cliente y Tipo</h3>
+    <p>Top 5 de proyectos admitidos, ordenados por HH/mes. Columnas según las categorías activas.</p>
+  </header>
+  <div class="ocup-controls">
+    <ng-container *ngIf="mostrarFiltroPam; else filtroCompartido">
+      <label for="ocup-filtro-pam">Acceso PAM</label>
+      <select #pam id="ocup-filtro-pam" class="ocup-select" [value]="filtroPam" [disabled]="cargando" (change)="cambiarPam(pam.value)">
+        <option value="todos">Todos</option>
+        <option value="con_pam">Con PAM</option>
+        <option value="sin_pam">Sin PAM</option>
+      </select>
+    </ng-container>
+    <ng-template #filtroCompartido>
+      <span>Acceso PAM: {{ filtroPam === 'con_pam' ? 'Con PAM' : filtroPam === 'sin_pam' ? 'Sin PAM' : 'Todos' }}</span>
+    </ng-template>
+    <span class="ocup-pill">PAM: proyecto con acceso PAM</span>
+  </div>
+  <div *ngIf="cargando" class="canvia-skeleton canvia-skeleton--table ocup-skeleton" aria-hidden="true">
+    <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+    <div *ngFor="let i of [1,2,3,4]" class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+        class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+  </div>
+  <span *ngIf="cargando" class="ocup-sr" role="status">Cargando…</span>
+  <div *ngIf="!cargando && error" class="ocup-state ocup-error" role="alert">
+    <span>{{ error }}</span><button type="button" class="ocup-action" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+  <ng-container *ngIf="!cargando && !error">
+    <ng-container *ngIf="datos as d">
+      <div *ngIf="d.items.length; else sinDatos" class="ocup-table-scroll" tabindex="0"
+        aria-label="Tabla de horas mensuales por cliente y tipo">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="proyecto-col">Proyecto</th>
+              <th *ngFor="let tipo of d.tipos" scope="col" class="tipo-col">{{ tipo }}</th>
+              <th scope="col" class="num">Total HH/mes</th>
+              <th scope="col" class="num">% del bloque</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of d.items" [class.pam-row]="item.tipo_pam === 'Con PAM'">
+              <th scope="row" class="proyecto-col"><span>{{ item.proyecto }}</span> <span class="ocup-pill"
+                  *ngIf="item.tipo_pam === 'Con PAM'">PAM</span><small
+                  *ngIf="item.tipo_pam !== 'Con PAM' && item.tipo_pam !== 'Sin PAM'">{{ item.tipo_pam }}</small></th>
+              <td *ngFor="let tipo of d.tipos" class="num">{{ horas(item, tipo) | number:'1.2-2' }}</td>
+              <td class="num total-col">{{ item.promedio_horas_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ item.porcentaje_bloque | number:'1.2-2' }}%</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" class="proyecto-col">Total considerado</th>
+              <td *ngFor="let tipo of d.tipos" class="num">{{ totalTipo(tipo) | number:'1.2-2' }}</td>
+              <td class="num">{{ d.resumen.promedio_horas_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ d.resumen.total_horas > 0 ? '100%' : '0%' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <ng-template #sinDatos>
+        <div class="ocup-state">No hay proyectos admitidos con horas para los filtros actuales.</div>
+      </ng-template>
+      <div class="ocup-coverage">
+        <p><strong>{{ d.resumen.promedio_horas_pam_mes | number:'1.2-2' }} HH/mes ({{ d.resumen.porcentaje_horas_pam |
+            number:'1.2-2' }}%)</strong> corresponden a proyectos con PAM dentro del bloque mostrado.</p>
+        <p>El alcance mostrado cubre <strong>{{ d.resumen.porcentaje_cobertura | number:'1.2-2' }}%</strong> de las
+          horas de las categorías y <strong>{{ coberturaElegibles | number:'1.2-2' }}%</strong> de las horas elegibles
+          para el filtro PAM actual.</p>
+      </div>
+      <p class="ocup-note">{{ d.total_proyectos_mostrados }} de {{ d.total_proyectos_elegibles }} proyectos elegibles ·
+        {{ d.meses }} mes(es) · el % del bloque usa únicamente los proyectos mostrados.</p>
+    </ng-container>
+  </ng-container>
+</article>

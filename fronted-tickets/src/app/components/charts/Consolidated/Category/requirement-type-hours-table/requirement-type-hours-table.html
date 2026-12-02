@@ -1,0 +1,77 @@
+<article class="ocup-card table-card canvia-tokens" [attr.aria-busy]="cargando">
+  <header class="ocup-header">
+    <h3>Detalle de Horas por Tipo de Requerimiento</h3>
+    <p>Tickets y horas incluidos según las reglas de categorización textual, promedios mensuales y participación sobre toda la torre DBA.</p>
+  </header>
+  <!-- 
+   <div class="ocup-controls">
+    <button type="button" class="ocup-action" [disabled]="cargando"
+      [attr.aria-pressed]="mostrarRevision" (click)="mostrarRevision = !mostrarRevision">{{ mostrarRevision ? 'Ocultar
+      revisión textual' : 'Ver revisión textual' }}
+    </button>
+  </div>-->
+
+
+  <div *ngIf="cargando" class="canvia-skeleton canvia-skeleton--table ocup-skeleton" aria-hidden="true">
+    <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+    <div *ngFor="let i of [1,2,3,4]" class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+        class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+  </div>
+  <span *ngIf="cargando" class="ocup-sr" role="status">Cargando…</span>
+  <div *ngIf="!cargando && error" class="ocup-state ocup-error" role="alert">
+    <span>{{ error }}</span><button type="button" class="ocup-action" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+  <ng-container *ngIf="!cargando && !error">
+    <ng-container *ngIf="datos as d">
+      <div *ngIf="d.items.length; else sinDatos" class="ocup-table-scroll" tabindex="0"
+        aria-label="Tabla de horas por tipo">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tipo de requerimiento</th>
+              <th scope="col" class="num">Tickets/mes</th>
+              <th scope="col" class="num">Total horas</th>
+              <th scope="col" class="num">HH/mes</th>
+              <th scope="col" class="num">% horas DBA</th>
+              <th scope="col" class="num" *ngIf="mostrarRevision">Candidatos</th>
+              <th scope="col" class="num" *ngIf="mostrarRevision">Revisión</th>
+              <th scope="col" class="num" *ngIf="mostrarRevision">Sin evidencia</th>
+              <th scope="col" class="num" *ngIf="mostrarRevision">Sin regla</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of d.items">
+              <th scope="row">{{ item.tipo_requerimiento }}</th>
+              <td class="num">{{ item.promedio_tickets_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ item.total_horas | number:'1.2-2' }}</td>
+              <td class="num">{{ item.promedio_horas_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ item.porcentaje_horas_dba | number:'1.2-2' }}%</td>
+              <td *ngIf="mostrarRevision" class="num">{{ item.revision_textual.candidatos | number }}</td>
+              <td *ngIf="mostrarRevision" class="num">{{ item.revision_textual.revision | number }}</td>
+              <td *ngIf="mostrarRevision" class="num">{{ item.revision_textual.sin_evidencia | number }}</td>
+              <td *ngIf="mostrarRevision" class="num">{{ item.revision_textual.sin_regla | number }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total seleccionado</th>
+              <td class="num">{{ d.promedio_tickets_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ d.total_horas | number:'1.2-2' }}</td>
+              <td class="num">{{ d.promedio_horas_mes | number:'1.2-2' }}</td>
+              <td class="num">{{ d.porcentaje_horas_dba | number:'1.2-2' }}%</td>
+              <td *ngIf="mostrarRevision" colspan="4"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <ng-template #sinDatos>
+        <div class="ocup-state">No hay tipos de requerimiento para los filtros actuales.</div>
+      </ng-template>
+      <p class="ocup-note">Total torre DBA: {{ d.total_horas_dba | number:'1.2-2' }} h · {{ d.promedio_horas_dba_mes |
+        number:'1.2-2' }} HH/mes · {{ d.meses }} mes(es). El denominador incluye todos los tipos de ticket de la torre,
+        con filtro temporal.</p>
+      <p class="ocup-note">Checklist Diario reúne también Checklist Diario de BD. Los promedios se calculan sobre los {{ d.meses }} mes(es) del rango, incluidos los meses sin actividad.</p>
+      <p class="ocup-note" *ngIf="mostrarRevision">Los conteos de revisión textual corresponden a aperturas del período. Las reglas de exclusión y la falta de inclusión requerida descartan tickets y sus horas. Los tipos sin reglas se conservan.</p>
+    </ng-container>
+  </ng-container>
+</article>

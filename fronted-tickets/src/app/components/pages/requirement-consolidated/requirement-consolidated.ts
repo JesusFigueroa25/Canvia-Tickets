@@ -4,6 +4,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@
 import { Subject, takeUntil } from 'rxjs';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RequirementConsolidatedFilters, RequirementConsolidatedDashboardFilters, RequirementConsolidatedKPI, RequirementConsolidatedProyectoItem, RequirementConsolidatedVolumenItem, RequirementConsolidatedPrioridadItem, RequirementConsolidatedTipoItem, RequirementConsolidatedTopProyectos, RequirementConsolidatedPrioridadMensualItem, RequirementConsolidatedTicketsOut, RequirementProductividadGranularidad, RequirementProductividadOut, RequirementDotacionOut, RequirementAtencionParalelaOut, RequirementActualizacionesManualesOut } from '../../../models/requirement-consolidated';
+import { RequirementOcupabilidadMensualOut, RequirementOcupabilidadHorasTipoOut, RequirementOcupabilidadClientesOut, RequirementOcupabilidadFiltroPam } from '../../../models/requirement-consolidated';
 import { RequirementConsolidatedService } from '../../../services/requirement-consolidated.service';
 
 @Component({
@@ -35,6 +36,30 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   filtrosActuales: RequirementConsolidatedDashboardFilters = {
     grupo_resolutor: this.grupoResolutorPorDefecto
   };
+
+  // OCUPABILIDAD DBA - estado independiente de los otros recursos.
+  ocupabilidadMensual: RequirementOcupabilidadMensualOut | null = null;
+  horasPorTipo: RequirementOcupabilidadHorasTipoOut | null = null;
+  horasClientesTipos: RequirementOcupabilidadClientesOut | null = null;
+  cargandoOcupabilidadMensual = false;
+  cargandoHorasPorTipo = false;
+  cargandoHorasClientesTipos = false;
+  errorOcupabilidadMensual: string | null = null;
+  errorHorasPorTipo: string | null = null;
+  errorHorasClientesTipos: string | null = null;
+  filtroPamOcupabilidad: RequirementOcupabilidadFiltroPam = 'todos';
+  private readonly cancelarOcupabilidadMensual$ = new Subject<void>();
+  private readonly cancelarHorasPorTipo$ = new Subject<void>();
+  private readonly cancelarHorasClientesTipos$ = new Subject<void>();
+
+  get ocupabilidadDisponible(): boolean {
+    const grupo = this.filtrosActuales.grupo_resolutor?.trim();
+    return !grupo || grupo.toUpperCase() === this.grupoResolutorPorDefecto;
+  }
+
+  get cargandoOcupabilidad(): boolean {
+    return this.cargandoOcupabilidadMensual || this.cargandoHorasPorTipo || this.cargandoHorasClientesTipos;
+  }
 
   // Filtros dinámicos
   periodoSeleccionado: string | null = null;
@@ -75,6 +100,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   tipos: RequirementConsolidatedTipoItem[] = [];
   tiposGrafico: { categoria: string; cantidad: number; }[] = [];
   cargandoTipos = false;
+  errorTipos: string | null = null;
   prioridades: RequirementConsolidatedPrioridadItem[] = [];
   prioridadesGrafico: { categoria: string; cantidad: number; }[] = [];
   cargandoPrioridades = false;
@@ -148,7 +174,10 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       this.cargandoAtencionParalela ||
       this.cargandoActualizacionesManuales ||
       this.cargandoRendimientoResolutores ||
-      this.cargandoTicketsPorResolutor
+      this.cargandoTicketsPorResolutor ||
+      this.cargandoOcupabilidadMensual ||
+      this.cargandoHorasPorTipo ||
+      this.cargandoHorasClientesTipos
     );
   }
 
@@ -202,6 +231,12 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
     }
     this.cancelarDashboard$.next();
     this.cancelarDashboard$.complete();
+    this.cancelarOcupabilidadMensual$.next();
+    this.cancelarOcupabilidadMensual$.complete();
+    this.cancelarHorasPorTipo$.next();
+    this.cancelarHorasPorTipo$.complete();
+    this.cancelarHorasClientesTipos$.next();
+    this.cancelarHorasClientesTipos$.complete();
     this.cancelarTickets$.next();
     this.cancelarTickets$.complete();
     this.cancelarProductividad$.next();
@@ -326,6 +361,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
     };
 
     this.proyectosExcluidos = [];
+    this.filtroPamOcupabilidad = 'todos';
     this.establecerFechasPorDefecto();
     this.proyectoSeleccionado = null;
     this.periodoSeleccionado = null;
@@ -387,6 +423,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
     this.cargarPrioridades(solicitudActual);
     this.cargarTopProyectos(solicitudActual);
     this.cargarPrioridadMensual(solicitudActual);
+    this.cargarOcupabilidad(solicitudActual);
 
     // NUEVA TABLA PAGINADA
     this.cargarTickets(solicitudActual);
@@ -513,20 +550,20 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   }
 
 
-  cargarTipos(
-    solicitudActual: number = this.solicitudDashboard
-  ): void {
+  cargarTipos(solicitudActual: number = this.solicitudDashboard): void {
 
     this.cargandoTipos = true;
+    this.errorTipos = null;
 
-    // Evitar autofiltro por tipo
+    // Evitar autofiltro por tipo.
+    // Conserva todos los demás filtros activos.
     const filtrosBase: RequirementConsolidatedDashboardFilters = {
       ...this.filtrosActuales,
       tipo_requerimiento: undefined
     };
 
     this.requirementConsolidatedService
-      .obtenerTipos(filtrosBase)
+      .obtenerTipos(filtrosBase, 100)
       .pipe(takeUntil(this.cancelarDashboard$))
       .subscribe({
 
@@ -536,15 +573,16 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
             return;
           }
 
+          // Tabla: hasta 100 tipos de requerimiento
           this.tipos = data;
 
-          this.tiposGrafico = data.map(item => ({
+          // Gráfico: conservar el Top 10 existente
+          this.tiposGrafico = data.slice(0, 10).map(item => ({
             categoria: item.tipo_requerimiento,
             cantidad: item.cantidad
           }));
 
           this.cargandoTipos = false;
-
           this.changeDetector.markForCheck();
         },
 
@@ -559,11 +597,13 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
             error
           );
 
+          this.errorTipos =
+            'No se pudieron actualizar los tipos de requerimiento.';
+
           this.errorDashboard =
             'No se pudo actualizar la Distribución por Tipo de Requerimiento.';
 
           this.cargandoTipos = false;
-
           this.changeDetector.markForCheck();
         }
       });
@@ -742,10 +782,8 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
   // Filtro dinámico por múltiples tipos
   cambiarTiposRequerimiento(tipos: string[]): void {
-
-    // Permitir tipos visibles y previamente seleccionados
     const tiposPermitidos = new Set([
-      ...this.tiposGrafico.map(item => item.categoria),
+      ...this.tipos.map(item => item.tipo_requerimiento),
       ...this.tiposRequerimientoSeleccionados
     ]);
 
@@ -958,6 +996,12 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
     // Cancelar solicitudes con filtros anteriores
     this.cancelarDashboard$.next();
+    this.limpiarDatosOcupabilidad();
+    if (this.filtrosListos && this.ocupabilidadDisponible) {
+      this.cargandoOcupabilidadMensual = true;
+      this.cargandoHorasPorTipo = true;
+      this.cargandoHorasClientesTipos = true;
+    }
 
     // Evitar recargas repetidas por cambios rápidos
     if (this.temporizadorExclusiones !== null) {
@@ -1335,8 +1379,8 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
   cambiarPaginaResolutores(evento: { pagina: number; tamano: number }): void {
     if (!Number.isInteger(evento.pagina) || evento.pagina < 1 ||
-        ![5, 10, 20, 50, 100].includes(evento.tamano) ||
-        (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
+      ![5, 10, 20, 50, 100].includes(evento.tamano) ||
+      (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
       return;
     }
     this.paginaResolutores = evento.pagina;
@@ -1346,7 +1390,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
   cambiarLimiteTicketsPorResolutor(limite: number): void {
     if (![5, 10, 15, 20].includes(limite) ||
-        this.limiteTicketsPorResolutor === limite) {
+      this.limiteTicketsPorResolutor === limite) {
       return;
     }
     this.limiteTicketsPorResolutor = limite;
@@ -1388,5 +1432,116 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   }
 
 
+
+  private limpiarDatosOcupabilidad(): void {
+    this.cancelarOcupabilidadMensual$.next();
+    this.cancelarHorasPorTipo$.next();
+    this.cancelarHorasClientesTipos$.next();
+    this.ocupabilidadMensual = null;
+    this.horasPorTipo = null;
+    this.horasClientesTipos = null;
+    this.cargandoOcupabilidadMensual = false;
+    this.cargandoHorasPorTipo = false;
+    this.cargandoHorasClientesTipos = false;
+    this.errorOcupabilidadMensual = null;
+    this.errorHorasPorTipo = null;
+    this.errorHorasClientesTipos = null;
+  }
+
+  cargarOcupabilidad(solicitudActual = this.solicitudDashboard): void {
+    this.limpiarDatosOcupabilidad();
+    if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
+    this.cargarOcupabilidadMensual(solicitudActual);
+    this.cargarHorasPorTipo(solicitudActual);
+    this.cargarHorasClientesTipos(solicitudActual);
+  }
+
+  cambiarFiltroPamOcupabilidad(filtro: RequirementOcupabilidadFiltroPam): void {
+    if (!['todos', 'con_pam', 'sin_pam'].includes(filtro) ||
+        filtro === this.filtroPamOcupabilidad) return;
+    this.filtroPamOcupabilidad = filtro;
+    if (this.temporizadorExclusiones === null) {
+      this.cargarOcupabilidad();
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  cargarOcupabilidadMensual(solicitudActual = this.solicitudDashboard): void {
+    this.cancelarOcupabilidadMensual$.next();
+    this.ocupabilidadMensual = null;
+    this.errorOcupabilidadMensual = null;
+    this.cargandoOcupabilidadMensual = false;
+    if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
+    this.cargandoOcupabilidadMensual = true;
+    this.requirementConsolidatedService.obtenerVolumenMensualTipos({ ...this.filtrosActuales }, this.filtroPamOcupabilidad)
+      .pipe(takeUntil(this.cancelarDashboard$), takeUntil(this.cancelarOcupabilidadMensual$))
+      .subscribe({
+        next: datos => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          this.ocupabilidadMensual = datos;
+          this.cargandoOcupabilidadMensual = false;
+          this.changeDetector.markForCheck();
+        },
+        error: error => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          console.error('Error cargando la distribución mensual por tipo:', error);
+          this.errorOcupabilidadMensual = 'No se pudo consultar la distribución mensual por tipo.';
+          this.cargandoOcupabilidadMensual = false;
+          this.changeDetector.markForCheck();
+        }
+      });
+  }
+
+  cargarHorasPorTipo(solicitudActual = this.solicitudDashboard): void {
+    this.cancelarHorasPorTipo$.next();
+    this.horasPorTipo = null;
+    this.errorHorasPorTipo = null;
+    this.cargandoHorasPorTipo = false;
+    if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
+    this.cargandoHorasPorTipo = true;
+    this.requirementConsolidatedService.obtenerHorasPorTipo({ ...this.filtrosActuales }, this.filtroPamOcupabilidad)
+      .pipe(takeUntil(this.cancelarDashboard$), takeUntil(this.cancelarHorasPorTipo$))
+      .subscribe({
+        next: datos => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          this.horasPorTipo = datos;
+          this.cargandoHorasPorTipo = false;
+          this.changeDetector.markForCheck();
+        },
+        error: error => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          console.error('Error cargando las horas por tipo:', error);
+          this.errorHorasPorTipo = 'No se pudo consultar las horas por tipo.';
+          this.cargandoHorasPorTipo = false;
+          this.changeDetector.markForCheck();
+        }
+      });
+  }
+
+  cargarHorasClientesTipos(solicitudActual = this.solicitudDashboard): void {
+    this.cancelarHorasClientesTipos$.next();
+    this.horasClientesTipos = null;
+    this.errorHorasClientesTipos = null;
+    this.cargandoHorasClientesTipos = false;
+    if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
+    this.cargandoHorasClientesTipos = true;
+    this.requirementConsolidatedService.obtenerHorasClientesTipos({ ...this.filtrosActuales }, this.filtroPamOcupabilidad, 5)
+      .pipe(takeUntil(this.cancelarDashboard$), takeUntil(this.cancelarHorasClientesTipos$))
+      .subscribe({
+        next: datos => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          this.horasClientesTipos = datos;
+          this.cargandoHorasClientesTipos = false;
+          this.changeDetector.markForCheck();
+        },
+        error: error => {
+          if (solicitudActual !== this.solicitudDashboard) return;
+          console.error('Error cargando las horas por cliente:', error);
+          this.errorHorasClientesTipos = 'No se pudo consultar las horas por cliente.';
+          this.cargandoHorasClientesTipos = false;
+          this.changeDetector.markForCheck();
+        }
+      });
+  }
 }
 

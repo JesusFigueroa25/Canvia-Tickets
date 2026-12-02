@@ -107,6 +107,11 @@ import { ParallelResolverRankingChart } from './components/charts/Paralelos/para
 import { ParallelTicketExplorerTable } from './components/charts/Paralelos/parallel-ticket-explorer-table/parallel-ticket-explorer-table';
 import { ParallelProjectMonthlyTable } from './components/charts/Paralelos/parallel-project-monthly-table/parallel-project-monthly-table';
 import { ParallelProjectMonthlyChart } from './components/charts/Paralelos/parallel-project-monthly-chart/parallel-project-monthly-chart';
+import { RequirementTypeExplorerTable } from './components/charts/Consolidated/requirement-type-explorer-table/requirement-type-explorer-table';
+import { RequirementTypeMonthlyChart } from './components/charts/Consolidated/Category/requirement-type-monthly-chart/requirement-type-monthly-chart';
+import { RequirementTypeHoursTable } from './components/charts/Consolidated/Category/requirement-type-hours-table/requirement-type-hours-table';
+import { RequirementClientHoursTable } from './components/charts/Consolidated/Category/requirement-client-hours-table/requirement-client-hours-table';
+import { RequirementTypeMonthlyTable } from './components/charts/Consolidated/Category/requirement-type-monthly-table/requirement-type-monthly-table';
 
 @NgModule({
   declarations: [
@@ -207,6 +212,11 @@ import { ParallelProjectMonthlyChart } from './components/charts/Paralelos/paral
     ParallelTicketExplorerTable,
     ParallelProjectMonthlyTable,
     ParallelProjectMonthlyChart,
+    RequirementTypeExplorerTable,
+    RequirementTypeMonthlyChart,
+    RequirementTypeHoursTable,
+    RequirementClientHoursTable,
+    RequirementTypeMonthlyTable,
   ],
   imports: [
     BrowserAnimationsModule,

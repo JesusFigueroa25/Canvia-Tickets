@@ -1,0 +1,220 @@
+:host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.ocup-card {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    padding: 20px;
+    border: 1px solid var(--canvia-border, #E5E9EE);
+    border-radius: var(--canvia-radius-lg, 16px);
+    background: #fff;
+    box-shadow: var(--canvia-elevation-1, 0 2px 8px rgba(16, 24, 40, .06));
+    color: var(--canvia-text-primary, #101828);
+}
+
+.ocup-header {
+    padding-right: 46px;
+    margin-bottom: 16px;
+    min-width: 0;
+}
+
+.ocup-header h3 {
+    margin: 0;
+    color: #102D25;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -.015em;
+    line-height: 1.4;
+}
+
+.ocup-header p,
+.ocup-note {
+    color: var(--canvia-text-secondary, #475467);
+    font-size: 12px;
+    line-height: 1.55;
+    margin: 5px 0 0;
+}
+
+.ocup-state {
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #667085;
+    font-size: 13px;
+    text-align: center;
+}
+
+.ocup-error {
+    color: #B42318;
+}
+
+.ocup-action {
+    cursor: pointer;
+    background: #F2FCF5;
+    color: #12633F;
+    border: 1px solid #CBE7DB;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+}
+
+.ocup-action:focus-visible,
+.ocup-select:focus-visible {
+    outline: 2px solid #12633F;
+    outline-offset: 2px;
+}
+
+.ocup-action[aria-pressed="true"] {
+    background: #12633F;
+    border-color: #12633F;
+    color: #fff;
+}
+
+.ocup-action:disabled,
+.ocup-select:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.ocup-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ocup-note {
+    margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+    .ocup-card {
+        padding: 14px;
+    }
+}
+
+.ocup-skeleton {
+    min-height: 160px;
+}
+
+.ocup-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ocup-table-scroll {
+    width: 100%;
+    overflow: auto;
+    border: 1px solid #E5E9EE;
+    border-radius: 12px;
+}
+
+.ocup-table-scroll:focus-visible {
+    outline: 2px solid #12633F;
+    outline-offset: -2px;
+}
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #344054;
+}
+
+th,
+td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #E5E9EE;
+    text-align: left;
+    vertical-align: middle;
+}
+
+th {
+    color: #475467;
+    font-size: 12px;
+    font-weight: 650;
+    background: #F7F9FB;
+}
+
+thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+td.num,
+th.num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+tbody th {
+    background: transparent;
+    color: #101828;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+tbody tr:hover {
+    background: #F2FCF5;
+}
+
+tfoot th,
+tfoot td {
+    background: #F2FCF5;
+    color: #12633F;
+    font-weight: 700;
+    border-bottom: 0;
+}
+
+.ocup-pill {
+    display: inline-flex;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 650;
+    color: #9A3412;
+    background: #FFF1E7;
+}
+
+.ocup-select {
+    color: #344054;
+    background: #fff;
+    border: 1px solid #CBE7DB;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.ocup-controls label {
+    font-size: 12px;
+    color: #475467;
+    font-weight: 600;
+}
+
+.ocup-table-scroll {
+    max-height: 520px;
+}
+
+table {
+    min-width: 600px;
+}

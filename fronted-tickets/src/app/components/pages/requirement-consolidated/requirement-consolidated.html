@@ -215,13 +215,64 @@
     </section>
 
 
-    <!-- EXPLORADOR DE PROYECTOS Y VOLUMEN MENSUAL -->
-    <section class="charts-scroll">
+    <!-- PANEL PRINCIPAL: VOLUMEN, PROYECTOS, PRIORIDAD Y TIPOS -->
+    <section class="req-overview-grid">
+
+        <!-- VOLUMEN MENSUAL DE REQUERIMIENTOS -->
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item req-overview-item req-overview-volume chart-expandable"
+            *ngIf="((cargandoFiltros) || ((cargandoVolumenMensual))) && !(volumenMensual.length > 0)">
+            <div aria-hidden="true">
+                <div class="canvia-skeleton canvia-skeleton--chart"><span
+                        class="canvia-skeleton__block canvia-skeleton__label"></span><span
+                        class="canvia-skeleton__block canvia-skeleton__short"></span>
+                    <div class="canvia-skeleton__plot canvia-skeleton__bars"><span
+                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-scroll-item req-overview-item req-overview-volume chart-expandable canvia-extension-host"
+            id="fullscreen-volumen-requerimientos" #volumenReqFs *ngIf="volumenMensual.length > 0">
+
+            <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(volumenReqFs)" [title]="graficoExpandido === 'fullscreen-volumen-requerimientos'
+                ? 'Salir de pantalla completa'
+                : 'Ver en pantalla completa'" aria-label="Ampliar o reducir volumen mensual de requerimientos">
+
+                <mat-icon>
+                    {{ graficoExpandido === 'fullscreen-volumen-requerimientos'
+                    ? 'fullscreen_exit'
+                    : 'fullscreen' }}
+                </mat-icon>
+
+            </button>
+
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+                *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))">
+                <div aria-hidden="true">
+                    <div class="canvia-skeleton canvia-skeleton--chart"><span
+                            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+                            class="canvia-skeleton__block canvia-skeleton__short"></span>
+                        <div class="canvia-skeleton__plot canvia-skeleton__bars"><span
+                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
+                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+                    </div>
+                </div>
+            </div><app-volume-month modo="consolidado" entidadConsolidado="requerimientos"
+                [datosConsolidados]="volumenMensual" [habilitarFiltroMes]="true"
+                [periodoSeleccionado]="periodoSeleccionado" [cargando]="cargandoVolumenMensual"
+                (periodoChange)="cambiarPeriodo($event)"
+                [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoVolumenMensual))"
+                [attr.inert]="((cargandoFiltros) || ((cargandoVolumenMensual))) ? '' : null">
+            </app-volume-month>
+
+        </div>
 
         <!-- EXPLORADOR POR PROYECTOS -->
 
         <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-scroll-item"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-scroll-item req-overview-item req-overview-projects"
             *ngIf="(((cargandoFiltros) || ((cargandoProyectos)))) && !(proyectos.length > 0)" aria-hidden="true">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -239,7 +290,7 @@
                 </div>
             </div>
         </div>
-        <div class="chart-scroll-item" *ngIf="proyectos.length > 0">
+        <div class="chart-scroll-item req-overview-item req-overview-projects" *ngIf="proyectos.length > 0">
 
             <section class="projects-section table-expandable canvia-extension-host" id="fullscreen-tabla-proyectos-req"
                 #tablaProyectosReqFs>
@@ -286,10 +337,9 @@
 
         </div>
 
-
-        <!-- VOLUMEN MENSUAL DE REQUERIMIENTOS -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item chart-expandable"
-            *ngIf="((cargandoFiltros) || ((cargandoVolumenMensual))) && !(volumenMensual.length > 0)">
+        <!-- DISTRIBUCIÓN POR PRIORIDAD -->
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item req-overview-item req-overview-priority chart-expandable"
+            *ngIf="((cargandoFiltros) || ((cargandoPrioridades))) && !(prioridadesGrafico.length > 0)">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--chart"><span
                         class="canvia-skeleton__block canvia-skeleton__label"></span><span
@@ -301,15 +351,15 @@
                 </div>
             </div>
         </div>
-        <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-volumen-requerimientos"
-            #volumenReqFs *ngIf="volumenMensual.length > 0">
+        <div class="chart-scroll-item req-overview-item req-overview-priority chart-expandable canvia-extension-host"
+            id="fullscreen-prioridades-requerimientos" #prioridadesReqFs *ngIf="prioridadesGrafico.length > 0">
 
-            <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(volumenReqFs)" [title]="graficoExpandido === 'fullscreen-volumen-requerimientos'
+            <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(prioridadesReqFs)" [title]="graficoExpandido === 'fullscreen-prioridades-requerimientos'
                 ? 'Salir de pantalla completa'
-                : 'Ver en pantalla completa'" aria-label="Ampliar o reducir volumen mensual de requerimientos">
+                : 'Ver en pantalla completa'" aria-label="Ampliar o reducir distribución por prioridad">
 
                 <mat-icon>
-                    {{ graficoExpandido === 'fullscreen-volumen-requerimientos'
+                    {{ graficoExpandido === 'fullscreen-prioridades-requerimientos'
                     ? 'fullscreen_exit'
                     : 'fullscreen' }}
                 </mat-icon>
@@ -317,7 +367,7 @@
             </button>
 
             <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
-                *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))">
+                *ngIf="(cargandoFiltros) || ((cargandoPrioridades))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
                             class="canvia-skeleton__block canvia-skeleton__label"></span><span
@@ -328,25 +378,34 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-volume-month modo="consolidado" entidadConsolidado="requerimientos"
-                [datosConsolidados]="volumenMensual" [habilitarFiltroMes]="true"
-                [periodoSeleccionado]="periodoSeleccionado" [cargando]="cargandoVolumenMensual"
-                (periodoChange)="cambiarPeriodo($event)"
-                [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoVolumenMensual))"
-                [attr.inert]="((cargandoFiltros) || ((cargandoVolumenMensual))) ? '' : null">
-            </app-volume-month>
+            </div><app-category-distribution titulo="Distribución por Prioridad"
+                descripcion="Cantidad de requerimientos según su nivel de criticidad." orientacion="vertical"
+                [coloresPorPrioridad]="true" [datos]="prioridadesGrafico"
+                [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridades))"
+                [attr.inert]="((cargandoFiltros) || ((cargandoPrioridades))) ? '' : null">
+            </app-category-distribution>
 
         </div>
 
-    </section>
+        <!-- EXPLORADOR POR TIPOS DE REQUERIMIENTO -->
 
+        <section class="req-overview-item req-overview-types-table table-expandable" id="fullscreen-tabla-tipos-req"
+            #tablaTiposReqFs *ngIf="filtrosListos || cargandoFiltros">
 
+            <app-requirement-type-explorer-table [datos]="tipos" [tiposSeleccionados]="tiposRequerimientoSeleccionados"
+                [cargando]="cargandoTipos || cargandoFiltros" [error]="errorTipos"
+                (tiposChange)="cambiarTiposRequerimiento($event)" [pantallaCompletaActiva]="
+                graficoExpandido === 'fullscreen-tabla-tipos-req'
+            " (pantallaCompletaSolicitada)="
+                alternarPantallaCompleta(tablaTiposReqFs)
+            ">
 
-    <!-- DISTRIBUCIÓN POR TIPO Y PRIORIDAD -->
-    <section class="charts-scroll">
+            </app-requirement-type-explorer-table>
+
+        </section>
 
         <!-- DISTRIBUCIÓN POR TIPO DE REQUERIMIENTO -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item chart-expandable"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item req-overview-item req-overview-types-chart chart-expandable"
             *ngIf="((cargandoFiltros) || ((cargandoTipos))) && !(tiposGrafico.length > 0)">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -359,8 +418,8 @@
                 </div>
             </div>
         </div>
-        <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-tipos-requerimientos"
-            #tiposReqFs *ngIf="tiposGrafico.length > 0">
+        <div class="chart-scroll-item req-overview-item req-overview-types-chart chart-expandable canvia-extension-host"
+            id="fullscreen-tipos-requerimientos" #tiposReqFs *ngIf="tiposGrafico.length > 0">
 
             <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(tiposReqFs)" [title]="graficoExpandido === 'fullscreen-tipos-requerimientos'
                 ? 'Salir de pantalla completa'
@@ -397,60 +456,132 @@
 
         </div>
 
-
-        <!-- DISTRIBUCIÓN POR PRIORIDAD -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-scroll-item chart-expandable"
-            *ngIf="((cargandoFiltros) || ((cargandoPrioridades))) && !(prioridadesGrafico.length > 0)">
-            <div aria-hidden="true">
-                <div class="canvia-skeleton canvia-skeleton--chart"><span
-                        class="canvia-skeleton__block canvia-skeleton__label"></span><span
-                        class="canvia-skeleton__block canvia-skeleton__short"></span>
-                    <div class="canvia-skeleton__plot canvia-skeleton__bars"><span
-                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
-                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
-                            class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-                </div>
-            </div>
-        </div>
-        <div class="chart-scroll-item chart-expandable canvia-extension-host" id="fullscreen-prioridades-requerimientos"
-            #prioridadesReqFs *ngIf="prioridadesGrafico.length > 0">
-
-            <button type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(prioridadesReqFs)" [title]="graficoExpandido === 'fullscreen-prioridades-requerimientos'
-                ? 'Salir de pantalla completa'
-                : 'Ver en pantalla completa'" aria-label="Ampliar o reducir distribución por prioridad">
-
-                <mat-icon>
-                    {{ graficoExpandido === 'fullscreen-prioridades-requerimientos'
-                    ? 'fullscreen_exit'
-                    : 'fullscreen' }}
-                </mat-icon>
-
-            </button>
-
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
-                *ngIf="(cargandoFiltros) || ((cargandoPrioridades))">
-                <div aria-hidden="true">
-                    <div class="canvia-skeleton canvia-skeleton--chart"><span
-                            class="canvia-skeleton__block canvia-skeleton__label"></span><span
-                            class="canvia-skeleton__block canvia-skeleton__short"></span>
-                        <div class="canvia-skeleton__plot canvia-skeleton__bars"><span
-                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
-                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span
-                                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-                    </div>
-                </div>
-            </div><app-category-distribution titulo="Distribución por Prioridad"
-                descripcion="Cantidad de requerimientos según su nivel de criticidad." orientacion="vertical"
-                [coloresPorPrioridad]="true" [datos]="prioridadesGrafico"
-                [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridades))"
-                [attr.inert]="((cargandoFiltros) || ((cargandoPrioridades))) ? '' : null">
-            </app-category-distribution>
-
-        </div>
-
     </section>
 
 
+    <!-- OCUPABILIDAD DBA - categorías y alcance de proyectos -->
+    <section id="ocupabilidad-dba" class="productivity-section ocupabilidad-section"
+        *ngIf="filtrosListos || cargandoFiltros">
+        <header class="productivity-section-header canvia-dashboard-heading">
+            <span class="productivity-section-label">Torre DBA · Análisis de esfuerzo</span>
+            <h2>Ocupabilidad por Tipo de Requerimiento y Cliente</h2>
+            <p *ngIf="tiposRequerimientoSeleccionados.length; else todosTiposOcupabilidad">
+                Tipos seleccionados: {{ tiposRequerimientoSeleccionados.join(' · ') }}
+            </p>
+            <ng-template #todosTiposOcupabilidad>
+                <p>Todos los tipos. Selecciona categorías en el explorador o gráfico superior para acotar el análisis.
+                </p>
+            </ng-template>
+        </header>
+        <p class="status-card" *ngIf="!ocupabilidadDisponible && !cargandoFiltros">
+            <mat-icon>info_outline</mat-icon> Esta sección corresponde únicamente a BASE DE DATOS Y EBS.
+        </p>
+        <ng-container *ngIf="ocupabilidadDisponible">
+            <div class="ocupabilidad-filtro-pam canvia-tokens" [attr.aria-busy]="cargandoOcupabilidad || cargandoFiltros">
+                <div class="ocupabilidad-filtro-copy">
+                    <label id="ocupabilidad-pam-label">Acceso PAM</label>
+                    <span>Aplica a todos los indicadores, gráficos y tablas de ocupabilidad.</span>
+                </div>
+                <div class="ocupabilidad-pam-opciones" role="group" aria-labelledby="ocupabilidad-pam-label">
+                    <button type="button" [attr.aria-pressed]="filtroPamOcupabilidad === 'todos'"
+                        [disabled]="cargandoFiltros || !filtrosListos || cargandoOcupabilidad"
+                        (click)="cambiarFiltroPamOcupabilidad('todos')">Todos</button>
+                    <button type="button" [attr.aria-pressed]="filtroPamOcupabilidad === 'con_pam'"
+                        [disabled]="cargandoFiltros || !filtrosListos || cargandoOcupabilidad"
+                        (click)="cambiarFiltroPamOcupabilidad('con_pam')">Con PAM</button>
+                    <button type="button" [attr.aria-pressed]="filtroPamOcupabilidad === 'sin_pam'"
+                        [disabled]="cargandoFiltros || !filtrosListos || cargandoOcupabilidad"
+                        (click)="cambiarFiltroPamOcupabilidad('sin_pam')">Sin PAM</button>
+                </div>
+                <span *ngIf="cargandoOcupabilidad" class="ocupabilidad-pam-cargando" role="status">Actualizando ocupabilidad…</span>
+            </div>
+            <span class="canvia-extension-sr" role="status"
+                *ngIf="cargandoFiltros || cargandoHorasClientesTipos">Cargando esfuerzo considerado…</span>
+            <div class="ocupabilidad-kpis canvia-tokens" *ngIf="cargandoFiltros || cargandoHorasClientesTipos"
+                aria-hidden="true">
+                <div *ngFor="let i of [1, 2, 3]" class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi">
+                    <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+                    <div class="canvia-skeleton__copy"><span
+                            class="canvia-skeleton__block canvia-skeleton__label"></span><span
+                            class="canvia-skeleton__block canvia-skeleton__value"></span></div>
+                </div>
+            </div>
+            <ng-container *ngIf="!cargandoFiltros && !cargandoHorasClientesTipos && !errorHorasClientesTipos">
+                <ng-container *ngIf="horasClientesTipos as clientes">
+                    <div class="ocupabilidad-kpis">
+                        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="HH/mes considerados"
+                            [valor]="(clientes.resumen.promedio_horas_mes | number:'1.2-2') || '0'" icono="schedule"
+                            color="green"></app-kpi-card>
+                        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="FTE considerado"
+                            [valor]="(clientes.resumen.fte | number:'1.2-2') || '0'" icono="groups"
+                            color="orange"></app-kpi-card>
+                        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Costo salarial anual"
+                            [valor]="'S/ ' + (clientes.resumen.costo_anual | number:'1.2-2')" icono="payments"
+                            color="orange"></app-kpi-card>
+                    </div>
+                    <p class="ocupabilidad-nota">Top {{ clientes.total_proyectos_mostrados }} de {{
+                        clientes.total_proyectos_elegibles }} proyectos elegibles · {{ clientes.resumen.horas_por_fte }}
+                        HH/mes por FTE · S/ {{ clientes.resumen.salario_mensual | number:'1.0-2' }} de salario mensual
+                        base. Los indicadores cambian con el filtro PAM.</p>
+                </ng-container>
+            </ng-container>
+
+            <div class="ocupabilidad-panel chart-expandable" id="fullscreen-requirement-type-monthly-chart"
+                #ocupMensualFs>
+                <button
+                    *ngIf="(ocupabilidadMensual && !cargandoOcupabilidadMensual && !cargandoFiltros) || graficoExpandido === 'fullscreen-requirement-type-monthly-chart'"
+                    type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(ocupMensualFs)"
+                    [attr.aria-label]="graficoExpandido === 'fullscreen-requirement-type-monthly-chart' ? 'Salir de pantalla completa' : 'Ampliar distribución mensual por tipo'">
+                    <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-chart' ? 'fullscreen_exit' :
+                        'fullscreen' }}</mat-icon>
+                </button>
+                <app-requirement-type-monthly-chart [datos]="ocupabilidadMensual"
+                    [cargando]="cargandoFiltros || cargandoOcupabilidadMensual" [error]="errorOcupabilidadMensual"
+                    (reintentar)="cargarOcupabilidadMensual()"></app-requirement-type-monthly-chart>
+            </div>
+
+            <!-- Matriz mensual: reutiliza el mismo resultado del gráfico -->
+            <div class="ocupabilidad-panel table-expandable" id="fullscreen-requirement-type-monthly-table" #ocupMensualTablaFs>
+                <button
+                    *ngIf="(ocupabilidadMensual && !cargandoOcupabilidadMensual && !cargandoFiltros) || graficoExpandido === 'fullscreen-requirement-type-monthly-table'"
+                    type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(ocupMensualTablaFs)"
+                    [attr.aria-label]="graficoExpandido === 'fullscreen-requirement-type-monthly-table' ? 'Salir de pantalla completa' : 'Ampliar detalle mensual por tipo'">
+                    <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-table' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+                </button>
+                <app-requirement-type-monthly-table [datos]="ocupabilidadMensual"
+                    [cargando]="cargandoFiltros || cargandoOcupabilidadMensual" [error]="errorOcupabilidadMensual"
+                    (reintentar)="cargarOcupabilidadMensual()"></app-requirement-type-monthly-table>
+            </div>
+
+            <div class="ocupabilidad-panel table-expandable" id="fullscreen-requirement-type-hours-table" #ocupTipoFs>
+                <button
+                    *ngIf="(horasPorTipo && !cargandoHorasPorTipo && !cargandoFiltros) || graficoExpandido === 'fullscreen-requirement-type-hours-table'"
+                    type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(ocupTipoFs)"
+                    [attr.aria-label]="graficoExpandido === 'fullscreen-requirement-type-hours-table' ? 'Salir de pantalla completa' : 'Ampliar horas por tipo'">
+                    <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-hours-table' ? 'fullscreen_exit' :
+                        'fullscreen' }}</mat-icon>
+                </button>
+                <app-requirement-type-hours-table [datos]="horasPorTipo"
+                    [cargando]="cargandoFiltros || cargandoHorasPorTipo" [error]="errorHorasPorTipo"
+                    (reintentar)="cargarHorasPorTipo()"></app-requirement-type-hours-table>
+            </div>
+
+            <div class="ocupabilidad-panel table-expandable" id="fullscreen-requirement-client-hours-table"
+                #ocupClienteFs>
+                <button
+                    *ngIf="(horasClientesTipos && !cargandoHorasClientesTipos && !cargandoFiltros) || graficoExpandido === 'fullscreen-requirement-client-hours-table'"
+                    type="button" class="chart-expand-btn" (click)="alternarPantallaCompleta(ocupClienteFs)"
+                    [attr.aria-label]="graficoExpandido === 'fullscreen-requirement-client-hours-table' ? 'Salir de pantalla completa' : 'Ampliar horas por cliente'">
+                    <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-client-hours-table' ? 'fullscreen_exit' :
+                        'fullscreen' }}</mat-icon>
+                </button>
+                <app-requirement-client-hours-table [datos]="horasClientesTipos"
+                    [cargando]="cargandoFiltros || cargandoHorasClientesTipos" [error]="errorHorasClientesTipos"
+                    [filtroPam]="filtroPamOcupabilidad" [mostrarFiltroPam]="false"
+                    (reintentar)="cargarHorasClientesTipos()"></app-requirement-client-hours-table>
+            </div>
+        </ng-container>
+    </section>
 
     <!-- TOP 10: TICKETS POR PROYECTO Y MES -->
     <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width chart-expandable"
@@ -493,7 +624,8 @@
                             class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                 </div>
             </div>
-        </div><app-project-monthly-top entidadConsolidado="requerimientos" [datos]="topProyectos"
+        </div>
+        <app-project-monthly-top entidadConsolidado="requerimientos" [datos]="topProyectos"
             [proyectoSeleccionado]="proyectoSeleccionado" [periodoSeleccionado]="periodoSeleccionado"
             [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTopProyectos))"
             [attr.inert]="((cargandoFiltros) || ((cargandoTopProyectos))) ? '' : null">
@@ -1014,3 +1146,4 @@
     </section>
 
 </div>
+

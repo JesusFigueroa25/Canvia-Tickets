@@ -325,3 +325,112 @@ export interface RequirementActualizacionesManualesOut {
   grafico: RequirementActualizacionesManualesItem[];
   tabla: RequirementActualizacionesManualesTabla;
 }
+
+// OCUPABILIDAD DBA - contratos de los tres endpoints
+export type RequirementOcupabilidadFiltroPam = 'todos' | 'con_pam' | 'sin_pam';
+
+export interface RequirementOcupabilidadPeriodoOut {
+  fecha_desde: string | null;
+  fecha_hasta: string | null;
+  meses: number;
+  periodos: string[];
+}
+
+export interface RequirementOcupabilidadMesItem {
+  periodo: string;
+  tickets: number;
+  horas: number;
+}
+
+export interface RequirementOcupabilidadTipoSerie {
+  tipo_requerimiento: string;
+  total_tickets: number;
+  total_horas: number;
+  mensual: RequirementOcupabilidadMesItem[];
+}
+
+export interface RequirementOcupabilidadMensualResumen {
+  total_tickets: number;
+  total_horas: number;
+  promedio_tickets_mes: number;
+  promedio_horas_mes: number;
+  mes_top_tickets: RequirementOcupabilidadMesItem | null;
+  mes_top_horas: RequirementOcupabilidadMesItem | null;
+}
+
+export interface RequirementOcupabilidadMensualOut extends RequirementOcupabilidadPeriodoOut {
+  tipos: RequirementOcupabilidadTipoSerie[];
+  totales_mensuales: RequirementOcupabilidadMesItem[];
+  resumen: RequirementOcupabilidadMensualResumen;
+}
+
+export interface RequirementOcupabilidadRevisionOut {
+  candidatos: number;
+  revision: number;
+  sin_evidencia: number;
+  sin_regla: number;
+}
+
+export interface RequirementOcupabilidadHorasTipoItem {
+  tipo_requerimiento: string;
+  total_tickets: number;
+  promedio_tickets_mes: number;
+  total_horas: number;
+  promedio_horas_mes: number;
+  porcentaje_horas_dba: number;
+  revision_textual: RequirementOcupabilidadRevisionOut;
+}
+
+export interface RequirementOcupabilidadHorasTipoOut extends RequirementOcupabilidadPeriodoOut {
+  items: RequirementOcupabilidadHorasTipoItem[];
+  total_tickets: number;
+  promedio_tickets_mes: number;
+  total_horas: number;
+  promedio_horas_mes: number;
+  total_horas_dba: number;
+  promedio_horas_dba_mes: number;
+  porcentaje_horas_dba: number;
+}
+
+export interface RequirementOcupabilidadClienteTipoItem {
+  tipo_requerimiento: string;
+  total_horas: number;
+  promedio_horas_mes: number;
+}
+
+export interface RequirementOcupabilidadClienteItem {
+  proyecto: string;
+  tipo_cliente: string;
+  tipo_pam: string;
+  tipo_vpn: string | null;
+  tipo_motor: string | null;
+  tipos: RequirementOcupabilidadClienteTipoItem[];
+  total_horas: number;
+  promedio_horas_mes: number;
+  porcentaje_bloque: number;
+}
+
+export interface RequirementOcupabilidadEsfuerzoOut {
+  total_horas: number;
+  promedio_horas_mes: number;
+  horas_por_fte: number;
+  fte: number;
+  salario_mensual: number;
+  costo_anual: number;
+  promedio_horas_pam_mes: number;
+  porcentaje_horas_pam: number;
+  porcentaje_cobertura: number;
+}
+
+export interface RequirementOcupabilidadClientesOut extends RequirementOcupabilidadPeriodoOut {
+  tipos: string[];
+  items: RequirementOcupabilidadClienteItem[];
+  total_considerado: RequirementOcupabilidadClienteTipoItem[];
+  resumen: RequirementOcupabilidadEsfuerzoOut;
+  total_proyectos_elegibles: number;
+  total_proyectos_mostrados: number;
+  total_horas_categorias: number;
+  total_horas_elegibles: number;
+  filtro_pam: RequirementOcupabilidadFiltroPam;
+}
+
