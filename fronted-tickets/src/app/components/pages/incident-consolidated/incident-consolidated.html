@@ -1065,7 +1065,7 @@
 
     <!-- FASE 2.1 — IA AURORA SOFT. Exclusivamente presentación; eventos y filtros intactos. -->
     <section id="ia-diagnostico" class="dashboard-section canvia-ai-section canvia-tokens"
-        aria-label="Diagnóstico inteligente">
+        aria-label="Diagnóstico inteligente" [attr.aria-busy]="cargandoDiagnosticoIA">
         <!-- Panel de entrada: misma jerarquía de la propuesta conceptual. -->
         <div class="canvia-ai-overview">
             <div class="canvia-ai-overview-heading">
@@ -1113,14 +1113,42 @@
             </div>
         </div>
 
-        <div class="canvia-ai-state" *ngIf="cargandoDiagnosticoIA" role="status" aria-live="polite">
-            <mat-icon aria-hidden="true">hourglass_top</mat-icon>
-            <span>Consultando datos y preparando el diagnóstico…</span>
+        <div *ngIf="cargandoDiagnosticoIA" class="canvia-ai-loading" role="status" aria-live="polite">
+            <div class="canvia-ai-loading-message">
+                <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+                <span>Consultando evidencias SQL y validando las interpretaciones de IA…</span>
+            </div>
+            <div class="canvia-ai-skeleton-kpis" aria-hidden="true">
+                <div class="canvia-ai-skeleton-card" *ngFor="let item of [1, 2, 3, 4]">
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--short"></span>
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--value"></span>
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--medium"></span>
+                </div>
+            </div>
+            <div class="canvia-ai-skeleton-grid" aria-hidden="true">
+                <div class="canvia-ai-skeleton-card canvia-ai-skeleton-card--tall">
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--title"></span>
+                    <div class="canvia-ai-skeleton-entry" *ngFor="let item of [1, 2, 3]">
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--medium"></span>
+                        <span class="canvia-ai-shimmer"></span>
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--wide"></span>
+                    </div>
+                </div>
+                <div class="canvia-ai-skeleton-card canvia-ai-skeleton-card--tall">
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--title"></span>
+                    <div class="canvia-ai-skeleton-entry" *ngFor="let item of [1, 2, 3]">
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--medium"></span>
+                        <span class="canvia-ai-shimmer"></span>
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--short"></span>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="canvia-ai-state canvia-ai-error" *ngIf="errorDiagnosticoIA" role="alert">
             <mat-icon aria-hidden="true">error_outline</mat-icon>
             <span>{{ errorDiagnosticoIA }}</span>
-            <button type="button" (click)="generarDiagnosticoIA()">Reintentar</button>
+            <button type="button" (click)="generarDiagnosticoIA()"
+                [disabled]="cargandoDiagnosticoIA || cargandoFiltros">Reintentar</button>
         </div>
         <p *ngIf="!diagnosticoIA && !cargandoDiagnosticoIA && !errorDiagnosticoIA" class="canvia-ai-idle">
             <mat-icon aria-hidden="true">touch_app</mat-icon>
@@ -1136,14 +1164,29 @@
                 <div class="canvia-ai-source" [class.canvia-ai-source--rules]="analisis.origen !== 'ia'">
                     <mat-icon aria-hidden="true">{{ analisis.origen === 'ia' ? 'verified' : 'info_outline' }}</mat-icon>
                     <span>{{ analisis.origen === 'ia' ? 'Interpretación con IA' : analisis.origen === 'reglas' ?
-                        'Respaldo por reglas' : 'Sin datos' }}</span>
+                        'Sin interpretación IA' : 'Sin datos' }}</span>
                     <span class="canvia-ai-source-model" *ngIf="analisis.modelo">{{ analisis.modelo }}</span>
                 </div>
             </div>
 
-            <p class="canvia-ai-note" *ngIf="advertenciaDiagnosticoVisible as advertencia" role="status">
-                <mat-icon aria-hidden="true">info_outline</mat-icon><span>{{ advertencia }}</span>
-            </p>
+            <div class="canvia-ai-context-strip" role="note" aria-label="Período y alcance de la comparación">
+                <span><mat-icon aria-hidden="true">date_range</mat-icon>
+                    Comparación: <strong>{{ nombreMesIA(analisis.comparacion.periodo_anterior, analisis.comparacion.periodo_anterior_nombre) }}</strong>
+                    vs. <strong>{{ nombreMesIA(analisis.comparacion.periodo_actual, analisis.comparacion.periodo_actual_nombre) }}</strong>
+                </span>
+                <span><mat-icon aria-hidden="true">check_circle_outline</mat-icon>
+                    Conteos de tickets únicos de SQL Server
+                </span>
+            </div>
+            <div class="canvia-ai-note" [class.canvia-ai-note--review]="requiereRevisionFocoIA"
+                *ngIf="advertenciaDiagnosticoVisible as advertencia" role="status">
+                <mat-icon aria-hidden="true">{{ requiereRevisionFocoIA ? 'report_problem' : 'info_outline' }}</mat-icon>
+                <div>
+                    <strong *ngIf="requiereRevisionFocoIA">Revisión de calidad técnica pendiente</strong>
+                    <span>{{ advertencia }}</span>
+                    <small *ngIf="requiereRevisionFocoIA">El diagnóstico respondió correctamente, pero alguna acción debe contrastarse con el factor predominante antes de aplicarla.</small>
+                </div>
+            </div>
             <p class="canvia-ai-note" *ngIf="analisis.comparacion.comparacion_fuera_rango_original">
                 <mat-icon aria-hidden="true">date_range</mat-icon><span>La comparación incluye el mes anterior fuera del
                     rango original; revisa el alcance temporal.</span>
@@ -1205,12 +1248,12 @@
                 </div>
             </article>
             <section class="canvia-ai-project-detail" *ngIf="analisis.explicaciones_por_proyecto?.length"
-                aria-label="Análisis de las causas por proyecto">
+                aria-label="Variaciones y verificaciones por proyecto">
                 <div class="canvia-ai-card-heading canvia-ai-project-heading"><span class="canvia-ai-card-icon is-green"
                         aria-hidden="true"><mat-icon>domain</mat-icon></span>
                     <div>
-                        <h3>¿Por qué aumentaron por proyecto?</h3>
-                        <p>Tipos y alertas que contribuyen al crecimiento de cada proyecto</p>
+                        <h3>Variación y análisis técnico por proyecto</h3>
+                        <p>Contribuciones contables verificadas, interpretación de IA y pasos para corroborarla</p>
                     </div>
                 </div>
                 <div class="canvia-ai-project-grid">
@@ -1220,16 +1263,47 @@
                             <h4>{{ proyecto.proyecto }}</h4><span class="canvia-ai-project-delta">{{ proyecto.delta > 0
                                 ? '+' : '' }}{{ proyecto.delta | number }} incidentes</span>
                         </div>
-                        <p>{{ proyecto.interpretacion }}</p>
+                        <div class="canvia-ai-project-accounting">
+                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">fact_check</mat-icon> Variación contable · SQL Server</span>
+                            <p>{{ interpretacionContableProyectoIA(proyecto) }}</p>
+                        </div>
+                        <div class="canvia-ai-project-reading" *ngIf="proyecto.diagnostico_tecnico">
+                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">psychology</mat-icon> Interpretación técnica · OpenAI</span>
+                            <p>{{ proyecto.diagnostico_tecnico }}</p>
+                            <small>Hipótesis de trabajo, no causa raíz confirmada</small>
+                        </div>
                         <div *ngIf="proyecto.factores.length" class="canvia-ai-project-factors">
+                            <p class="canvia-ai-factors-caption">Factores destacados · Tipos y descripciones son dimensiones distintas y no se suman entre sí</p>
                             <div *ngFor="let factor of proyecto.factores">
                                 <span class="canvia-ai-factor-label">{{ factor.dimension === 'descripcion' ? 'Alerta' :
                                     'Tipo' }}</span>
                                 <span>{{ factor.nombre }}</span>
-                                <strong>+{{ factor.delta | number }}</strong>
+                                <strong>{{ deltaConSignoIA(factor.delta) }}</strong>
+                            </div>
+                            <div class="canvia-ai-project-residual" *ngIf="proyecto.otros_tipos_delta !== undefined">
+                                <span class="canvia-ai-factor-label">Resto</span>
+                                <span>Saldo neto de tipos no destacados</span>
+                                <strong>{{ deltaConSignoIA(proyecto.otros_tipos_delta) }}</strong>
                             </div>
                         </div>
+                        <details class="canvia-ai-details canvia-ai-project-plan"
+                            *ngIf="proyecto.accion_recomendada || proyecto.accion_preventiva || proyecto.indicador_seguimiento">
+                            <summary><mat-icon aria-hidden="true">checklist</mat-icon><span>Plan técnico por proyecto</span>
+                                <mat-icon class="canvia-ai-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+                            <div class="canvia-ai-project-plan-content">
+                                <p *ngIf="proyecto.accion_recomendada"><b>Acción:</b> {{ proyecto.accion_recomendada }}</p>
+                                <p *ngIf="proyecto.accion_preventiva"><b>Prevención condicionada:</b> {{ proyecto.accion_preventiva }}</p>
+                                <p *ngIf="proyecto.indicador_seguimiento"><b>Indicador:</b> {{ proyecto.indicador_seguimiento }}</p>
+                            </div>
+                        </details>
                         <p class="canvia-ai-verification"><b>Cómo comprobar:</b> {{ proyecto.como_verificar }}</p>
+                        <div class="canvia-ai-documentary" *ngIf="proyecto.evidencia_documental as doc">
+                            <strong>Evidencia documental de muestra</strong>
+                            <span>{{ doc.examinados_actual | number }} tickets examinados ·
+                                {{ doc.detalle_con_texto_actual | number }} con Detalle ·
+                                {{ doc.causa_con_texto_actual | number }} con Causa ·
+                                {{ doc.solucion_con_texto_actual | number }} con Solución</span>
+                        </div>
                     </article>
                 </div>
             </section>
@@ -1251,7 +1325,11 @@
                     <div class="canvia-ai-evidence" *ngFor="let hallazgo of analisis.hallazgos">
                         <span class="canvia-ai-code">{{ hallazgo.evidencia_id }}</span>
                         <div><strong>{{ hallazgo.hecho_verificado }}</strong>
-                            <p>{{ hallazgo.interpretacion }}</p>
+                            <p class="canvia-ai-fact-label"><mat-icon aria-hidden="true">database</mat-icon> Dato verificado en SQL Server</p>
+                            <div class="canvia-ai-interpretation">
+                                <span><mat-icon aria-hidden="true">psychology</mat-icon> Interpretación de IA</span>
+                                <p>{{ hallazgo.interpretacion }}</p>
+                            </div>
                         </div>
                     </div>
                 </article>
@@ -1272,6 +1350,9 @@
                             <span class="canvia-ai-code">{{ hipotesis.evidencia_id }}</span>
                             <div><strong>{{ hipotesis.hipotesis }}</strong>
                                 <p><b>Cómo verificar:</b> {{ hipotesis.como_verificar }}</p>
+                                <span class="canvia-ai-approval" *ngIf="hipotesis.requiere_validacion">
+                                    <mat-icon aria-hidden="true">science</mat-icon> Hipótesis aún no confirmada
+                                </span>
                             </div>
                         </div>
                     </article>
@@ -1287,8 +1368,13 @@
                         </div>
                         <div class="canvia-ai-evidence" *ngFor="let accion of analisis.acciones">
                             <span class="canvia-ai-code">{{ accion.evidencia_id }}</span>
-                            <div><strong>{{ accion.accion }}</strong>
-                                <p><b>Entregable:</b> {{ accion.entregable_verificable }}</p>
+                            <div>
+                                <strong>{{ accion.accion }}</strong>
+                                <p class="canvia-ai-deliverable"><mat-icon aria-hidden="true">task_alt</mat-icon>
+                                    <span><b>Entregable verificable:</b> {{ accion.entregable_verificable }}</span></p>
+                                <span *ngIf="accion.requiere_aprobacion" class="canvia-ai-approval">
+                                    <mat-icon aria-hidden="true">verified_user</mat-icon> Requiere aprobación técnica
+                                </span>
                             </div>
                         </div>
                     </article>
@@ -1299,7 +1385,8 @@
     </section>
 
     <!-- FASE 2.1 — MITIGACIÓN IA: rediseño visual, sin cambiar selección ni solicitudes. -->
-    <section id="ia-mitigacion" class="canvia-ai-mitigation canvia-tokens" aria-label="Mitigación inteligente">
+    <section id="ia-mitigacion" class="canvia-ai-mitigation canvia-tokens" aria-label="Mitigación inteligente"
+        [attr.aria-busy]="cargandoMitigacionIA">
         <div class="canvia-ai-mitigation-heading">
             <span class="canvia-ai-hero-symbol is-green" aria-hidden="true"><mat-icon>security</mat-icon></span>
             <div class="canvia-ai-overview-copy">
@@ -1319,13 +1406,27 @@
         <div class="canvia-ai-mitigation-hint"><mat-icon aria-hidden="true">gpp_good</mat-icon> Recomendaciones
             orientativas: requieren validación y aprobación de un especialista.</div>
 
-        <div class="canvia-ai-state" *ngIf="cargandoMitigacionIA" role="status" aria-live="polite">
-            <mat-icon aria-hidden="true">hourglass_top</mat-icon> <span>Analizando las descripciones y las evidencias
-                técnicas…</span>
+        <div *ngIf="cargandoMitigacionIA" class="canvia-ai-loading" role="status" aria-live="polite">
+            <div class="canvia-ai-loading-message">
+                <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+                <span>Evaluando recurrencia y pertinencia técnica de cada alerta con IA…</span>
+            </div>
+            <div class="canvia-ai-skeleton-alerts" aria-hidden="true">
+                <div class="canvia-ai-skeleton-card" *ngFor="let item of [1, 2, 3]">
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--short"></span>
+                    <span class="canvia-ai-shimmer canvia-ai-shimmer--title"></span>
+                    <div class="canvia-ai-skeleton-entry" *ngFor="let paso of [1, 2, 3, 4]">
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--medium"></span>
+                        <span class="canvia-ai-shimmer"></span>
+                        <span class="canvia-ai-shimmer canvia-ai-shimmer--wide"></span>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="canvia-ai-state canvia-ai-error" *ngIf="errorMitigacionIA" role="alert">
             <mat-icon aria-hidden="true">error_outline</mat-icon> <span>{{ errorMitigacionIA }}</span>
-            <button type="button" (click)="generarMitigacionIA()">Reintentar</button>
+            <button type="button" (click)="generarMitigacionIA()"
+                [disabled]="cargandoMitigacionIA || cargandoFiltros">Reintentar</button>
         </div>
         <p *ngIf="!mitigacionIA && !cargandoMitigacionIA && !errorMitigacionIA" class="canvia-ai-idle">
             <mat-icon aria-hidden="true">touch_app</mat-icon><span>Selecciona una descripción o analiza las tres alertas
@@ -1340,9 +1441,22 @@
                     <mat-icon aria-hidden="true">{{ mitigacion.origen === 'ia' ? 'verified' : 'info_outline'
                         }}</mat-icon>
                     <span>{{ mitigacion.origen === 'ia' ? 'Recomendaciones con IA' : mitigacion.origen === 'reglas' ?
-                        'Respaldo por reglas' : 'Sin datos' }}</span>
+                        'Sin interpretación IA' : 'Sin datos' }}</span>
                     <span class="canvia-ai-source-model" *ngIf="mitigacion.modelo">{{ mitigacion.modelo }}</span>
                 </div>
+            </div>
+            <div class="canvia-ai-context-strip" role="note" aria-label="Período efectivo de mitigación">
+                <span><mat-icon aria-hidden="true">date_range</mat-icon>
+                    Rango aplicado: <strong>{{ fechaCortaIA(mitigacion.filtros_efectivos.desde) }}</strong>
+                    a <strong>{{ fechaCortaIA(mitigacion.filtros_efectivos.hasta) }}</strong>
+                </span>
+                <span *ngIf="mitigacion.filtros_efectivos.descripcion">
+                    <mat-icon aria-hidden="true">filter_alt</mat-icon> Alerta seleccionada: <strong>{{ mitigacion.filtros_efectivos.descripcion }}</strong>
+                </span>
+            </div>
+            <div class="canvia-ai-note" *ngIf="mitigacion.advertencia" role="status">
+                <mat-icon aria-hidden="true">info_outline</mat-icon>
+                <span>{{ mitigacion.advertencia }}</span>
             </div>
             <div class="canvia-ai-mitigation-total"><mat-icon aria-hidden="true">confirmation_number</mat-icon> {{
                 mitigacion.total_incidentes | number }} incidentes filtrados
@@ -1360,12 +1474,12 @@
                     </div>
                     <h4>{{ alerta.descripcion }}</h4>
                     <p class="canvia-ai-alert-origin"><mat-icon aria-hidden="true">verified_user</mat-icon>{{
-                        alerta.origen_recomendacion === 'ia' ? 'Recomendación IA' : 'Recomendación por reglas' }} ·
+                        alerta.origen_recomendacion === 'ia' ? 'Recomendación IA' : 'Sin interpretación IA' }} ·
                         Requiere validación</p>
-                    <p class="canvia-ai-alert-category"
-                        *ngIf="alerta.perfil_tecnico?.categoria && alerta.perfil_tecnico?.categoria !== 'sin_clasificar'">
-                        Síntoma detectado: {{ alerta.perfil_tecnico?.categoria?.replace('_', ' ') }} · Clasificación
-                        preliminar</p>
+                    <div class="canvia-ai-profile" *ngIf="alerta.perfil_tecnico as perfil">
+                        <span><mat-icon aria-hidden="true">category</mat-icon>{{ etiquetaPerfilIA(perfil.categoria) }}</span>
+                        <small>Clasificación preliminar del título, no causa confirmada</small>
+                    </div>
                     <div class="canvia-ai-alert-step"><span class="canvia-ai-step-icon is-orange"
                             aria-hidden="true"><mat-icon>science</mat-icon></span>
                         <div><strong>Hipótesis</strong>
@@ -1384,25 +1498,37 @@
                             <p>{{ alerta.como_verificar }}</p>
                         </div>
                     </div>
-                    <div class="canvia-ai-alert-step canvia-ai-preventive" *ngIf="alerta.accion_preventiva"><span
-                            class="canvia-ai-step-icon is-green" aria-hidden="true"><mat-icon>shield</mat-icon></span>
-                        <div><strong>Cómo reducir la recurrencia</strong>
-                            <p>{{ alerta.accion_preventiva }}</p>
+                    <details class="canvia-ai-details canvia-ai-alert-followup"
+                        *ngIf="alerta.accion_preventiva || alerta.indicador_seguimiento">
+                        <summary><mat-icon aria-hidden="true">shield</mat-icon>
+                            <span>Prevención e indicadores de seguimiento</span>
+                            <mat-icon class="canvia-ai-chevron" aria-hidden="true">expand_more</mat-icon>
+                        </summary>
+                        <p class="canvia-ai-followup-advice"><mat-icon aria-hidden="true">gpp_good</mat-icon>
+                            Las medidas operativas requieren evidencia confirmada, revisión del especialista y aprobación antes de ejecutarse.</p>
+                        <div class="canvia-ai-alert-step canvia-ai-preventive" *ngIf="alerta.accion_preventiva">
+                            <span class="canvia-ai-step-icon is-green" aria-hidden="true"><mat-icon>shield</mat-icon></span>
+                            <div><strong>Cómo reducir la recurrencia</strong><p>{{ alerta.accion_preventiva }}</p></div>
                         </div>
-                    </div>
-                    <div class="canvia-ai-alert-step" *ngIf="alerta.indicador_seguimiento"><span
-                            class="canvia-ai-step-icon is-orange"
-                            aria-hidden="true"><mat-icon>monitoring</mat-icon></span>
-                        <div><strong>Cómo medir la mejora</strong>
-                            <p>{{ alerta.indicador_seguimiento }}</p>
+                        <div class="canvia-ai-alert-step" *ngIf="alerta.indicador_seguimiento">
+                            <span class="canvia-ai-step-icon is-orange" aria-hidden="true"><mat-icon>monitoring</mat-icon></span>
+                            <div><strong>Cómo medir la mejora</strong><p>{{ alerta.indicador_seguimiento }}</p></div>
                         </div>
-                    </div>
+                    </details>
                     <details class="canvia-ai-details">
                         <summary><mat-icon aria-hidden="true">table_chart</mat-icon><span>Contexto y
                                 cobertura</span><mat-icon class="canvia-ai-chevron"
                                 aria-hidden="true">expand_more</mat-icon></summary>
-                        <p>Tickets examinados para patrones: {{ alerta.examinados_patrones }} · Cobertura {{
-                            alerta.cobertura_completa_patrones ? 'completa' : 'parcial' }}</p>
+                        <p>Tickets de la descripción: <b>{{ alerta.total_tickets | number }}</b>.
+                            Muestra examinada: <b>{{ alerta.examinados_patrones | number }}</b>
+                            ({{ alerta.cobertura_completa_patrones ? 'cobertura completa' : 'muestra parcial no aleatoria' }}).</p>
+                        <div *ngIf="alerta.evidencia_documental as doc" class="canvia-ai-documentary">
+                            <strong>Documentación de los tickets examinados</strong>
+                            <span>Detalle: {{ doc.detalle_con_texto_actual | number }} ·
+                                Causa: {{ doc.causa_con_texto_actual | number }} ·
+                                Solución: {{ doc.solucion_con_texto_actual | number }}</span>
+                            <small>Conteos por campo de la muestra, no causas raíz ni soluciones verificadas.</small>
+                        </div>
                         <div *ngIf="alerta.principales_proyectos.length"><strong>Proyectos</strong>
                             <p *ngFor="let i of alerta.principales_proyectos">{{ i.nombre }}: {{ i.tickets }}</p>
                         </div>
@@ -1546,3 +1672,4 @@
     </section>
 
 </div>
+

@@ -514,6 +514,23 @@ export interface IncidentConsolidatedFactorProyectoIA {
   actual: number;
   delta: number;
 }
+/** Conteos documentales sobre una muestra reciente; no equivalen a causa raíz. */
+export interface IncidentConsolidatedEvidenciaDocumentalIA {
+  examinados_anterior: number;
+  examinados_actual: number;
+  detalle_con_texto_anterior: number;
+  detalle_con_texto_actual: number;
+  causa_con_texto_anterior: number;
+  causa_con_texto_actual: number;
+  solucion_con_texto_anterior: number;
+  solucion_con_texto_actual: number;
+  alcance?: string;
+  categorias_detalle?: { patron: string; anterior: number; actual: number }[];
+  categorias_causa?: { patron: string; anterior: number; actual: number }[];
+  categorias_solucion?: { patron: string; anterior: number; actual: number }[];
+  coincidencias_causa_solucion?: { patron: string; anterior: number; actual: number }[];
+}
+
 export interface IncidentConsolidatedExplicacionProyectoIA {
   proyecto: string;
   anterior: number;
@@ -522,6 +539,13 @@ export interface IncidentConsolidatedExplicacionProyectoIA {
   factores: IncidentConsolidatedFactorProyectoIA[];
   interpretacion: string;
   como_verificar: string;
+  otros_tipos_delta?: number;
+  otras_descripciones_delta?: number;
+  diagnostico_tecnico?: string;
+  accion_recomendada?: string;
+  accion_preventiva?: string;
+  indicador_seguimiento?: string;
+  evidencia_documental?: IncidentConsolidatedEvidenciaDocumentalIA;
 }
 
 export interface IncidentConsolidatedDiagnosticoIAOut {
@@ -569,6 +593,7 @@ export interface IncidentConsolidatedAlertaMitigacionIA {
   como_verificar: string;
   origen_recomendacion: 'ia' | 'reglas';
   perfil_tecnico?: { categoria: string; tecnologia: string; fuente: string };
+  evidencia_documental?: IncidentConsolidatedEvidenciaDocumentalIA;
   accion_preventiva?: string;
   indicador_seguimiento?: string;
   requiere_validacion: boolean;
@@ -584,4 +609,5 @@ export interface IncidentConsolidatedMitigacionIAOut {
   alertas: IncidentConsolidatedAlertaMitigacionIA[];
   metodologia: string;
 }
+
 

@@ -281,6 +281,7 @@ def muestras_documentales_proyectos(
     mes = case((Ticket.Fecha_Apertura < inicio_actual, "anterior"), else_="actual")
     fila = _consulta_filtrada([
         proy.label("proyecto"), mes.label("mes"),
+        func.substring(Ticket.Detalle, 1, 600).label("detalle"),
         func.substring(Ticket.Causa, 1, 600).label("causa"),
         func.substring(Ticket.Solucion, 1, 600).label("solucion"),
         func.row_number().over(
@@ -288,7 +289,7 @@ def muestras_documentales_proyectos(
             order_by=(Ticket.Fecha_Apertura.desc(), Ticket.Ticket_ID.desc()),
         ).label("posicion"),
     ], alcance).where(proy.in_(proyectos)).subquery()
-    consulta = (select(fila.c.proyecto, fila.c.mes, fila.c.causa, fila.c.solucion)
+    consulta = (select(fila.c.proyecto, fila.c.mes, fila.c.detalle, fila.c.causa, fila.c.solucion)
                 .where(fila.c.posicion <= limite_por_mes)
                 .order_by(fila.c.proyecto, fila.c.mes, fila.c.posicion))
     return [dict(fila) for fila in db.execute(consulta).mappings().all()]

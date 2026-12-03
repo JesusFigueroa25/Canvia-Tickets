@@ -434,6 +434,12 @@ def diagnostico_tendencias_ia(
     """Comparación de dos meses completos, por proyecto, tipo y descripción."""
     try:
         return incident_consolidated_ai_service.diagnosticar_tendencias(db, solicitud)
+    except incident_consolidated_ai_service.IAObligatoriaNoDisponible as exc:
+        # No presentar hipótesis ni planes por reglas como si fueran del modelo.
+        raise HTTPException(
+            status_code=503,
+            detail={"codigo": "IA_OBLIGATORIA_NO_DISPONIBLE", "motivo": exc.codigo},
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -450,5 +456,11 @@ def mitigacion_alertas_ia(
     """Acciones de revisión para descripciones recurrentes; sin remediar automáticamente."""
     try:
         return incident_consolidated_ai_service.mitigar_alertas(db, solicitud)
+    except incident_consolidated_ai_service.IAObligatoriaNoDisponible as exc:
+        # No presentar hipótesis ni planes por reglas como si fueran del modelo.
+        raise HTTPException(
+            status_code=503,
+            detail={"codigo": "IA_OBLIGATORIA_NO_DISPONIBLE", "motivo": exc.codigo},
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -1,10 +1,12 @@
 
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedTicketsOut } from '../../../models/incident-consolidated';
 import { IncidentConsolidatedService } from '../../../services/incident-consolidated.service';
 import {
   IncidentConsolidatedDiagnosticoIAOut,
   IncidentConsolidatedMitigacionIAOut,
+  IncidentConsolidatedExplicacionProyectoIA,
   IncidentConsolidatedDashboardFilters as FiltrosSnapshotIA
 } from '../../../models/incident-consolidated';
 import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
@@ -150,14 +152,89 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
   get advertenciaDiagnosticoVisible(): string | null {
-    const texto = this.diagnosticoIA?.advertencia;
-    if (!texto) return null;
-    // Eliminar solo esta leyenda repetitiva, preservando errores de IA y cobertura.
-    const limpio = texto
-      .replace(/Las menciones se basan en muestras recientes no aleatorias;\s*no extrapolar frecuencias\.?/gi, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return limpio || null;
+    // Conservar también los avisos de cobertura; son parte de la calidad del análisis.
+    return this.diagnosticoIA?.advertencia?.trim() || null;
+  }
+
+  /** La auditoría backend puede aprobar la respuesta IA y advertir un foco secundario. */
+  get requiereRevisionFocoIA(): boolean {
+    return (this.diagnosticoIA?.advertencia ?? '')
+      .toLowerCase().includes('se centran en factores secundarios');
+  }
+
+  /** El backend adjunta el texto técnico IA al resumen contable; se presenta aparte. */
+  interpretacionContableProyectoIA(proyecto: IncidentConsolidatedExplicacionProyectoIA): string {
+    const interpretacion = proyecto.interpretacion ?? '';
+    const diagnostico = proyecto.diagnostico_tecnico?.trim();
+    if (!diagnostico) return interpretacion;
+    const sufijo = ` Interpretación técnica: ${diagnostico}`;
+    return interpretacion.endsWith(sufijo)
+      ? interpretacion.slice(0, -sufijo.length).trim()
+      : interpretacion;
+  }
+
+  /** Formateo seguro sin conversión de zona horaria para fechas YYYY-MM-DD de FastAPI. */
+  fechaCortaIA(fecha: string | null | undefined): string {
+    const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha ?? '');
+    return coincidencia ? `${coincidencia[3]}/${coincidencia[2]}/${coincidencia[1]}` : (fecha || 'No especificado');
+  }
+
+  deltaConSignoIA(valor: number | null | undefined): string {
+    if (valor === null || valor === undefined || !Number.isFinite(valor)) return '—';
+    return `${valor > 0 ? '+' : ''}${valor.toLocaleString('es-PE')}`;
+  }
+
+  /** Etiquetas visuales para perfiles CERRADOS del backend, sin inferir otra tecnología. */
+  etiquetaPerfilIA(categoria: string | null | undefined): string {
+    const etiquetas: Record<string, string> = {
+      deadlock_jvm: 'Interbloqueo de hilos JVM',
+      bloqueo_jvm: 'Hilos bloqueados en JVM',
+      sesiones_largas: 'Sesiones de larga ejecución',
+      bloqueos_bd: 'Bloqueos de base de datos',
+      capacidad: 'Capacidad y espacio',
+      rendimiento: 'Rendimiento',
+      respaldo: 'Respaldos',
+      jobs: 'Trabajos programados',
+      conectividad: 'Conectividad',
+      disponibilidad: 'Disponibilidad',
+      sin_clasificar: 'Síntoma pendiente de clasificar'
+    };
+    return etiquetas[categoria ?? ''] ?? 'Síntoma técnico por verificar';
+  }
+
+  /** Mensajes accionables sin exponer la respuesta o el prompt de OpenAI. */
+  private mensajeErrorIA(error: unknown, modulo: 'diagnostico' | 'mitigacion'): string {
+    const respuesta = error as HttpErrorResponse;
+    const estado = respuesta?.status;
+    const detalle = respuesta?.error?.detail;
+    const codigoBruto = typeof detalle === 'string'
+      ? detalle
+      : (typeof detalle?.codigo === 'string' ? detalle.codigo :
+        typeof detalle?.code === 'string' ? detalle.code : '');
+    const codigo = /^[A-Z0-9_]{3,70}$/.test(codigoBruto) ? codigoBruto : '';
+    const etiqueta = modulo === 'diagnostico' ? 'diagnóstico' : 'mitigación';
+    if (estado === 400 || estado === 422) {
+      return 'Los filtros o el período no son válidos. Revisa las fechas y vuelve a intentarlo.';
+    }
+    if (estado === 401 || estado === 403) {
+      return 'La sesión no tiene autorización para esta operación. Verifica el acceso al sistema.';
+    }
+    if (estado === 429) {
+      return 'El servicio de IA alcanzó temporalmente su límite de solicitudes. Inténtalo más tarde.';
+    }
+    if (estado === 503) {
+      const descripcion = codigo === 'PROYECTOS_IA_INCOMPLETOS'
+        ? 'Uno o más proyectos no recibieron todos los textos técnicos validados de OpenAI.'
+        : codigo === 'RECOMENDACIONES_IA_INCOMPLETAS'
+          ? 'Una o más alertas no recibieron recomendaciones técnicas completas y verificables.'
+          : `No fue posible obtener una respuesta de IA completa y validada para ${etiqueta}.`;
+      return `${descripcion} No se mostrarán recomendaciones incompletas ni respuestas por reglas.` +
+        (codigo ? ` Código de diagnóstico: ${codigo}.` : '');
+    }
+    if (estado === 0) {
+      return 'No se pudo conectar con FastAPI. Comprueba que el backend esté disponible.';
+    }
+    return `No se pudo completar la solicitud de ${etiqueta}. Inténtalo nuevamente.`;
   }
 
   private destruirGraficoEvolucionIA(): void {
@@ -914,10 +991,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       },
       error: (error) => {
         if (solicitudActual !== this.solicitudDiagnosticoIA) return;
-        console.error('Error consultando diagnóstico IA:', error?.status ?? error);
-        this.errorDiagnosticoIA = error?.status === 422 || error?.status === 400
-          ? 'El servidor rechazó la combinación de fechas o filtros. Comprueba el mes seleccionado y utiliza un mes completo.'
-          : 'No se pudo generar el diagnóstico. Comprueba la conexión con FastAPI e inténtalo nuevamente.';
+        console.warn('Diagnóstico IA no disponible (HTTP):', error?.status ?? 'desconocido');
+        this.errorDiagnosticoIA = this.mensajeErrorIA(error, 'diagnostico');
         this.cargandoDiagnosticoIA = false;
         this.changeDetector.markForCheck();
       }
@@ -950,10 +1025,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       },
       error: (error) => {
         if (solicitudActual !== this.solicitudMitigacionIA) return;
-        console.error('Error consultando mitigación IA:', error?.status ?? error);
-        this.errorMitigacionIA = error?.status === 422 || error?.status === 400
-          ? 'El servidor rechazó los filtros de esta alerta. Revisa la selección e inténtalo nuevamente.'
-          : 'No se pudieron generar las recomendaciones. Comprueba FastAPI e inténtalo nuevamente.';
+        console.warn('Mitigación IA no disponible (HTTP):', error?.status ?? 'desconocido');
+        this.errorMitigacionIA = this.mensajeErrorIA(error, 'mitigacion');
         this.cargandoMitigacionIA = false;
         this.changeDetector.markForCheck();
       }
@@ -2487,6 +2560,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
+
 
 
 
