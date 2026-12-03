@@ -128,8 +128,14 @@ class EvidenciaDocumentalIA(BaseModel):
     causa_con_texto_actual: int = 0
     solucion_con_texto_anterior: int = 0
     solucion_con_texto_actual: int = 0
+    detalle_con_texto_anterior: int = 0
+    detalle_con_texto_actual: int = 0
+    categorias_detalle: list[PatronTecnicoIA] = Field(default_factory=list)
     categorias_causa: list[PatronTecnicoIA] = Field(default_factory=list)
     categorias_solucion: list[PatronTecnicoIA] = Field(default_factory=list)
+    # Coincidencias de la misma categoría en Causa y Solución del MISMO ticket.
+    # No demuestran causalidad ni efectividad de la medida documentada.
+    coincidencias_causa_solucion: list[PatronTecnicoIA] = Field(default_factory=list)
     alcance: str = "Muestra reciente no aleatoria; revisar documentos originales y logs."
 
 

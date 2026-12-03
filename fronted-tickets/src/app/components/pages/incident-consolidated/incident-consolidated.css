@@ -1883,3 +1883,165 @@ button.canvia-hero-action:disabled { box-shadow: none; }
 @media(max-width:1000px) { .canvia-ai-project-grid { grid-template-columns: minmax(0,1fr); } }
 @media(max-width:600px) { .canvia-ai-project-title { flex-wrap: wrap; } .canvia-ai-project-factors > div { grid-template-columns: 50px minmax(0,1fr) auto; } }
 
+
+
+
+/* CANVIA | IA: legibilidad, evidencia separada y skeletons de carga real.
+   Todo queda limitado a las dos superficies IA; no altera filtros ni gráficos. */
+.canvia-ai-section .canvia-ai-loading,
+.canvia-ai-mitigation .canvia-ai-loading { margin: 18px 0 4px; }
+.canvia-ai-loading-message {
+  display: flex; align-items: center; gap: 9px;
+  padding: 13px 16px; border-radius: 12px;
+  background: #F2FCF5; border: 1px solid #CBE7DB;
+  color: #12633F; font-size: 13px; font-weight: 600;
+}
+.canvia-ai-loading-message mat-icon { width: 20px; height: 20px; font-size: 20px; flex-shrink: 0; }
+.canvia-ai-skeleton-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.canvia-ai-skeleton-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+.canvia-ai-skeleton-alerts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.canvia-ai-skeleton-card {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 20px; border: 1px solid #E5E9EE;
+  border-radius: 15px; background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, .04);
+}
+.canvia-ai-skeleton-card--tall { min-height: 300px; }
+.canvia-ai-skeleton-entry { display: grid; gap: 9px; padding: 14px 0; border-top: 1px solid #F2F4F7; }
+.canvia-ai-shimmer {
+  display: block; width: 100%; height: 12px; border-radius: 6px;
+  background: linear-gradient(100deg, #E5E9EE 18%, #F5F7FA 43%, #E5E9EE 68%);
+  background-size: 220% 100%; animation: canvia-ai-shimmer 1.55s ease-in-out infinite;
+}
+.canvia-ai-shimmer--short { width: 34%; }
+.canvia-ai-shimmer--medium { width: 59%; }
+.canvia-ai-shimmer--wide { width: 81%; }
+.canvia-ai-shimmer--title { width: 73%; height: 18px; }
+.canvia-ai-shimmer--value { width: 47%; height: 32px; border-radius: 9px; }
+@keyframes canvia-ai-shimmer { from { background-position: 200% 0; } to { background-position: -20% 0; } }
+.canvia-ai-findings .canvia-ai-evidence > div,
+.canvia-ai-aside .canvia-ai-evidence > div { min-width: 0; }
+.canvia-ai-fact-label {
+  display: flex; align-items: center; gap: 6px; margin: 4px 0 8px !important;
+  color: #12633F !important; font-size: 11px !important; font-weight: 700;
+}
+.canvia-ai-fact-label mat-icon, .canvia-ai-interpretation mat-icon,
+.canvia-ai-deliverable mat-icon, .canvia-ai-approval mat-icon {
+  flex: 0 0 16px; width: 16px; height: 16px; font-size: 16px; line-height: 16px;
+}
+.canvia-ai-interpretation { background: #F7F9FB; border: 1px solid #EDF0F3; border-radius: 10px; padding: 10px 12px; }
+.canvia-ai-interpretation > span { display: flex; align-items: center; gap: 6px; color: #9A3412; font-size: 11px; font-weight: 700; }
+.canvia-ai-interpretation > p { margin: 6px 0 0 !important; line-height: 1.65; }
+.canvia-ai-deliverable { display: flex; gap: 7px; align-items: flex-start; }
+.canvia-ai-deliverable mat-icon { margin-top: 2px; color: #16835B; }
+.canvia-ai-approval {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+  padding: 5px 9px; background: #F2FCF5; border: 1px solid #CBE7DB;
+  border-radius: 7px; color: #12633F; font-size: 11px; font-weight: 650;
+}
+.canvia-ai-project-plan { margin-top: 12px !important; }
+.canvia-ai-project-plan-content { margin: 0 !important; padding: 4px 16px 12px; }
+.canvia-ai-project-plan-content p { font-size: 12px; line-height: 1.65; margin: 9px 0; color: #475467; }
+.canvia-ai-project-plan-content b { color: #344054; }
+.canvia-ai-documentary {
+  display: grid; gap: 5px; margin-top: 12px; padding: 11px 13px;
+  border: 1px solid #CBE7DB; background: #F7FCFA; border-radius: 10px;
+  font-size: 12px; color: #475467; line-height: 1.5;
+}
+.canvia-ai-documentary strong { font-size: 12px; color: #12633F; }
+.canvia-ai-documentary small { color: #667085; font-size: 11px; }
+.canvia-ai-alert-card { height: 100%; box-sizing: border-box; }
+.canvia-ai-profile { display: grid; gap: 4px; padding: 10px 12px; margin: -2px 0 12px; background: #F7F9FB; border: 1px solid #E5E9EE; border-radius: 9px; }
+.canvia-ai-profile > span { display: flex; gap: 6px; align-items: center; color: #12633F; font-size: 12px; font-weight: 700; }
+.canvia-ai-profile mat-icon { width: 17px; height: 17px; font-size: 17px; }
+.canvia-ai-profile small { color: #667085; font-size: 11px; line-height: 1.45; }
+.canvia-ai-alert-card .canvia-ai-preventive { margin-top: 6px; }
+.canvia-ai-alert-card .canvia-ai-details { margin-top: auto; }
+.canvia-ai-error button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 1200px) {
+  .canvia-ai-skeleton-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .canvia-ai-skeleton-alerts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+  .canvia-ai-skeleton-grid, .canvia-ai-skeleton-alerts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .canvia-ai-skeleton-kpis { grid-template-columns: minmax(0, 1fr); }
+  .canvia-ai-skeleton-card { padding: 16px; }
+  .canvia-ai-loading-message { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvia-ai-shimmer { animation: none; background: #E5E9EE; }
+}
+
+
+
+/* CANVIA IA — cierre de integración frontend/backend con controles de calidad visibles.
+   Alcance: solo Diagnóstico y Mitigación; no altera dashboard ni reportes PNG. */
+.canvia-ai-section .canvia-ai-context-strip,
+.canvia-ai-mitigation .canvia-ai-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 11px 14px;
+  margin: 12px 0 15px;
+  border-radius: 11px;
+  border: 1px solid #D8E9DE;
+  background: #F7FCF9;
+  color: #344054;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.canvia-ai-context-strip > span { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.canvia-ai-context-strip mat-icon { align-self: center; width: 17px; height: 17px; font-size: 17px; color: #16835B; flex-shrink: 0; }
+.canvia-ai-context-strip strong { font-weight: 700; color: #12633F; }
+.canvia-ai-section .canvia-ai-note--review {
+  align-items: flex-start;
+  background: #FFF5ED;
+  border: 1px solid #FDBA74;
+  border-inline-start: 3px solid #FF620F;
+  color: #92400E;
+}
+.canvia-ai-note--review > div { display: grid; gap: 4px; min-width: 0; }
+.canvia-ai-note--review strong { color: #9A3412; font-size: 13px; }
+.canvia-ai-note--review small { color: #92400E; font-size: 11px; line-height: 1.55; }
+.canvia-ai-project-accounting, .canvia-ai-project-reading {
+  margin-top: 13px;
+  padding: 12px 14px;
+  border: 1px solid #E5E9EE;
+  border-radius: 10px;
+  background: #F8FAFC;
+}
+.canvia-ai-project-accounting { background: #F7FCF9; border-color: #CBE7DB; }
+.canvia-ai-project-reading { background: #FFF9F4; border-color: #FFE1CC; }
+.canvia-ai-project-label { display: flex; align-items: center; gap: 7px; color: #12633F; font-size: 11px; font-weight: 750; line-height: 1.5; }
+.canvia-ai-project-reading .canvia-ai-project-label { color: #9A3412; }
+.canvia-ai-project-label mat-icon { width: 16px; height: 16px; font-size: 16px; flex-shrink: 0; }
+.canvia-ai-project-accounting p, .canvia-ai-project-reading p { margin: 7px 0 0; color: #344054; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.canvia-ai-project-reading small { display: block; margin-top: 7px; color: #9A3412; font-size: 11px; line-height: 1.5; }
+.canvia-ai-project-factors .canvia-ai-factors-caption { margin: 0 0 6px; padding: 0 0 10px; border-bottom: 1px solid #E5E9EE; color: #667085; font-size: 11px; line-height: 1.5; }
+.canvia-ai-project-factors > .canvia-ai-project-residual { border-top: 1px solid #CBE7DB; border-bottom: none; margin-top: 5px; padding-top: 11px; font-weight: 600; }
+.canvia-ai-project-residual strong { color: #12633F; }
+.canvia-ai-alert-card .canvia-ai-alert-followup { margin-top: 14px; border-color: #CBE7DB; background: #F9FCFA; }
+.canvia-ai-alert-followup[open] { background: #FFFFFF; }
+.canvia-ai-alert-followup .canvia-ai-alert-step { margin: 0 13px; }
+.canvia-ai-alert-followup .canvia-ai-preventive { margin: 10px 13px 0; }
+.canvia-ai-alert-followup .canvia-ai-followup-advice {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin: 12px 13px 6px;
+  padding: 10px 12px;
+  color: #12633F;
+  background: #F2FCF5;
+  border: 1px solid #CBE7DB;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.canvia-ai-followup-advice mat-icon { flex: 0 0 18px; width: 18px; height: 18px; font-size: 18px; }
+.canvia-ai-alert-card > details.canvia-ai-details:last-child { margin-top: 12px; }
+@media (max-width: 600px) {
+  .canvia-ai-context-strip { gap: 8px; padding: 10px 12px; }
+  .canvia-ai-project-accounting, .canvia-ai-project-reading { padding: 11px 12px; }
+  .canvia-ai-alert-followup .canvia-ai-alert-step { margin-left: 9px; margin-right: 9px; }
+}

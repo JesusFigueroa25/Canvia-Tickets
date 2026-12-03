@@ -1,15 +1,17 @@
-"""Fase 1: tendencias y mitigación con hechos SQL + menciones técnicas locales.
+"""Tendencias y mitigación IA obligatoria con evidencia contable SQL.
 
 Reglas clave:
 - Todas las cifras proceden de SQL Server (sin SQL generado por IA).
 - No se envían proyectos, descripciones, servidores, Ticket_ID ni texto libre al LLM.
 - Las menciones en muestras no son causas demostradas ni estimaciones globales.
-- Fallback de reglas cuando falla OpenAI; ninguna escritura a SQL Server.
+- Ante fallos de OpenAI se devuelve error explícito, nunca narrativas por reglas.
+- Ninguna escritura a SQL Server.
 """
 from __future__ import annotations
 
 import logging
 import re
+import uuid
 import unicodedata
 from collections import defaultdict
 from datetime import date, timedelta
@@ -27,6 +29,25 @@ from app.services.incident_analysis_ai_cross_service import _procesar_menciones
 from app.services import incident_consolidated_ai_provider as proveedor
 
 logger = logging.getLogger(__name__)
+
+
+class IAObligatoriaNoDisponible(RuntimeError):
+    """La IA no produjo una respuesta completa y verificable; no hay fallback narrativo."""
+
+    def __init__(self, codigo: str):
+        self.codigo = codigo if re.fullmatch(r"[A-Z0-9_]{3,70}", codigo) else "IA_RESPUESTA_NO_VALIDA"
+        super().__init__(self.codigo)
+
+
+def _fallo_ia(exc: Exception) -> IAObligatoriaNoDisponible:
+    codigo = proveedor.codigo_error(exc)
+    if isinstance(exc, ValueError) and str(exc) in {
+        "RECOMENDACIONES_IA_INCOMPLETAS", "RECOMENDACION_IA_IMPERTINENTE",
+        "PROYECTOS_IA_INCOMPLETOS", "PROYECTO_IA_IMPERTINENTE",
+    }:
+        codigo = str(exc)
+    return IAObligatoriaNoDisponible(codigo)
+
 
 # Etiquetas exclusivamente de presentacion; los periodos SQL conservan YYYY-MM.
 _MESES_ES = (
@@ -237,15 +258,34 @@ def _catalogo_diagnostico(resultado: dict) -> list[dict]:
                 "delta": item["delta"],
                 **({"perfil_tecnico": _perfil_alerta(item["nombre"])} if campo == "descripciones" else {}),
             }
+            if campo in {"tipos", "descripciones"}:
+                # El modelo no recibe el nombre libre de la categoria, pero SI
+                # una clasificacion tecnica local y cerrada de su significado.
+                # Antes, los Kxx no incluian este perfil: la IA no podia saber
+                # que el incremento mayor correspondia a consumo de disco.
+                evidencia["perfil_tecnico"] = _perfil_alerta(item["nombre"])
             if campo == "proyectos" and item["nombre"] in explicaciones:
                 p = explicaciones[item["nombre"]]
                 evidencia["otros_tipos_delta"] = p.get("otros_tipos_delta", 0)
                 evidencia["factores_por_proyecto"] = [{
                     "dimension": f["dimension"], "anterior": f["anterior"],
                     "actual": f["actual"], "delta": f["delta"],
-                    **({"perfil_tecnico": _perfil_alerta(f["nombre"])}
-                       if f["dimension"] == "descripcion" else {}),
+                    # IMPORTANTE: perfilar tipos Y descripciones; no solo alertas.
+                    # Siempre se envia una etiqueta cerrada, nunca el nombre real.
+                    "perfil_tecnico": _perfil_alerta(f["nombre"]),
                 } for f in p.get("factores", [])[:6]]
+                tipos_proyecto = [f for f in p.get("factores", [])
+                                  if f["dimension"] == "tipo_incidente" and f["delta"] > 0]
+                if tipos_proyecto:
+                    principal_tipo = max(tipos_proyecto, key=lambda f: int(f["delta"]))
+                    evidencia["foco_tipo_dominante"] = {
+                        "perfil_tecnico": _perfil_alerta(principal_tipo["nombre"]),
+                        "delta": int(principal_tipo["delta"]),
+                        "dimension": "tipo_incidente",
+                    }
+                # Catálogo cerrado de perfiles observados: orienta al modelo y
+                # permite validar acciones contra más de una alerta del proyecto.
+                evidencia["perfiles_pertinentes"] = _perfiles_reales_proyecto(p)
             catalogo.append(evidencia)
     referencias_p = {x["nombre"]: x["evidencia_id"] for x in resultado["proyectos"]}
     referencias_k = {x["nombre"]: x["evidencia_id"] for x in resultado["tipos"]}
@@ -282,8 +322,12 @@ def _catalogo_diagnostico(resultado: dict) -> list[dict]:
             "examinados_actual": documento.get("examinados_actual", 0),
             "causa_con_texto_anterior": documento.get("causa_con_texto_anterior", 0),
             "causa_con_texto_actual": documento.get("causa_con_texto_actual", 0),
+            "detalle_con_texto_actual": documento.get("detalle_con_texto_actual", 0),
+            "solucion_con_texto_actual": documento.get("solucion_con_texto_actual", 0),
             "categorias_causa": documento.get("categorias_causa", [])[:4],
+            "categorias_detalle": documento.get("categorias_detalle", [])[:4],
             "categorias_solucion": documento.get("categorias_solucion", [])[:4],
+            "coincidencias_documentadas": documento.get("coincidencias_causa_solucion", [])[:3],
             "cobertura": "muestra_reciente_no_aleatoria",
         })
     for evidencia in resultado["evidencias_tecnicas"]:
@@ -464,8 +508,214 @@ def _recomendacion_pertinente(perfil: dict[str, str], recomendacion: dict[str, s
             r"\b(?:bloqueos?|bloquead[oa]s?|sesiones?|transacciones?|locks?|deadlocks?|concurrencia)\b",
             accion, re.I,
         ))
-    # Otros perfiles conservan su plan local cuando la inferencia no es fiable.
+    # Una recomendación sobre capacidad, backups o conectividad que solo diga
+    # «analizar los incidentes» no es una respuesta técnica pertinente.
+    pistas_por_perfil = {
+        "capacidad": r"\b(?:espacio|tablespace|disco|filesystem|volumen|capacidad|storage|crecimiento|umbral)\b",
+        "rendimiento": r"\b(?:cpu|memoria|rendimiento|consulta|latencia|i/o|io|tiempo de respuesta|plan de ejecuci[oó]n)\b",
+        "respaldo": r"\b(?:backup|respaldo|restauraci[oó]n|restore|rman|recuperaci[oó]n|copia de seguridad)\b",
+        "jobs": r"\b(?:job|jobs|scheduler|tareas? programadas?|batch|ejecuci[oó]n programada)\b",
+        "conectividad": r"\b(?:conexi[oó]n|conectividad|listener|timeout|red|puerto|network)\b",
+        "disponibilidad": r"\b(?:servicios?|disponibilidad|instancia|indisponibilidad|ca[ií]das?|uptime|estado operativo)\b",
+    }
+    pista = pistas_por_perfil.get(categoria)
+    if pista:
+        return bool(re.search(pista, accion, re.I))
+    # Un perfil no clasificado solo permite análisis conservadores.
     return bool(texto.strip())
+
+
+# Mitigación: el síntoma principal de una alerta y su tecnología deben guiar
+# TODOS los campos, no solo la acción. Los patrones se aplican exclusivamente
+# sobre la salida del modelo, nunca a textos sensibles de los tickets.
+def _texto_para_pertinencia(valor: object) -> str:
+    return "".join(
+        caracter for caracter in unicodedata.normalize("NFKD", str(valor or "").lower())
+        if not unicodedata.combining(caracter)
+    )
+
+
+_JVM_BLOQUEOS = re.compile(
+    r"\b(?:deadlocks?|locks?|bloqueos?|bloquead[oa]s?|hilos?|threads?|"
+    r"thread dumps?|stack traces?|monitores?|sincronizaci[oó]n|contenci[oó]n|"
+    r"esperas?|concurrencia|acquisici[oó]n de locks?)\b", re.I,
+)
+_JVM_EVIDENCIA_ACCION = re.compile(
+    r"\b(?:thread dumps?|stack traces?|hilos?|threads?|monitores?|"
+    r"locks?|deadlocks?|sincronizaci[oó]n|bloqueos?|bloquead[oa]s?)\b", re.I,
+)
+_JVM_INDICADOR = re.compile(
+    r"\b(?:deadlocks?|locks?|bloqueos?|bloquead[oa]s?|hilos?|threads?|"
+    r"monitores?|sincronizacion|contencion)\b", re.I,
+)
+_DESVIO_JVM_SQL = re.compile(
+    r"\b(?:sql(?: server|_id)?|mssql|oracle|bases? de datos|"
+    r"sesiones? (?:sql|de (?:la )?(?:bd|base de datos))|"
+    r"sesiones? bloqueadoras?|planes? de ejecucion|"
+    r"transacciones? (?:sql|de (?:la )?(?:bd|base de datos)|en (?:la )?(?:bd|base de datos))|"
+    r"logs? de transacciones? concurrentes|jobs? de (?:la )?bd)\b", re.I,
+)
+_DESVIO_JVM_GC = re.compile(
+    r"\b(?:garbage collection|garbage collector|gc|gc pauses?|"
+    r"recoleccion de basura|colector de basura|"
+    r"configuracion (?:de )?(?:la )?recoleccion|"
+    r"heap|memoria (?:de |en )?(?:la )?jvm|gestion de memoria|"
+    r"memory management|memory leak|fugas? de memoria)\b", re.I,
+)
+_AJUSTE_JVM_IMPRECISO = re.compile(
+    r"\b(?:ajustar|modificar|optimizar|cambiar|tunear|tuning|ajustes?)\b"
+    r".{0,60}\b(?:configuracion (?:de )?(?:la )?jvm|parametros? (?:de )?(?:la )?jvm)\b", re.I,
+)
+
+
+_CAMBIO_OPERATIVO_SIN_CONDICION = re.compile(
+    r"\b(?:optimizar|modificar|reprogramar|cambiar|ajustar|reestructurar|"
+    r"mover|reconfigurar|eliminar|deshabilitar|aumentar|reducir)\b",
+    re.I,
+)
+_VERIFICACION_PREVIA = re.compile(
+    r"\b(?:si se confirma|si se verifica|tras confirmar|tras verificar|"
+    r"tras validar|tras comprobar|despues de validar|"
+    r"una vez (?:confirmad[oa]s?|verificad[oa]s?|validad[oa]s?|comprobad[oa]s?)|"
+    r"previa (?:verificacion|validacion|aprobacion)|"
+    r"despues de confirmar|en caso de confirmarse|cuando se confirme|"
+    r"si se (?:demuestra|identifica|documenta)|"
+    r"con evidencia confirmada|si el analisis confirma|"
+    r"si se comprueba|sujeto a validacion)\b",
+    re.I,
+)
+_FACTORES_SECUNDARIOS = {
+    "jobs": re.compile(r"\b(?:jobs?|scheduler|tareas? programadas?|batch)\b", re.I),
+    "respaldo": re.compile(r"\b(?:backups?|respaldos?|rman|copias? de seguridad)\b", re.I),
+}
+_NEXO_CAUSAL = re.compile(
+    r"\b(?:causad|provocad|relacionad|vinculad|interfir|contribu|"
+    r"afectando|debido|originad|generando)\w*\b", re.I,
+)
+_CAUSALIDAD_CONFIRMADA_SIN_EVIDENCIA = re.compile(
+    r"\b(?:se debe(?:n)? a|son (?:directamente )?(?:causad|provocad|originad)\w*|"
+    r"estan (?:directamente )?(?:causad|provocad|originad)\w*|"
+    r"fueron (?:directamente )?(?:causad|provocad|originad)\w*|"
+    r"(?:provocan|causan|originan) (?:los |las )?(?:incidentes|bloqueos|fallas))\b",
+    re.I,
+)
+
+
+def _apoyo_factor_secundario(evidencia: dict, factor: str) -> bool:
+    """Umbral conservador de menciones, NO prueba de causa raíz.
+
+    Reúne los catálogos cerrados locales; no lee ni transmite texto libre.
+    Las menciones pueden solaparse y NO se suman entre campos distintos.
+    """
+    regex = _FACTORES_SECUNDARIOS[factor]
+    examinados = int(evidencia.get("examinados") or 0)
+    maximo = 0
+    for campo in ("sintomas", "causas_documentadas_catalogo",
+                  "detalles_documentados_catalogo", "soluciones_documentadas_catalogo"):
+        for item in evidencia.get(campo) or []:
+            if not isinstance(item, dict) or not regex.search(str(item.get("patron") or "").replace("_", " ")):
+                continue
+            maximo = max(maximo, int(item.get("tickets") or item.get("actual") or 0))
+    # Para muestras pequeñas: por lo menos 3; para muestras grandes: 10%.
+    return maximo >= 3 and (examinados == 0 or maximo / examinados >= 0.10)
+
+
+def _motivo_calidad_mitigacion(
+    perfil: dict[str, str], recomendacion: dict[str, str], evidencia: dict | None,
+) -> tuple[str, str] | None:
+    """Evita convertir indicios minoritarios en cambios de producción.
+
+    No reemplaza el juicio del especialista: solo bloquea desviaciones de alta
+    confianza. La revisión de logs sin ajustes productivos sigue permitida.
+    """
+    categoria = perfil.get("categoria")
+    hip = _texto_para_pertinencia(recomendacion.get("hipotesis"))
+    if _CAUSALIDAD_CONFIRMADA_SIN_EVIDENCIA.search(hip):
+        return ("hipotesis", "causa_raiz_afirmada_sin_verificacion")
+    if categoria not in {"sesiones_largas", "bloqueos_bd"}:
+        return None
+    accion = _texto_para_pertinencia(recomendacion.get("accion_sugerida"))
+    prevencion = _texto_para_pertinencia(recomendacion.get("accion_preventiva"))
+    evidencia = evidencia or {}
+    for factor, patron in _FACTORES_SECUNDARIOS.items():
+        if not patron.search(" ".join((hip, accion, prevencion))):
+            continue
+        if factor == "jobs" and categoria == "bloqueos_bd":
+            # Un job es posible, pero no se asume por una mención periférica.
+            pass
+        if _apoyo_factor_secundario(evidencia, factor):
+            # Incluso con menciones suficientes, el nexo debe investigarse.
+            if patron.search(prevencion) and _CAMBIO_OPERATIVO_SIN_CONDICION.search(prevencion) \
+               and not _VERIFICACION_PREVIA.search(prevencion):
+                return ("accion_preventiva", "factor_secundario_sin_confirmar")
+            continue
+        if patron.search(hip) and _NEXO_CAUSAL.search(hip):
+            return ("hipotesis", f"{factor}_sin_evidencia_suficiente")
+        if patron.search(prevencion) and _CAMBIO_OPERATIVO_SIN_CONDICION.search(prevencion):
+            return ("accion_preventiva", f"{factor}_sin_evidencia_suficiente")
+        if patron.search(accion):
+            # Revisión complementaria no destructiva es legítima; la única acción
+            # no debe desplazarse a un factor sin evidencia significativa.
+            principal = re.compile(
+                r"\b(?:consultas?|sql_id|planes? de ejecucion|eventos? de espera|"
+                r"bloqueos?|sesiones? (?:activas?|bloqueadoras?)|"
+                r"transacciones? bloqueadoras?)\b", re.I,
+            )
+            if not principal.search(accion):
+                return ("accion_sugerida", f"{factor}_desplaza_sintoma_principal")
+    if _CAMBIO_OPERATIVO_SIN_CONDICION.search(prevencion) and not _VERIFICACION_PREVIA.search(prevencion):
+        return ("accion_preventiva", "cambio_sin_validacion_tecnica")
+    return None
+
+
+def _motivo_pertinencia_mitigacion(
+    perfil: dict[str, str], recomendacion: dict[str, str], evidencia: dict | None = None,
+) -> tuple[str, str] | None:
+    """Indica el campo impertinente, con códigos seguros para logs.
+
+    No afirma que GC o SQL nunca puedan estar asociados a la aplicación: exige
+    evidencia específica antes de convertirlos en el foco de un deadlock JVM.
+    La descripción del título es solo un indicio de categoría.
+    """
+    accion = str(recomendacion.get("accion_sugerida") or "")
+    if _RECOMENDACION_GENERICA.search(accion):
+        return ("accion_sugerida", "accion_generica")
+    if not _recomendacion_pertinente(perfil, recomendacion):
+        return ("accion_sugerida", "perfil_no_coincide")
+
+    categoria = perfil.get("categoria")
+    if categoria in {"deadlock_jvm", "bloqueo_jvm"}:
+        # Prohibir desvíos no sustentados, incluso en prevención o indicadores.
+        for campo in ("hipotesis", "accion_sugerida", "como_verificar", "accion_preventiva", "indicador_seguimiento"):
+            texto = _texto_para_pertinencia(recomendacion.get(campo))
+            if _DESVIO_JVM_GC.search(texto):
+                return (campo, "desvio_gc_memoria")
+            if _DESVIO_JVM_SQL.search(texto):
+                return (campo, "desvio_sql_bd")
+            if campo in {"accion_sugerida", "accion_preventiva"} and _AJUSTE_JVM_IMPRECISO.search(texto):
+                return (campo, "ajuste_jvm_sin_evidencia")
+
+        if not _JVM_BLOQUEOS.search(_texto_para_pertinencia(recomendacion.get("hipotesis"))) and not re.search(
+            r"\bjvm\b", _texto_para_pertinencia(recomendacion.get("hipotesis"))
+        ):
+            return ("hipotesis", "hipotesis_ajena_a_jvm")
+        if not _JVM_EVIDENCIA_ACCION.search(_texto_para_pertinencia(accion)):
+            return ("accion_sugerida", "sin_revision_hilos_locks")
+        if not _JVM_BLOQUEOS.search(_texto_para_pertinencia(recomendacion.get("accion_preventiva"))):
+            return ("accion_preventiva", "prevencion_ajena_al_bloqueo")
+        if not _JVM_INDICADOR.search(_texto_para_pertinencia(recomendacion.get("indicador_seguimiento"))):
+            return ("indicador_seguimiento", "indicador_ajeno_al_bloqueo")
+
+    elif categoria in {"sesiones_largas", "bloqueos_bd", "capacidad", "respaldo", "jobs", "conectividad"}:
+        # Evita recomendar GC/JVM sin que la alerta sea de esa tecnología.
+        if perfil.get("tecnologia") != "jvm":
+            for campo in ("accion_sugerida", "accion_preventiva"):
+                texto = _texto_para_pertinencia(recomendacion.get(campo))
+                if _DESVIO_JVM_GC.search(texto):
+                    return (campo, "desvio_gc_memoria")
+                if re.search(r"\b(?:jvm|java|thread dumps?|threads?|hilos? (?:de )?jvm)\b", texto):
+                    return (campo, "desvio_jvm")
+    return _motivo_calidad_mitigacion(perfil, recomendacion, evidencia)
 
 
 # Catálogo local cerrado: nunca se exponen ni envían textos libres de Causa/Solucion.
@@ -477,7 +727,7 @@ _PATRONES_DOCUMENTALES = (
     ("conectividad", r"\b(?:conexi[oó]n|connection|listener|timeout|red|network)\b"),
     ("respaldo", r"\b(?:backup|respaldo|rman|restauraci[oó]n|restore)\b"),
     ("disponibilidad", r"\b(?:indisponib|ca[ií]da|sin servicio|unavailable|instance down)"),
-    ("sincronizacion_jvm", r"\b(?:jvm|threads?|hilos?|monitores?|synchronized)\b"),
+    ("sincronizacion_jvm", r"\b(?:deadlocks?|thread[s]?\s+blocked|hilos?\s+bloqueados?|synchronized|sincronizaci[oó]n|monitor\s+lock|lock\s+contention)\b"),
 )
 _TEXTO_NO_DOCUMENTADO = re.compile(
     r"^(?:sin (?:evidencia|informaci[oó]n|datos|causa|soluci[oó]n)|"
@@ -499,48 +749,116 @@ def _documentacion_util(valor: object) -> str:
 
 
 def _evidencia_documental(filas: list[dict]) -> dict:
-    """Cuenta menciones por Ticket_ID en campos Causa y Solucion, sin extraer PII.
+    """Extrae evidencia estructurada por campo y por ticket, sin exponer texto libre.
 
-    Una categoría por campo puede coexistir con otra; los conteos no son excluyentes.
+    Detalle describe el evento, Causa documenta su interpretación y Solución
+    registra actuaciones. Son fuentes distintas, no validaciones independientes.
+    Las coincidencias solo se cuentan cuando están en el MISMO registro.
+    Los conteos son relativos a la muestra examinada; nunca se extrapolan.
     """
-    conteos: dict[str, dict[str, dict[str, int]]] = {
-        "causa": defaultdict(lambda: defaultdict(int)),
-        "solucion": defaultdict(lambda: defaultdict(int)),
-    }
+    campos = ("detalle", "causa", "solucion")
+    conteos = {campo: defaultdict(lambda: defaultdict(int)) for campo in campos}
+    coincidencias = defaultdict(lambda: defaultdict(int))
     totales = {"anterior": 0, "actual": 0}
-    con_texto = {k: {"anterior": 0, "actual": 0} for k in ("causa", "solucion")}
+    con_texto = {campo: {"anterior": 0, "actual": 0} for campo in campos}
     for fila in filas:
         periodo = fila.get("mes")
         if periodo not in totales:
             continue
         totales[periodo] += 1
-        for campo in ("causa", "solucion"):
+        etiquetas_por_campo: dict[str, set[str]] = {}
+        for campo in campos:
             texto = _documentacion_util(fila.get(campo))
             if not texto:
+                etiquetas_por_campo[campo] = set()
                 continue
             con_texto[campo][periodo] += 1
-            for categoria, patron in _PATRONES_DOCUMENTALES:
-                if re.search(patron, texto, re.I):
-                    conteos[campo][categoria][periodo] += 1
+            etiquetas = {
+                categoria for categoria, patron in _PATRONES_DOCUMENTALES
+                if re.search(patron, texto, re.I)
+            }
+            etiquetas_por_campo[campo] = etiquetas
+            for categoria in etiquetas:
+                conteos[campo][categoria][periodo] += 1
+        for categoria in etiquetas_por_campo["causa"] & etiquetas_por_campo["solucion"]:
+            coincidencias[categoria][periodo] += 1
+
+    def ordenar_categorias(valores: dict) -> list[dict]:
+        return sorted(({
+            "patron": categoria,
+            "anterior": cuentas.get("anterior", 0),
+            "actual": cuentas.get("actual", 0),
+            "altas_anterior": 0,
+            "altas_actual": 0,
+        } for categoria, cuentas in valores.items()),
+            key=lambda fila: (-fila["actual"], fila["patron"]))[:6]
+
     respuesta = {
         "examinados_anterior": totales["anterior"],
         "examinados_actual": totales["actual"],
-        "causa_con_texto_anterior": con_texto["causa"]["anterior"],
-        "causa_con_texto_actual": con_texto["causa"]["actual"],
-        "solucion_con_texto_anterior": con_texto["solucion"]["anterior"],
-        "solucion_con_texto_actual": con_texto["solucion"]["actual"],
-        "alcance": "Clasificación local de textos documentados en muestra reciente no aleatoria; no confirma causa raíz ni eficacia de soluciones.",
+        "alcance": "Muestra reciente de registros, con conteos por campo y coincidencias dentro del ticket; no confirma causa raíz y requiere corroboración operativa.",
     }
-    for campo, salida in (("causa", "categorias_causa"), ("solucion", "categorias_solucion")):
-        respuesta[salida] = sorted(({
-            "patron": cat,
-            "anterior": valores.get("anterior", 0),
-            "actual": valores.get("actual", 0),
-            "altas_anterior": 0,
-            "altas_actual": 0,
-        } for cat, valores in conteos[campo].items()),
-            key=lambda x: (-x["actual"], x["patron"]))[:6]
+    for campo in campos:
+        respuesta[f"{campo}_con_texto_anterior"] = con_texto[campo]["anterior"]
+        respuesta[f"{campo}_con_texto_actual"] = con_texto[campo]["actual"]
+        respuesta[f"categorias_{campo}"] = ordenar_categorias(conteos[campo])
+    respuesta["coincidencias_causa_solucion"] = ordenar_categorias(coincidencias)
     return respuesta
+
+
+_ETIQUETAS_DOCUMENTALES = {
+    "bloqueos_concurrencia": "bloqueos o concurrencia",
+    "capacidad_espacio": "capacidad o espacio",
+    "consultas_rendimiento": "consultas y rendimiento",
+    "jobs_programados": "tareas programadas",
+    "conectividad": "conectividad",
+    "respaldo": "respaldos",
+    "disponibilidad": "disponibilidad",
+    "sincronizacion_jvm": "sincronización JVM",
+}
+
+# Las categorías documentales se relacionan con perfiles cerrados. La mera
+# coocurrencia de palabras no permite decidir una causa, pero sí dónde investigar.
+_CATEGORIAS_RELEVANTES = {
+    "sesiones_largas": {"bloqueos_concurrencia", "consultas_rendimiento"},
+    "bloqueos_bd": {"bloqueos_concurrencia"},
+    "capacidad": {"capacidad_espacio"},
+    "rendimiento": {"consultas_rendimiento", "capacidad_espacio"},
+    "respaldo": {"respaldo"},
+    "jobs": {"jobs_programados"},
+    "conectividad": {"conectividad"},
+    "disponibilidad": {"disponibilidad"},
+    "deadlock_jvm": {"sincronizacion_jvm"},
+    "bloqueo_jvm": {"sincronizacion_jvm"},
+}
+
+
+def _contexto_documental_concreto(documental: dict, categoria: str) -> str:
+    """Frase auditable y pertinente, sin asignar causalidad a una palabra clave.
+
+    Si un ticket tiene 2 campos con la misma mención, no se suman para inferir
+    número de tickets. Solo se expone el número por campo y su denominador.
+    """
+    total = int(documental.get("examinados_actual") or 0)
+    if total <= 0:
+        return ""
+    relevantes = _CATEGORIAS_RELEVANTES.get(categoria, set())
+    observados = []
+    for campo, nombre in (("causa", "Causa"), ("detalle", "Detalle"), ("solucion", "Solución")):
+        for patron in documental.get(f"categorias_{campo}") or []:
+            clave = patron.get("patron")
+            cantidad = int(patron.get("actual") or 0)
+            if cantidad > 0 and (not relevantes or clave in relevantes):
+                observados.append((cantidad, nombre, clave))
+    if not observados:
+        return ""
+    cantidad, nombre, clave = max(observados, key=lambda p: (p[0], p[1] == "Causa"))
+    etiqueta = _ETIQUETAS_DOCUMENTALES.get(clave, "un patrón técnico")
+    return (
+        f"En {cantidad} de {total} tickets examinados se encontraron referencias "
+        f"a {etiqueta} en el campo {nombre}. Es un indicio documental para "
+        "priorizar la revisión de los eventos correspondientes."
+    )
 
 
 def _plan_proyecto(factores: list[dict], documental: dict) -> dict[str, str]:
@@ -571,26 +889,10 @@ def _plan_proyecto(factores: list[dict], documental: dict) -> dict[str, str]:
         )
         indicador = "Conteo semanal de incidentes de los tipos y alertas afectados."
 
-    etiquetas = {
-        "bloqueos_concurrencia": "bloqueos o concurrencia",
-        "capacidad_espacio": "capacidad o espacio",
-        "consultas_rendimiento": "consultas y rendimiento",
-        "jobs_programados": "tareas programadas",
-        "conectividad": "conectividad",
-        "respaldo": "respaldos",
-        "disponibilidad": "disponibilidad",
-        "sincronizacion_jvm": "sincronización JVM",
-    }
-    causas = documental.get("categorias_causa") or []
-    if causas:
-        primera = causas[0]
-        nombre = etiquetas.get(primera["patron"], primera["patron"])
-        hipotesis += (
-            f" Adicionalmente, {primera['actual']} registros examinados del mes actual "
-            f"contienen menciones de {nombre} en el campo Causa; "
-            "deben contrastarse con registros operativos antes de atribuirles el aumento."
-        )
-        accion += " Revisar la documentación Causa/Solucion de los tickets relacionados."
+    contexto = _contexto_documental_concreto(documental, perfil["categoria"])
+    if contexto:
+        hipotesis = f"{hipotesis} {contexto}"
+        accion += " Contrastar estos registros documentales con los eventos de monitoreo del mismo período."
 
     return {
         "diagnostico_tecnico": hipotesis,
@@ -658,18 +960,26 @@ def _explicaciones_proyecto(
                 f"(variación neta {p['delta']:+d}). No se identificaron aumentos "
                 "positivos entre los cruces recuperados para este proyecto."
             )
+        if tipos:
+            suma_tipos_destacados = sum(f["delta"] for f in tipos)
+            saldo_restante = int(p["delta"]) - suma_tipos_destacados
+            etiqueta = ("El tipo destacado suma" if len(tipos) == 1
+                        else f"Los {len(tipos)} tipos destacados suman")
+            interpretacion += (
+                f" {etiqueta} una variación de "
+                f"{suma_tipos_destacados:+d}; los demás tipos no mostrados "
+                f"tienen un saldo neto de {saldo_restante:+d}."
+            )
         if descripciones:
             a = descripciones[0]
             interpretacion += (f" La descripción '{a['nombre']}' registró {a['delta']:+d} "
                                "tickets; requiere contraste con evidencias técnicas.")
-        catalogo_causa = doc.get("categorias_causa") or []
-        if catalogo_causa:
-            principal_causa = catalogo_causa[0]
-            interpretacion += (
-                f" En la muestra reciente de campos Causa se clasificaron "
-                f"{principal_causa['actual']} menciones como '{principal_causa['patron']}'. "
-                "Es documentación de tickets, no verificación de causa raíz."
-            )
+        # El hallazgo ya contiene el cambio real por tipo y por alerta; se añade
+        # únicamente documentación pertinente al síntoma, con denominador.
+        perfil_foco = _perfil_alerta(descripciones[0]["nombre"])["categoria"] if descripciones else "sin_clasificar"
+        contexto_doc = _contexto_documental_concreto(doc, perfil_foco)
+        if contexto_doc:
+            interpretacion += f" {contexto_doc}"
         plan = _plan_proyecto(factores, doc)
         resultado_final.append({
             "proyecto": p["nombre"], "anterior": p["anterior"],
@@ -686,6 +996,36 @@ def _explicaciones_proyecto(
             "indicador_seguimiento": plan["indicador_seguimiento"],
         })
     return resultado_final
+
+
+def _auditar_conciliacion_sql(resultado: dict) -> None:
+    """Invariantes contables antes de solicitar narrativa a OpenAI.
+
+    Nunca suma tipos con descripciones, porque son dimensiones distintas.
+    Una suma inconsistente debe detener la entrega antes de mostrar una
+    historia de IA que contradiga sus cifras de SQL Server.
+    """
+    comparacion = resultado["comparacion"]
+    delta = comparacion.get("delta")
+    if delta is None:
+        return
+    if int(comparacion["tickets_actual"]) - int(comparacion["tickets_anterior"]) != int(delta):
+        raise RuntimeError("IA_CALIDAD_DELTA_GLOBAL_NO_CONCILIA")
+    saldo_proyectos = (sum(int(p["delta"]) for p in resultado["proyectos"])
+                       + int(resultado["otros_proyectos_delta"]))
+    if saldo_proyectos != int(delta):
+        raise RuntimeError("CONCILIACION_MENSUAL_INCORRECTA")
+    for p in resultado.get("explicaciones_por_proyecto", []):
+        if int(p["actual"]) - int(p["anterior"]) != int(p["delta"]):
+            raise RuntimeError("IA_CALIDAD_DELTA_PROYECTO_NO_CONCILIA")
+        for dimension, residual in (("tipo_incidente", "otros_tipos_delta"),
+                                    ("descripcion", "otras_descripciones_delta")):
+            factores = [f for f in p["factores"] if f["dimension"] == dimension]
+            if any(int(f["actual"]) - int(f["anterior"]) != int(f["delta"])
+                   for f in factores):
+                raise RuntimeError("IA_CALIDAD_DELTA_FACTOR_NO_CONCILIA")
+            if sum(int(f["delta"]) for f in factores) + int(p[residual]) != int(p["delta"]):
+                raise RuntimeError("IA_CALIDAD_SALDO_FACTORES_NO_CONCILIA")
 
 
 def _resumen_evolucion_mensual(resultado: dict) -> str:
@@ -741,8 +1081,16 @@ def _resumen_incremento(resultado: dict) -> str:
         tipos = [f for f in principal["factores"] if f["dimension"] == "tipo_incidente"]
         if tipos:
             foco = tipos[0]
-            partes.append(f"Dentro de ese proyecto, el tipo '{foco['nombre']}' aportó {foco['delta']:+d} tickets; "
-                          f"el resto de tipos presenta una variación neta de {principal['otros_tipos_delta']:+d}.")
+            suma_destacada = sum(int(f["delta"]) for f in tipos)
+            resto = int(principal.get("delta", suma_destacada + int(principal.get("otros_tipos_delta", 0)))) - suma_destacada
+            etiqueta = ("El tipo destacado aportó" if len(tipos) == 1
+                        else f"Los {len(tipos)} tipos destacados aportaron")
+            partes.append(
+                f"Dentro de ese proyecto, el tipo '{foco['nombre']}' aportó "
+                f"{foco['delta']:+d} tickets. {etiqueta} "
+                f"en conjunto {suma_destacada:+d}; los demás tipos "
+                f"no mostrados tuvieron un saldo neto de {resto:+d}."
+            )
     partes.append("Las diferencias muestran factores de concentración, no prueban la causa raíz; "
                   "para confirmarla se requieren evidencias del campo Causa, logs y eventos correlacionados.")
     return " ".join(partes)
@@ -777,13 +1125,29 @@ def _hechos_locales(resultado: dict) -> dict[str, str]:
         "T01": (f"Los incidentes pasaron de {c['tickets_anterior']} en {_nombre_mes(c['periodo_anterior'])} "
                 f"a {c['tickets_actual']} en {_nombre_mes(c['periodo_actual'])} (delta {c['delta']:+d}).")
     }
+    proyectos_detalle = {
+        p["proyecto"]: p for p in resultado.get("explicaciones_por_proyecto", [])
+        if isinstance(p, dict) and p.get("proyecto")
+    }
     for campo, prefijo in (("proyectos", "proyecto"), ("tipos", "tipo"),
                            ("descripciones", "descripción")):
         for e in resultado[campo]:
-            hechos[e["evidencia_id"]] = (
-                f"El {prefijo} '{e['nombre']}' pasó de {e['anterior']} a {e['actual']} "
-                f"incidentes (delta {e['delta']:+d})."
-            )
+            hecho = (f"El {prefijo} '{e['nombre']}' pasó de {e['anterior']} a "
+                     f"{e['actual']} incidentes (delta {e['delta']:+d}).")
+            if campo == "proyectos" and e["nombre"] in proyectos_detalle:
+                detalle = proyectos_detalle[e["nombre"]]
+                tipos = [f for f in detalle.get("factores", []) if f.get("dimension") == "tipo_incidente"]
+                if tipos:
+                    principal = tipos[0]
+                    subtotal_tipos = sum(int(f["delta"]) for f in tipos)
+                    residual = int(e["delta"]) - subtotal_tipos
+                    etiqueta = ("El tipo destacado sumó" if len(tipos) == 1
+                                else f"Los {len(tipos)} tipos destacados sumaron")
+                    hecho += (f" Dentro de ese proyecto, el tipo '{principal['nombre']}' "
+                              f"registró {principal['delta']:+d} incidentes. "
+                              f"{etiqueta} {subtotal_tipos:+d}; "
+                              f"los tipos no mostrados tuvieron saldo neto {residual:+d}.")
+            hechos[e["evidencia_id"]] = hecho
     for campo in ("cruces_proyecto_tipo", "cruces_proyecto_descripcion"):
         for e in resultado[campo]:
             hechos[e["evidencia_id"]] = (
@@ -816,74 +1180,778 @@ def _hechos_locales(resultado: dict) -> dict[str, str]:
 
 
 def _fallback_diagnostico(resultado: dict) -> None:
+    """Hallazgos/acciones utilizables aunque el proveedor IA esté indisponible."""
     comp = resultado["comparacion"]
-    texto = ("El aumento debe desglosarse por proyectos y tipos antes de atribuir "
-             "una causa; las variaciones no demuestran fallas técnicas.") if comp["delta"] > 0 else (
-             "La variación observada requiere contrastar el período y la clasificación "
-             "de los tickets, sin inferir cambios de calidad del servicio.")
+    hechos = _hechos_locales(resultado)
     resultado["hallazgos"] = [{
-        "evidencia_id": "T01", "hecho_verificado": _hechos_locales(resultado)["T01"],
-        "interpretacion": texto,
+        "evidencia_id": "T01", "hecho_verificado": hechos["T01"],
+        "interpretacion": (
+            "La variación mensual permite priorizar los proyectos y tipos que "
+            "concentran los aumentos, sin sumar dimensiones que se superponen."
+        ),
     }]
-    if resultado["proyectos"]:
-        p = resultado["proyectos"][0]
-        resultado["hallazgos"].append({
-            "evidencia_id": p["evidencia_id"],
-            "hecho_verificado": _hechos_locales(resultado)[p["evidencia_id"]],
-            "interpretacion": "Esta agrupación permite localizar dónde se concentra la diferencia registrada.",
-        })
     resultado["hipotesis"] = []
-    if any(e["patrones"] for e in resultado["evidencias_tecnicas"]):
-        e = next(e for e in resultado["evidencias_tecnicas"] if e["patrones"])
+    resultado["acciones"] = []
+
+    for p in resultado.get("explicaciones_por_proyecto", [])[:3]:
+        contribucion = next((item for item in resultado["proyectos"]
+                             if item["nombre"] == p["proyecto"]), None)
+        if not contribucion:
+            continue
+        codigo = contribucion["evidencia_id"]
+        resultado["hallazgos"].append({
+            "evidencia_id": codigo,
+            "hecho_verificado": hechos[codigo],
+            "interpretacion": p["diagnostico_tecnico"],
+        })
+        resultado["acciones"].append({
+            "evidencia_id": codigo,
+            "accion": p["accion_recomendada"],
+            "entregable_verificable": p["como_verificar"],
+            "requiere_aprobacion": True,
+        })
+
+    # La evidencia de menciones por sí sola nunca demuestra causa compartida.
+    for evidencia in resultado.get("evidencias_tecnicas", []):
+        patrones = evidencia.get("patrones") or []
+        if not patrones:
+            continue
+        principal = max(patrones, key=lambda fila: int(fila.get("actual", 0)))
         resultado["hipotesis"].append({
-            "evidencia_id": e["evidencia_id"],
-            "hipotesis": "Las menciones técnicas repetidas podrían señalar un conjunto de eventos a revisar, pero no acreditan una causa común.",
-            "como_verificar": "Contrastar los tickets examinados con logs y cronología de alertas; documentar coincidencias y descartar negaciones.",
+            "evidencia_id": evidencia["evidencia_id"],
+            "hipotesis": (
+                f"Las referencias a '{principal['patron']}' en el mes analizado "
+                "podrían corresponder a eventos operativos recurrentes de los tickets examinados."
+            ),
+            "como_verificar": (
+                "Identificar el mismo conjunto de tickets en Detalle, Causa y Solución; "
+                "contrastar sus horarios con logs, métricas y cronología de alertas."
+            ),
             "requiere_validacion": True,
         })
-    resultado["acciones"] = [{
-        "evidencia_id": "T01",
-        "accion": "Comparar los tickets de ambos meses por proyecto, tipo y descripción; priorizar las diferencias positivas y revisar los casos relacionados.",
-        "entregable_verificable": "Matriz de variaciones y evidencias de eventos repetidos revisada por un especialista.",
-        "requiere_aprobacion": True,
-    }]
+        break
+    if not resultado["acciones"]:
+        resultado["acciones"] = [{
+            "evidencia_id": "T01",
+            "accion": "Priorizar las diferencias positivas por proyecto, tipo y descripción y reunir los eventos de mayor recurrencia.",
+            "entregable_verificable": "Matriz de tickets de ambos meses y cronología técnica revisada con el especialista.",
+            "requiere_aprobacion": True,
+        }]
+
+
+# La incertidumbre se conserva en requiere_validacion; esta frase de relleno
+# no aporta un paso técnico concreto en pantalla.
+_MULETILLA_CAUSA = re.compile(
+    r"[;,]?\s*(?:aunque|si bien)\s+no se ha validado una causa t[eé]cnica concreta\.?",
+    re.I,
+)
+_RECOMENDACION_GENERICA = re.compile(
+    r"^(?:realizar|hacer|llevar a cabo|efectuar|revisar|analizar|desagregar|"
+    r"investigar)\s+(?:un |una |los |las |el )?(?:an[aá]lisis|incidentes?|"
+    r"tipos?|datos?|casos?|informaci[oó]n|tendencias?|categor[ií]as?)\b",
+    re.I,
+)
+
+
+def _quitar_muletilla(texto: str) -> str:
+    limpio = _MULETILLA_CAUSA.sub("", texto).strip(" ;,")
+    return limpio or texto
+
+
+def _plan_segun_evidencia(resultado: dict, codigo: str) -> dict | None:
+    """Relaciona Pxx con su proyecto; no usa IDs inferidos por el modelo."""
+    proyecto = next((p["nombre"] for p in resultado["proyectos"]
+                     if p["evidencia_id"] == codigo), None)
+    if proyecto is None:
+        return None
+    return next((p for p in resultado.get("explicaciones_por_proyecto", [])
+                 if p["proyecto"] == proyecto), None)
+
+
+def _perfiles_reales_proyecto(proyecto: dict) -> list[dict[str, str]]:
+    """Perfiles deducidos de TODOS los factores positivos del proyecto.
+
+    Una descripción es un indicio y no excluye otras categorías con crecimiento;
+    validar solo la primera descripción provocaba falsos rechazos de OpenAI.
+    """
+    perfiles: list[dict[str, str]] = []
+    vistos: set[tuple[str, str]] = set()
+    for factor in sorted(
+        proyecto.get("factores") or [],
+        key=lambda f: -int(f.get("delta") or 0),
+    ):
+        if int(factor.get("delta") or 0) <= 0:
+            continue
+        perfil = _perfil_alerta(str(factor.get("nombre") or ""))
+        if perfil["categoria"] == "sin_clasificar":
+            continue
+        clave = (perfil["categoria"], perfil["tecnologia"])
+        if clave not in vistos:
+            vistos.add(clave)
+            perfiles.append(perfil)
+    return perfiles
+
+
+def _advertencias_foco_proyectos(resultado: dict) -> list[str]:
+    """Auditoria conservadora sin conversion a fallback ni rechazo de IA valida.
+
+    Solo alerta cuando el principal TIPO reconocible crece mucho mas que los
+    secundarios y la accion propuesta no menciona su categoria tecnica.
+    Las clasificaciones del titulo NO demuestran causa raiz.
+    """
+    ids = {p["nombre"]: p["evidencia_id"] for p in resultado.get("proyectos", [])}
+    pendientes: list[str] = []
+    for proyecto in resultado.get("explicaciones_por_proyecto", []):
+        tipos = sorted(
+            (f for f in proyecto.get("factores", [])
+             if f.get("dimension") == "tipo_incidente" and int(f.get("delta") or 0) > 0),
+            key=lambda f: -int(f["delta"]),
+        )
+        if not tipos:
+            continue
+        dominante = tipos[0]
+        perfil = _perfil_alerta(dominante["nombre"])
+        if perfil["categoria"] == "sin_clasificar":
+            continue
+        segundo = int(tipos[1]["delta"]) if len(tipos) > 1 else 0
+        # Si varios factores tienen pesos semejantes, no imponer foco exclusivo.
+        if segundo * 2 > int(dominante["delta"]):
+            continue
+        accion = str(proyecto.get("accion_recomendada") or "")
+        if not _recomendacion_pertinente(perfil, {"accion_sugerida": accion}):
+            ref = ids.get(proyecto.get("proyecto"))
+            if ref:
+                pendientes.append(ref)
+    return pendientes
+
+
+class ValidacionNarrativaIAError(ValueError):
+    """Error de texto IA con metadatos seguros para soporte, nunca texto del ticket."""
+
+    def __init__(self, codigo: str, seccion: str, referencia: str = "", campo: str = "", motivo: str = ""):
+        super().__init__(codigo)
+        self.seccion = seccion
+        self.referencia = referencia if re.fullmatch(r"(?:T|P|K|D|X|Y|S|E)\d{2}", referencia or "") else "sin_ref"
+        self.campo = campo
+        self.motivo = motivo
+
+
+def _numeros_verificados_t01(resultado: dict) -> set[str]:
+    """Solo cifras de SQL disponibles para explicar T01, no números generados libremente.
+
+    Conservar el número en una frase IA es admisible si está en los datos reales;
+    tener cifras no es un error por sí mismo. No se habilita para otros textos.
+    """
+    comp = resultado.get("comparacion") or {}
+    valores = set()
+    for campo in ("tickets_anterior", "tickets_actual", "delta", "variacion_porcentual"):
+        valor = comp.get(campo)
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            valores.add(str(valor).replace(".", ","))
+            valores.add(str(valor))
+            if valor < 0:
+                valores.add(str(abs(valor)))
+    for campo in ("periodo_anterior", "periodo_actual"):
+        periodo = str(comp.get(campo) or "")
+        if re.fullmatch(r"\d{4}-\d{2}", periodo):
+            valores.update(periodo.split("-"))
+            valores.add(str(int(periodo[-2:])))
+    meses = resultado.get("evolucion_mensual") or []
+    for fila in meses:
+        for campo in ("tickets", "delta", "variacion_porcentual"):
+            valor = fila.get(campo)
+            if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+                valores.add(str(valor))
+                valores.add(str(valor).replace(".", ","))
+                if valor < 0:
+                    valores.add(str(abs(valor)))
+    if len(meses) >= 2:
+        valores.update((str(len(meses)), str(len(meses) - 1)))
+        valores.add(str(sum(int(f.get("delta") or 0) > 0 for f in meses[1:])))
+    return valores
+
+
+def _validar_texto_con_contexto(
+    valor: Any, seccion: str, referencia: str, campo: str,
+    *, cifras_verificadas: set[str] | None = None,
+) -> str:
+    """Rechaza inventos, pero admite en T01 cifras que ya constan en SQL."""
+    try:
+        if cifras_verificadas is not None and isinstance(valor, str) and re.search(r"\d", valor):
+            numeros = re.findall(r"(?<![\w])\d+(?:[.,]\d+)?(?![\w])", valor)
+            if numeros and all(n in cifras_verificadas for n in numeros):
+                texto = valor.strip()
+                if not 15 <= len(texto) <= 500:
+                    raise ValueError("NARRATIVA_IA_INVALIDA")
+                return _quitar_muletilla(proveedor.validar_precision_tecnica(texto))
+        return _quitar_muletilla(proveedor.validar_texto(valor))
+    except ValueError as exc:
+        motivo = "texto_no_valido"
+        if not isinstance(valor, str):
+            motivo = "tipo_no_texto"
+        elif len(valor.strip()) < 15:
+            motivo = "texto_demasiado_corto"
+        elif len(valor.strip()) > 500:
+            motivo = "texto_demasiado_largo"
+        elif re.search(r"\d", valor):
+            motivo = "contiene_cifras_no_verificadas"
+        elif str(exc) == "NARRATIVA_IA_NO_SUSTENTADA":
+            motivo = "afirmacion_no_sustentada"
+        raise ValidacionNarrativaIAError(str(exc), seccion, referencia, campo, motivo) from exc
+
+
+def _registrar_fallo_narrativa(error: ValueError, *, etapa: str, intento: int) -> None:
+    """Log de metadatos, sin nombres, texto generado, prompt ni datos SQL privados."""
+    logger.warning(
+        "IA tendencias validacion: etapa=%s intento=%d seccion=%s referencia=%s campo=%s motivo=%s codigo=%s",
+        etapa, intento, getattr(error, "seccion", "estructura"),
+        getattr(error, "referencia", "sin_ref"), getattr(error, "campo", "ninguno"),
+        getattr(error, "motivo", "incompleto_o_impertinente"), str(error),
+    )
+
+
+_CAMPOS_PROYECTO_IA = (
+    "diagnostico_tecnico", "accion_recomendada", "como_verificar",
+    "accion_preventiva", "indicador_seguimiento",
+)
+
+
+def _validar_campo_proyecto_ia(proyecto: dict, referencia: str, campo: str, valor: Any) -> str:
+    """Cada campo conserva su origen OpenAI y se valida antes de acumularse."""
+    texto = _validar_texto_con_contexto(valor, "proyectos", referencia, campo)
+    if campo == "diagnostico_tecnico" and _CAUSALIDAD_CONFIRMADA_SIN_EVIDENCIA.search(
+        _texto_para_pertinencia(texto)
+    ):
+        raise ValidacionNarrativaIAError(
+            "PROYECTO_IA_IMPERTINENTE", "proyectos", referencia,
+            campo, "causa_raiz_afirmada_sin_verificacion",
+        )
+    if campo == "accion_recomendada":
+        if _RECOMENDACION_GENERICA.search(texto):
+            raise ValidacionNarrativaIAError(
+                "PROYECTO_IA_IMPERTINENTE", "proyectos", referencia, campo, "accion_generica",
+            )
+        perfiles = _perfiles_reales_proyecto(proyecto)
+        if perfiles and not any(
+            _recomendacion_pertinente(perfil, {"accion_sugerida": texto})
+            for perfil in perfiles
+        ):
+            raise ValidacionNarrativaIAError(
+                "PROYECTO_IA_IMPERTINENTE", "proyectos", referencia,
+                campo, "perfil_no_coincide",
+            )
+    return texto
+
+
+def _validar_campos_proyecto_ia(proyecto: dict, item: dict) -> dict[str, str]:
+    """Exige cinco campos válidos de IA, sin completar ninguno mediante reglas."""
+    referencia = str(item.get("evidencia_id") or "")
+    return {
+        campo: _validar_campo_proyecto_ia(proyecto, referencia, campo, item.get(campo))
+        for campo in _CAMPOS_PROYECTO_IA
+    }
+
+
+def _recolectar_proyectos_ia_validos(
+    resultado: dict, narracion: dict, acumulados: dict[str, dict],
+    fragmentos: dict[str, dict[str, str]] | None = None,
+) -> dict:
+    """Conserva textos de OpenAI ya válidos aunque otro campo de Pxx sea rechazado.
+
+    Un Pxx solo se considera terminado con sus CINCO textos válidos. La opción
+    fragmentos mantiene compatibilidad con los consumidores de esta función.
+    """
+    referencias = {p["nombre"]: p["evidencia_id"] for p in resultado["proyectos"]}
+    proyectos = {
+        referencias[p["proyecto"]]: p
+        for p in resultado["explicaciones_por_proyecto"]
+        if p["proyecto"] in referencias
+    }
+    vistos_en_respuesta: set[str] = set()
+    for item in narracion.get("proyectos") or []:
+        if not isinstance(item, dict):
+            continue
+        codigo = item.get("evidencia_id")
+        if not isinstance(codigo, str) or codigo not in proyectos:
+            continue
+        if codigo in vistos_en_respuesta or codigo in acumulados:
+            continue
+        vistos_en_respuesta.add(codigo)
+        proyecto = proyectos[codigo]
+        if fragmentos is None:
+            try:
+                _validar_campos_proyecto_ia(proyecto, item)
+            except ValueError as exc:
+                if str(exc) not in {"NARRATIVA_IA_INVALIDA", "PROYECTO_IA_IMPERTINENTE"}:
+                    raise
+                _registrar_fallo_narrativa(exc, etapa="recoleccion_proyecto", intento=0)
+                continue
+            acumulados[codigo] = item
+            continue
+
+        # Cada campo se valida por separado. Una acción genérica no descarta
+        # diagnóstico, comprobación, prevención e indicador ya pertinentes.
+        piezas = fragmentos.setdefault(codigo, {})
+        for campo in _CAMPOS_PROYECTO_IA:
+            if campo in piezas:
+                continue
+            try:
+                piezas[campo] = _validar_campo_proyecto_ia(
+                    proyecto, codigo, campo, item.get(campo),
+                )
+            except ValueError as exc:
+                if str(exc) not in {"NARRATIVA_IA_INVALIDA", "PROYECTO_IA_IMPERTINENTE"}:
+                    raise
+                _registrar_fallo_narrativa(exc, etapa="recoleccion_campo_proyecto", intento=0)
+        if len(piezas) == len(_CAMPOS_PROYECTO_IA):
+            candidato = {"evidencia_id": codigo, **piezas}
+            # Validación integral antes de publicar o marcar completo.
+            _validar_campos_proyecto_ia(proyecto, candidato)
+            acumulados[codigo] = candidato
+    return {
+        **narracion,
+        "proyectos": [acumulados[codigo] for codigo in proyectos if codigo in acumulados],
+    }
+
+
+def _foco_por_tipo_pendiente(resultado: dict, respuestas: dict[str, dict]) -> list[str]:
+    """Audita las acciones de IA ANTES de aplicarlas, sin usar nombres en OpenAI."""
+    referencias = {p["nombre"]: p["evidencia_id"] for p in resultado.get("proyectos", [])}
+    copias = []
+    for proyecto in resultado.get("explicaciones_por_proyecto", []):
+        codigo = referencias.get(proyecto.get("proyecto"))
+        respuesta = respuestas.get(codigo)
+        if not respuesta:
+            continue
+        tipos = [f for f in proyecto.get("factores", [])
+                 if f.get("dimension") == "tipo_incidente" and int(f.get("delta") or 0) > 0]
+        # Un crecimiento pequeño no impone artificialmente un foco exclusivo.
+        if not tipos or max(int(f["delta"]) for f in tipos) < 5:
+            continue
+        copias.append({**proyecto, "accion_recomendada": respuesta["accion_recomendada"]})
+    return _advertencias_foco_proyectos({
+        "proyectos": resultado.get("proyectos", []),
+        "explicaciones_por_proyecto": copias,
+    })
+
+
+def _refinar_foco_proyectos_ia(
+    resultado: dict, contexto: dict, respuestas: dict[str, dict], traza: str,
+) -> None:
+    """Recupera SOLO acciones desenfocadas conservando las otras cuatro piezas IA.
+
+    Una revisión opcional no genera 503: si OpenAI no corrige el foco tras
+    intentos acotados, la respuesta previamente validada mantiene advertencia.
+    Nunca se crea una acción local ni se acepta un texto sin validar.
+    """
+    pendientes = _foco_por_tipo_pendiente(resultado, respuestas)
+    referencias = {p["nombre"]: p["evidencia_id"] for p in resultado.get("proyectos", [])}
+    proyectos = {
+        referencias[p["proyecto"]]: p
+        for p in resultado.get("explicaciones_por_proyecto", [])
+        if p.get("proyecto") in referencias
+    }
+    for codigo in pendientes:
+        proyecto = proyectos.get(codigo)
+        if proyecto is None or codigo not in respuestas:
+            continue
+        tipos = sorted(
+            (f for f in proyecto.get("factores", [])
+             if f.get("dimension") == "tipo_incidente" and int(f.get("delta") or 0) > 0),
+            key=lambda f: -int(f["delta"]),
+        )
+        if not tipos:
+            continue
+        dominante = tipos[0]
+        categoria = _perfil_alerta(str(dominante.get("nombre") or ""))["categoria"]
+        if categoria == "sin_clasificar":
+            continue
+
+        consulta = _contexto_para_proyecto(contexto, codigo)
+        # Se envían únicamente categorías cerradas y deltas, nunca el título ni
+        # el nombre real del proyecto. El schema del proveedor requiere cinco
+        # campos, pero aquí SOLO se considera la nueva acción.
+        foco = {
+            "disponibilidad": "estado de instancia/servicio, periodos de indisponibilidad, logs y eventos de caída",
+            "capacidad": "espacio de disco/filesystem/tablespace, crecimiento, capacidad y umbrales",
+            "sesiones_largas": "duración de sesiones, consultas, planes y eventos de espera",
+            "bloqueos_bd": "sesiones bloqueadoras, transacciones, locks y esperas",
+            "deadlock_jvm": "thread dumps, hilos BLOCKED/WAITING, locks y monitores JVM",
+            "respaldo": "logs y resultados de backups/restauración",
+            "conectividad": "timeouts, conexiones, listeners y registros de red",
+            "rendimiento": "CPU, latencia, rendimiento, consultas y métricas de carga",
+            "jobs": "registros, horarios, duración y dependencias de jobs",
+        }.get(categoria, "registros y métricas del síntoma predominante")
+
+        # No invocar indefinidamente al modelo ni desperdiciar los demás campos.
+        # Tres oportunidades independientes para una sola acción desenfocada.
+        for intento in range(1, 4):
+            consulta["nota_revision"] = (
+                "REVISIÓN DIRIGIDA DE CALIDAD. Mantén evidencia_id del único Pxx requerido. "
+                "Debes corregir exclusivamente accion_recomendada: la propuesta anterior "
+                "investigaba un factor secundario y omitía el TIPO dominante. "
+                f"La categoría técnica predominante es {categoria}; su delta verificado "
+                f"es {int(dominante['delta']):+d}. La nueva accion_recomendada debe "
+                f"investigar explícitamente {foco}, con correlación temporal y "
+                "evidencia verificable. No asegures una causa raíz ni propongas "
+                "cambios productivos sin aprobación. Los cinco campos son requeridos "
+                "por el esquema JSON, pero solo se revisará la acción. "
+                "Incluye también hallazgo y acción global T01 para el esquema."
+            )
+            try:
+                parcial, _modelo = proveedor.solicitar_json(consulta, "tendencias")
+                item = next(
+                    (x for x in (parcial.get("proyectos") or [])
+                     if isinstance(x, dict) and x.get("evidencia_id") == codigo),
+                    None,
+                ) if isinstance(parcial, dict) else None
+                if item is None:
+                    logger.warning(
+                        "IA tendencias foco_revision: traza=%s referencia=%s intento=%d estado=sin_respuesta",
+                        traza, codigo, intento,
+                    )
+                    continue
+                accion = _validar_campo_proyecto_ia(
+                    proyecto, codigo, "accion_recomendada", item.get("accion_recomendada"),
+                )
+                candidato = {**respuestas[codigo], "accion_recomendada": accion}
+                if codigo in _foco_por_tipo_pendiente(
+                    resultado, {**respuestas, codigo: candidato},
+                ):
+                    logger.warning(
+                        "IA tendencias foco_revision: traza=%s referencia=%s intento=%d estado=secundario",
+                        traza, codigo, intento,
+                    )
+                    continue
+                # Se conservan literalmente los demás cuatro campos validados
+                # de OpenAI. Ningún texto se genera mediante reglas locales.
+                respuestas[codigo] = candidato
+                logger.info(
+                    "IA tendencias foco_corregido: traza=%s referencia=%s intento=%d campo=accion_recomendada",
+                    traza, codigo, intento,
+                )
+                break
+            except Exception as exc:
+                logger.warning(
+                    "IA tendencias foco_revision: traza=%s referencia=%s intento=%d "
+                    "estado=no_recuperado codigo=%s",
+                    traza, codigo, intento, _fallo_ia(exc).codigo,
+                )
+        else:
+            logger.warning(
+                "IA tendencias foco_pendiente: traza=%s referencia=%s intentos=3",
+                traza, codigo,
+            )
+
+
+def _recuperar_campos_proyecto_ia(
+    resultado: dict, contexto: dict, referencia: str,
+    acumulados: dict[str, dict], fragmentos: dict[str, dict[str, str]],
+    traza: str,
+) -> str | None:
+    """Rescata piezas Pxx pendientes mediante OpenAI con esquema de un solo campo.
+
+    Solo se llama tras agotar las respuestas completas. Ninguna palabra la crea
+    Python: se exige evidencia_id exacta, campo solicitado y pertinencia del texto.
+    El código de error persiste si ningún intento genera IA válida.
+    """
+    proyecto = _plan_segun_evidencia(resultado, referencia)
+    if proyecto is None:
+        return None
+    partes = fragmentos.setdefault(referencia, {})
+    ultimo_modelo: str | None = None
+    for campo in _CAMPOS_PROYECTO_IA:
+        if campo in partes:
+            continue
+        consulta = _contexto_para_proyecto(contexto, referencia)
+        consulta["modo_generacion"] = "solo_campo_proyecto"
+        consulta["campo_pendiente"] = campo
+        consulta["nota_revision"] = (
+            "GENERA EXCLUSIVAMENTE el campo_pendiente indicado para el único "
+            "evidencia_id solicitado. Devuelve evidencia_id, campo y texto. "
+            "No regreses una lista ni otros campos. Usa exclusivamente los "
+            "factores, perfiles y evidencias anónimas presentes. "
+            "No inventes causas, cifras ni tecnologías. "
+            "Si es una acción, investiga el tipo predominante y propone evidencia "
+            "temporal comprobable; las medidas productivas requieren autorización."
+        )
+        for intento in range(1, 3):
+            try:
+                respuesta, modelo = proveedor.solicitar_json(consulta, "proyecto_campo")
+                ultimo_modelo = modelo
+                if (
+                    not isinstance(respuesta, dict)
+                    or set(respuesta) != {"evidencia_id", "campo", "texto"}
+                    or respuesta.get("evidencia_id") != referencia
+                    or respuesta.get("campo") != campo
+                ):
+                    logger.warning(
+                        "IA tendencias campo_no_recuperado: traza=%s referencia=%s "
+                        "campo=%s intento=%d motivo=estructura_o_referencia",
+                        traza, referencia, campo, intento,
+                    )
+                    continue
+                texto = _validar_campo_proyecto_ia(
+                    proyecto, referencia, campo, respuesta.get("texto"),
+                )
+            except ValueError as exc:
+                if str(exc) not in {"NARRATIVA_IA_INVALIDA", "PROYECTO_IA_IMPERTINENTE"}:
+                    raise
+                _registrar_fallo_narrativa(exc, etapa="recuperacion_campo", intento=intento)
+                continue
+            # Errores del proveedor no se ocultan: autenticación, cuota, red o
+            # políticas de contenido deben conservar su código de error real.
+            partes[campo] = texto
+            logger.info(
+                "IA tendencias campo_recuperado: traza=%s referencia=%s campo=%s intento=%d",
+                traza, referencia, campo, intento,
+            )
+            break
+        if campo not in partes:
+            logger.error(
+                "IA tendencias campo_pendiente: traza=%s referencia=%s campo=%s intentos=2",
+                traza, referencia, campo,
+            )
+            break  # No generar más campos si uno sigue sin respuesta válida.
+    if len(partes) == len(_CAMPOS_PROYECTO_IA):
+        candidato = {"evidencia_id": referencia, **partes}
+        _validar_campos_proyecto_ia(proyecto, candidato)
+        acumulados[referencia] = candidato
+    return ultimo_modelo
+
+
+def _proyectos_ia_validos(resultado: dict, narracion: dict) -> list[tuple[dict, dict]]:
+    """Exige contexto técnico IA para cada proyecto positivo de la comparación.
+
+    Se unen las respuestas por evidencia_id Pxx, no por nombres o títulos libres.
+    """
+    proyectos = resultado.get("explicaciones_por_proyecto", [])
+    if not proyectos:
+        return []
+    datos = narracion.get("proyectos")
+    if not isinstance(datos, list):
+        raise ValueError("PROYECTOS_IA_INCOMPLETOS")
+    por_codigo = {}
+    for item in datos:
+        if not isinstance(item, dict):
+            raise ValueError("NARRATIVA_IA_INVALIDA")
+        codigo = item.get("evidencia_id")
+        if not isinstance(codigo, str) or codigo in por_codigo:
+            raise ValueError("REFERENCIA_IA_INVALIDA")
+        por_codigo[codigo] = item
+    referencias = {p["nombre"]: p["evidencia_id"] for p in resultado["proyectos"]}
+    esperados = {referencias[p["proyecto"]] for p in proyectos}
+    if set(por_codigo) != esperados:
+        raise ValueError("PROYECTOS_IA_INCOMPLETOS")
+    cambios = []
+    for proyecto in proyectos:
+        codigo = referencias[proyecto["proyecto"]]
+        item = por_codigo[codigo]
+        cambios.append((proyecto, _validar_campos_proyecto_ia(proyecto, item)))
+    return cambios
+
+
+def _validar_partes_ia(resultado: dict, narracion: dict, *, exigir_minimos: bool = True) -> tuple[list[dict], list[dict], list[dict]]:
+    """Valida narrativa global por separado de Pxx, para recuperar solo lo inválido."""
+    if not isinstance(narracion, dict):
+        raise ValidacionNarrativaIAError("NARRATIVA_IA_INVALIDA", "global", motivo="json_no_objeto")
+    hechos = _hechos_locales(resultado)
+    for seccion in ("hallazgos", "hipotesis", "acciones"):
+        if not isinstance(narracion.get(seccion), list):
+            raise ValidacionNarrativaIAError(
+                "NARRATIVA_IA_INVALIDA", seccion, motivo="lista_ausente_o_invalida",
+            )
+    hallazgos, hipotesis, acciones = [], [], []
+    for item in narracion["hallazgos"][:4]:
+        if not isinstance(item, dict) or item.get("evidencia_id") not in hechos:
+            raise ValidacionNarrativaIAError("REFERENCIA_IA_INVALIDA", "hallazgos", motivo="referencia_desconocida")
+        ref = item["evidencia_id"]
+        texto = _validar_texto_con_contexto(
+            item.get("interpretacion"), "hallazgos", ref, "interpretacion",
+            cifras_verificadas=_numeros_verificados_t01(resultado) if ref == "T01" else None,
+        )
+        plan = _plan_segun_evidencia(resultado, ref)
+        si_generica = bool(re.search(
+            r"(?:revisar|analizar|profundizar|entender)\s+(?:los |las |la |el )?"
+            r"(?:tipos|categor[ií]as|datos|causas|concentraciones|tendencias)",
+            texto, re.I,
+        ))
+        if plan and si_generica:
+            raise ValidacionNarrativaIAError(
+                "NARRATIVA_IA_INVALIDA", "hallazgos", ref, "interpretacion", "interpretacion_generica",
+            )
+        hallazgos.append({"evidencia_id": ref, "hecho_verificado": hechos[ref],
+                          "interpretacion": texto})
+    for item in narracion["hipotesis"][:3]:
+        if not isinstance(item, dict) or not str(item.get("evidencia_id", "")).startswith(("S", "E")) \
+                or item.get("evidencia_id") not in hechos:
+            raise ValidacionNarrativaIAError("REFERENCIA_IA_INVALIDA", "hipotesis", motivo="referencia_desconocida")
+        ref = item["evidencia_id"]
+        hipotesis.append({
+            "evidencia_id": ref,
+            "hipotesis": _validar_texto_con_contexto(item.get("hipotesis"), "hipotesis", ref, "hipotesis"),
+            "como_verificar": _validar_texto_con_contexto(item.get("como_verificar"), "hipotesis", ref, "como_verificar"),
+            "requiere_validacion": True,
+        })
+    for item in narracion["acciones"][:4]:
+        if not isinstance(item, dict) or item.get("evidencia_id") not in hechos:
+            raise ValidacionNarrativaIAError("REFERENCIA_IA_INVALIDA", "acciones", motivo="referencia_desconocida")
+        ref = item["evidencia_id"]
+        accion = _validar_texto_con_contexto(item.get("accion"), "acciones", ref, "accion")
+        entregable = _validar_texto_con_contexto(item.get("entregable_verificable"), "acciones", ref, "entregable_verificable")
+        if _RECOMENDACION_GENERICA.search(accion):
+            raise ValidacionNarrativaIAError(
+                "NARRATIVA_IA_INVALIDA", "acciones", ref, "accion", "accion_generica",
+            )
+        plan = _plan_segun_evidencia(resultado, ref)
+        if plan:
+            perfiles = _perfiles_reales_proyecto(plan)
+            pertinente = not perfiles or any(
+                _recomendacion_pertinente(perfil, {
+                    "accion_sugerida": accion, "como_verificar": entregable,
+                }) for perfil in perfiles
+            )
+            if _RECOMENDACION_GENERICA.search(accion) or not pertinente:
+                raise ValidacionNarrativaIAError(
+                    "NARRATIVA_IA_INVALIDA", "acciones", ref, "accion",
+                    "accion_generica" if _RECOMENDACION_GENERICA.search(accion) else "perfil_no_coincide",
+                )
+        acciones.append({"evidencia_id": ref, "accion": accion,
+                         "entregable_verificable": entregable, "requiere_aprobacion": True})
+    if exigir_minimos and (not hallazgos or not acciones):
+        raise ValidacionNarrativaIAError(
+            "NARRATIVA_IA_INVALIDA", "global", motivo="faltan_hallazgos_o_acciones",
+        )
+    if len({x["evidencia_id"] for x in hallazgos}) != len(hallazgos):
+        raise ValidacionNarrativaIAError(
+            "NARRATIVA_IA_INVALIDA", "hallazgos", motivo="referencias_duplicadas",
+        )
+    return hallazgos, hipotesis, acciones
+
+
+def _fusionar_partes_ia(acumuladas: dict, nuevas: dict) -> dict:
+    """Conserva una sola interpretación por referencia, priorizando la primera válida."""
+    for seccion in ("hallazgos", "hipotesis", "acciones"):
+        anteriores = acumuladas.setdefault(seccion, [])
+        vistos = {x["evidencia_id"] for x in anteriores}
+        for item in nuevas.get(seccion, []):
+            if item["evidencia_id"] not in vistos and len(anteriores) < (3 if seccion == "hipotesis" else 4):
+                anteriores.append(item)
+                vistos.add(item["evidencia_id"])
+    return acumuladas
+
+
+def _rescatar_partes_ia(resultado: dict, respuesta: dict, *, etapa: str, intento: int) -> dict:
+    """Acepta únicamente elementos IA validados; no descarta el lote por uno genérico.
+
+    Un texto con números inventados se rechaza. Las violaciones de precisión
+    semántica de alta confianza detienen la petición y nunca se mezclan con textos.
+    """
+    if not isinstance(respuesta, dict):
+        raise ValidacionNarrativaIAError("NARRATIVA_IA_INVALIDA", "global", motivo="json_no_objeto")
+    encontrados = {"hallazgos": [], "hipotesis": [], "acciones": []}
+    for seccion in encontrados:
+        elementos = respuesta.get(seccion)
+        if not isinstance(elementos, list):
+            _registrar_fallo_narrativa(
+                ValidacionNarrativaIAError("NARRATIVA_IA_INVALIDA", seccion, motivo="lista_invalida"),
+                etapa=etapa, intento=intento,
+            )
+            continue
+        for elemento in elementos[:5]:
+            propuesta = {"hallazgos": [], "hipotesis": [], "acciones": []}
+            propuesta[seccion] = [elemento]
+            try:
+                _validar_partes_ia(resultado, propuesta, exigir_minimos=False)
+            except ValueError as exc:
+                _registrar_fallo_narrativa(exc, etapa=etapa, intento=intento)
+                if str(exc) == "NARRATIVA_IA_NO_SUSTENTADA":
+                    raise
+                continue
+            if elemento["evidencia_id"] not in {x["evidencia_id"] for x in encontrados[seccion]}:
+                encontrados[seccion].append(elemento)
+    return encontrados
+
+
+def _completar_desde_proyectos_ia(resultado: dict, partes: dict, proyectos_ia: dict[str, dict]) -> dict:
+    """Reutiliza SOLO textos ya generados y validados por OpenAI para Pxx.
+
+    No genera narración por reglas: el hecho verificado proviene de SQL y los
+    textos de cada Pxx fueron validados mediante _validar_campos_proyecto_ia.
+    """
+    adicionales = {"hallazgos": [], "hipotesis": [], "acciones": []}
+    for ref in [p["evidencia_id"] for p in resultado.get("proyectos", [])]:
+        if ref not in proyectos_ia:
+            continue
+        texto_ia = proyectos_ia[ref]
+        adicionales["hallazgos"].append({
+            "evidencia_id": ref, "interpretacion": texto_ia["diagnostico_tecnico"],
+        })
+        adicionales["acciones"].append({
+            "evidencia_id": ref, "accion": texto_ia["accion_recomendada"],
+            "entregable_verificable": texto_ia["como_verificar"],
+        })
+    validadas = _rescatar_partes_ia(resultado, adicionales, etapa="proyectos_ia", intento=0)
+    _fusionar_partes_ia(partes, validadas)
+    return partes
 
 
 def _incorporar_ia_diagnostico(resultado: dict, narracion: dict) -> None:
+    """Aplica todo atómicamente después de validar TODAS las secciones IA."""
     if not isinstance(narracion, dict):
         raise ValueError("NARRATIVA_IA_INVALIDA")
-    hechos = _hechos_locales(resultado)
-    hallazgos, hipotesis, acciones = [], [], []
-    for item in narracion.get("hallazgos", [])[:4]:
-        if not isinstance(item, dict) or item.get("evidencia_id") not in hechos:
-            raise ValueError("REFERENCIA_IA_INVALIDA")
-        hallazgos.append({
-            "evidencia_id": item["evidencia_id"],
-            "hecho_verificado": hechos[item["evidencia_id"]],
-            "interpretacion": proveedor.validar_texto(item.get("interpretacion")),
-        })
-    for item in narracion.get("hipotesis", [])[:3]:
-        if not isinstance(item, dict) or not str(item.get("evidencia_id", "")).startswith(("S", "E")) \
-                or item.get("evidencia_id") not in hechos:
-            raise ValueError("REFERENCIA_IA_INVALIDA")
-        hipotesis.append({
-            "evidencia_id": item["evidencia_id"],
-            "hipotesis": proveedor.validar_texto(item.get("hipotesis")),
-            "como_verificar": proveedor.validar_texto(item.get("como_verificar")),
-            "requiere_validacion": True,
-        })
-    for item in narracion.get("acciones", [])[:4]:
-        if not isinstance(item, dict) or item.get("evidencia_id") not in hechos:
-            raise ValueError("REFERENCIA_IA_INVALIDA")
-        acciones.append({
-            "evidencia_id": item["evidencia_id"],
-            "accion": proveedor.validar_texto(item.get("accion")),
-            "entregable_verificable": proveedor.validar_texto(item.get("entregable_verificable")),
-            "requiere_aprobacion": True,
-        })
-    if not hallazgos or not acciones or len({x["evidencia_id"] for x in hallazgos}) != len(hallazgos):
-        raise ValueError("NARRATIVA_IA_INVALIDA")
+    proyectos_validados = _proyectos_ia_validos(resultado, narracion)
+    hallazgos, hipotesis, acciones = _validar_partes_ia(resultado, narracion)
+    for proyecto, campos in proyectos_validados:
+        proyecto.update(campos)
+        proyecto["interpretacion"] = (
+            proyecto["interpretacion"] + " Interpretación técnica: " + campos["diagnostico_tecnico"]
+        )
     resultado["hallazgos"], resultado["hipotesis"], resultado["acciones"] = hallazgos, hipotesis, acciones
+
+
+def _contexto_para_proyecto(contexto: dict, referencia: str) -> dict:
+    """Solo T01 y Pxx seleccionado más documentación E del mismo proyecto."""
+    evidencias = [e for e in contexto["evidencias"] if e.get("evidencia_id") in {"T01", referencia}]
+    evidencias.extend(
+        e for e in contexto["evidencias"]
+        if str(e.get("evidencia_id") or "").startswith("E") and e.get("proyecto_ref") == referencia
+    )
+    return {
+        "tarea": "diagnostico_tendencias",
+        "modo_generacion": "solo_proyecto",
+        "variacion_global": contexto["variacion_global"],
+        "ids_proyectos_requeridos": [referencia],
+        "evidencias": evidencias,
+        "nota_revision": (
+            "Genera el análisis técnico SOLO del proyecto solicitado. Debe haber EXACTAMENTE "
+            "un proyecto con su evidencia_id; rellena los cinco campos técnicos concretos "
+            "según perfiles_pertinentes. No inventes causa, cifras ni tecnología. "
+            "Incluye un hallazgo T01 y una acción T01 válidos para el esquema."
+        ),
+    }
+
+
+def _contexto_para_narrativa_global(contexto: dict) -> dict:
+    """Pide hallazgos/acciones al modelo sin exigir regenerar proyectos ya válidos."""
+    evidencias = [
+        e for e in contexto["evidencias"]
+        if str(e.get("evidencia_id") or "").startswith(("T", "K", "D", "S"))
+    ]
+    return {
+        "tarea": "diagnostico_tendencias",
+        "modo_generacion": "solo_narrativa_global",
+        "variacion_global": contexto["variacion_global"],
+        "ids_proyectos_requeridos": [],
+        "evidencias": evidencias,
+        "nota_revision": (
+            "Genera hallazgos y acciones técnicos solo con evidencia_id del catálogo T/K/D/S. "
+            "La lista proyectos debe ser vacía porque ya se validaron por separado. "
+            "Si no existen síntomas técnicos precisos, propone contraste temporal de "
+            "alertas, apertura, registros y métricas; no afirmes una causa. "
+            "Evita narrativas con cifras o frases genéricas como 'realizar un análisis'."
+        ),
+    }
 
 
 def diagnosticar_tendencias(db: Session, solicitud: DiagnosticoTendenciasIAIn) -> dict:
@@ -986,7 +2054,7 @@ def diagnosticar_tendencias(db: Session, solicitud: DiagnosticoTendenciasIAIn) -
     ], "D", solicitud.limite_descripciones, sentido=sentido)
     nombres_proyectos_top = {p["nombre"] for p in proyectos}
     resultado.update({
-        "origen": "reglas", "proyectos": proyectos, "otros_proyectos_delta": residual,
+        "origen": "sin_datos", "proyectos": proyectos, "otros_proyectos_delta": residual,
         "tipos": tipos, "descripciones": descripciones,
         "cruces_proyecto_tipo": _cruces(
             [f for f in filas_pt if f.get("proyecto") in nombres_proyectos_top],
@@ -1026,6 +2094,7 @@ def diagnosticar_tendencias(db: Session, solicitud: DiagnosticoTendenciasIAIn) -
     resultado["explicaciones_por_proyecto"] = _explicaciones_proyecto(
         resultado, desglose_tipo, desglose_descripcion, doc_por_proyecto,
     )
+    _auditar_conciliacion_sql(resultado)
     # Primero calcular la serie para que el resumen explique varias comparaciones,
     # no solamente el último par de meses. Nunca extrapolar fechas sin importación.
     if db is not None:
@@ -1049,8 +2118,8 @@ def diagnosticar_tendencias(db: Session, solicitud: DiagnosticoTendenciasIAIn) -
                 ambito="proyecto_con_mayor_incremento", codigo="S02",
                 proyecto=principal["nombre"], max_muestra=500,
             ))
-    _fallback_diagnostico(resultado)
-
+    # La antigua generación de narrativa por reglas queda desactivada.
+    # Únicamente OpenAI puede completar hallazgos, hipótesis y acciones.
     if n_anterior == 0:
         resultado["advertencia"] = (
             "El mes anterior tiene cero tickets: la variación porcentual no está definida."
@@ -1072,39 +2141,173 @@ def diagnosticar_tendencias(db: Session, solicitud: DiagnosticoTendenciasIAIn) -
         "tarea": "diagnostico_tendencias",
         "nota": "Las dimensiones P/K/D/X/Y son anónimas; S son menciones de catálogo cerrado.",
         "variacion_global": {"delta": delta, "anterior": n_anterior, "actual": n_actual},
+        "ids_proyectos_requeridos": [p["evidencia_id"] for p in proyectos if p["delta"] > 0],
         "evidencias": catalogo,
     }
+    # Correlación de logs entre invocaciones HTTP concurrentes, sin datos sensibles.
+    traza = uuid.uuid4().hex[:10]
+    # La llamada inicial alimenta dos cachés independientes de respuestas OpenAI.
+    # Si P04 falta, NO se obliga a recrear los 3 proyectos correctos ni los hallazgos.
     try:
+        acumulados: dict[str, dict] = {}
+        fragmentos: dict[str, dict[str, str]] = {}
+        partes_globales: dict | None = None
+        partes_rescatadas = {"hallazgos": [], "hipotesis": [], "acciones": []}
+        ultimo_error_global: ValueError | None = None
+        modelo = None
+        logger.info(
+            "IA tendencias inicio: traza=%s proyectos=%d evidencias=%d",
+            traza, len(contexto["ids_proyectos_requeridos"]), len(catalogo),
+        )
         narrativa, modelo = proveedor.solicitar_json(contexto, "tendencias")
+        if not isinstance(narrativa, dict):
+            raise ValueError("NARRATIVA_IA_INVALIDA")
+        _recolectar_proyectos_ia_validos(resultado, narrativa, acumulados, fragmentos)
         try:
-            _incorporar_ia_diagnostico(resultado, narrativa)
-        except ValueError as error_narrativa:
-            # Una respuesta estructuralmente inválida no debe provocar que se
-            # desechen los datos SQL ni se atribuyan hallazgos a la IA.
-            # Un único segundo intento puede recuperar el JSON sin relajar las
-            # validaciones; nunca reintentar respuestas de contenido no sustentado.
-            if str(error_narrativa) not in {"NARRATIVA_IA_INVALIDA", "REFERENCIA_IA_INVALIDA"}:
+            _validar_partes_ia(resultado, narrativa)
+            partes_globales = {k: narrativa.get(k, []) for k in ("hallazgos", "hipotesis", "acciones")}
+        except ValueError as exc:
+            _registrar_fallo_narrativa(exc, etapa="respuesta_inicial", intento=1)
+            if str(exc) == "NARRATIVA_IA_NO_SUSTENTADA":
                 raise
-            contexto_reintento = {
-                **contexto,
-                "nota_revision": (
-                    "La respuesta anterior no cumplió el contrato. Devuelve al menos "
-                    "un hallazgo y una acción, con evidencia_id existente; ninguna cifra, "
-                    "fecha, nombre propio o código en textos. Mantén hallazgos "
-                    "y acciones específicos y verificables."
-                ),
-            }
-            narrativa, modelo = proveedor.solicitar_json(contexto_reintento, "tendencias")
-            _incorporar_ia_diagnostico(resultado, narrativa)
+            ultimo_error_global = exc
+            _fusionar_partes_ia(partes_rescatadas, _rescatar_partes_ia(
+                resultado, narrativa, etapa="respuesta_inicial_items", intento=1,
+            ))
+            try:
+                _validar_partes_ia(resultado, partes_rescatadas)
+                partes_globales = partes_rescatadas
+            except ValueError:
+                pass
+
+        pendientes = [p for p in contexto["ids_proyectos_requeridos"] if p not in acumulados]
+        logger.info(
+            "IA tendencias inicial: traza=%s proyectos_validos=%d pendientes=%s global_valida=%s",
+            traza, len(acumulados), ",".join(pendientes) or "ninguno", bool(partes_globales),
+        )
+        for referencia in pendientes:
+            contexto_proyecto = _contexto_para_proyecto(contexto, referencia)
+            for intento in range(1, 4):
+                logger.warning("IA tendencias recuperacion_proyecto: referencia=%s intento=%d traza=%s", referencia, intento, traza)
+                # Conservar los campos válidos y solicitar los que faltan.
+                faltantes = [c for c in _CAMPOS_PROYECTO_IA
+                            if c not in fragmentos.get(referencia, {})]
+                contexto_proyecto["nota_revision"] = (
+                    "Genera exactamente Pxx solicitado con todos los campos. "
+                    "Los campos pendientes a corregir son: " + ", ".join(faltantes) +
+                    ". La acción debe investigar una tecnología presente en "
+                    "perfiles_pertinentes, priorizando foco_tipo_dominante cuando "
+                    "sea predominante. Sin explicaciones genéricas ni causas asumidas."
+                )
+                parcial, modelo = proveedor.solicitar_json(contexto_proyecto, "tendencias")
+                if not isinstance(parcial, dict):
+                    raise ValueError("NARRATIVA_IA_INVALIDA")
+                _recolectar_proyectos_ia_validos(resultado, parcial, acumulados, fragmentos)
+                if referencia in acumulados:
+                    logger.warning("IA tendencias proyecto_recuperado: referencia=%s intento=%d traza=%s", referencia, intento, traza)
+                    break
+            if referencia not in acumulados:
+                # El esquema de cinco textos puede fallar repetidamente por una
+                # sola acción. No forzar otra narrativa completa: recuperar
+                # exclusivamente el campo restante mediante OpenAI.
+                modelo_campo = _recuperar_campos_proyecto_ia(
+                    resultado, contexto, referencia, acumulados, fragmentos, traza,
+                )
+                if modelo_campo:
+                    modelo = modelo_campo
+            if referencia not in acumulados:
+                logger.error("IA tendencias proyecto_no_recuperado: referencia=%s traza=%s", referencia, traza)
+                raise ValueError("PROYECTOS_IA_INCOMPLETOS")
+
+        if partes_globales is None:
+            contexto_global = _contexto_para_narrativa_global(contexto)
+            # Máximo dos reintentos de narrativa; no repetir lo que ya validó OpenAI.
+            for intento in range(1, 3):
+                logger.warning("IA tendencias recuperacion_global: intento=%d traza=%s", intento, traza)
+                parcial, modelo = proveedor.solicitar_json(contexto_global, "tendencias")
+                try:
+                    _validar_partes_ia(resultado, parcial)
+                    partes_globales = {
+                        k: parcial.get(k, []) for k in ("hallazgos", "hipotesis", "acciones")
+                    }
+                    logger.warning("IA tendencias global_recuperada: intento=%d traza=%s", intento, traza)
+                    break
+                except ValueError as exc:
+                    _registrar_fallo_narrativa(exc, etapa="recuperacion_global", intento=intento)
+                    if str(exc) == "NARRATIVA_IA_NO_SUSTENTADA":
+                        raise
+                    ultimo_error_global = exc
+                    _fusionar_partes_ia(partes_rescatadas, _rescatar_partes_ia(
+                        resultado, parcial, etapa="recuperacion_global_items", intento=intento,
+                    ))
+                    try:
+                        _validar_partes_ia(resultado, partes_rescatadas)
+                        partes_globales = partes_rescatadas
+                        logger.warning(
+                            "IA tendencias global_recuperada_parcial: intento=%d traza=%s",
+                            intento, traza,
+                        )
+                        break
+                    except ValueError:
+                        pass
+
+            if partes_globales is None and acumulados:
+                # Última recuperación: narrativas que OpenAI YA generó para Pxx,
+                # nunca textos locales ni respuestas por reglas.
+                _completar_desde_proyectos_ia(resultado, partes_rescatadas, acumulados)
+                try:
+                    _validar_partes_ia(resultado, partes_rescatadas)
+                    partes_globales = partes_rescatadas
+                    logger.warning(
+                        "IA tendencias global_recuperada_desde_proyectos_ia: traza=%s "
+                        "hallazgos=%d acciones=%d",
+                        traza, len(partes_globales["hallazgos"]), len(partes_globales["acciones"]),
+                    )
+                except ValueError as exc:
+                    _registrar_fallo_narrativa(exc, etapa="proyectos_ia", intento=0)
+                    ultimo_error_global = exc
+
+            if partes_globales is None:
+                raise ultimo_error_global or ValueError("NARRATIVA_IA_INVALIDA")
+
+        # Revisión selectiva de foco, posterior a las respuestas OBLIGATORIAS.
+        # Si falla, la narrativa validada sigue disponible con advertencia.
+        _refinar_foco_proyectos_ia(resultado, contexto, acumulados, traza)
+        combinada = {**partes_globales, "proyectos": [
+            acumulados[p] for p in contexto["ids_proyectos_requeridos"]
+        ]}
+        _incorporar_ia_diagnostico(resultado, combinada)
+        # La discrepancia entre accion IA y tipo predominante es una alerta de
+        # calidad, no un HTTP 503: otro factor positivo puede explicar el enfoque
+        # y las reglas de texto nunca deben fingir que confirman causalidad.
+        observaciones_foco = _advertencias_foco_proyectos(resultado)
+        if observaciones_foco:
+            logger.warning(
+                "IA tendencias calidad: traza=%s proyectos_foco_revisar=%s",
+                traza, ",".join(observaciones_foco),
+            )
+            nota_calidad = (
+                "Algunas acciones por proyecto se centran en factores secundarios. "
+                "Revise su pertinencia frente al tipo con mayor contribucion."
+            )
+            resultado["advertencia"] = (
+                f"{resultado['advertencia']} {nota_calidad}"
+                if resultado["advertencia"] else nota_calidad
+            )
         resultado["origen"], resultado["modelo"] = "ia", modelo
+        logger.info(
+            "IA tendencias completada: traza=%s proyectos=%d hallazgos=%d hipotesis=%d acciones=%d origen=ia",
+            traza, len(acumulados), len(resultado["hallazgos"]), len(resultado["hipotesis"]),
+            len(resultado["acciones"]),
+        )
     except Exception as exc:
-        logger.warning("Tendencias IA: respaldo determinista; diagnostico=%s; clase=%s",
-                       proveedor.codigo_error(exc), type(exc).__name__)
-        metadatos = proveedor.detalle_error_seguro(exc)
-        detalle = f"Sin interpretación IA ({proveedor.codigo_error(exc)}); se muestran hechos SQL y reglas."
-        if metadatos:
-            detalle += f" Detalle de validación: {metadatos}."
-        resultado["advertencia"] = f"{resultado['advertencia']} {detalle}" if resultado["advertencia"] else detalle
+        logger.warning(
+            "Tendencias IA requerida: fallo; traza=%s codigo=%s clase=%s seccion=%s referencia=%s campo=%s",
+            traza, _fallo_ia(exc).codigo, type(exc).__name__,
+            getattr(exc, "seccion", "proveedor_o_estructura"),
+            getattr(exc, "referencia", "sin_ref"), getattr(exc, "campo", "ninguno"),
+        )
+        raise _fallo_ia(exc) from exc
     return resultado
 
 
@@ -1173,9 +2376,11 @@ def _validar_recomendaciones(narrativa: dict, codigos: set[str]) -> dict[str, di
         if codigo not in codigos or codigo in validadas:
             raise ValueError("REFERENCIA_IA_INVALIDA")
         validadas[codigo] = {
-            "hipotesis": proveedor.validar_texto(item.get("hipotesis")),
-            "accion_sugerida": proveedor.validar_texto(item.get("accion")),
-            "como_verificar": proveedor.validar_texto(item.get("como_verificar")),
+            "hipotesis": _quitar_muletilla(proveedor.validar_texto(item.get("hipotesis"))),
+            "accion_sugerida": _quitar_muletilla(proveedor.validar_texto(item.get("accion"))),
+            "como_verificar": _quitar_muletilla(proveedor.validar_texto(item.get("como_verificar"))),
+            "accion_preventiva": _quitar_muletilla(proveedor.validar_texto(item.get("accion_preventiva"))),
+            "indicador_seguimiento": _quitar_muletilla(proveedor.validar_texto(item.get("indicador_seguimiento"))),
         }
     if set(validadas) != codigos:
         raise ValueError("RECOMENDACIONES_IA_INCOMPLETAS")
@@ -1232,7 +2437,8 @@ def mitigar_alertas(db: Session, solicitud: MitigacionAlertasIAIn) -> dict:
         filas = repo_actual.obtener_tickets_para_patrones_ia(db, muestra_filtros, limite=180)
         local = _procesar_menciones(filas, cantidad)
         doc = _evidencia_documental([
-            {"mes": "actual", "causa": fila.get("causa"), "solucion": fila.get("solucion")}
+            {"mes": "actual", "detalle": fila.get("detalle"),
+             "causa": fila.get("causa"), "solucion": fila.get("solucion")}
             for fila in filas
         ])
         sintomas = local["sintomas"][:6]
@@ -1241,6 +2447,7 @@ def mitigar_alertas(db: Session, solicitud: MitigacionAlertasIAIn) -> dict:
         hipotesis, verificacion, entregable, prevencion, indicador = _plan_por_perfil(
             perfil, sintomas, local["examinados"]
         )
+        contexto_documental = _contexto_documental_concreto(doc, perfil["categoria"])
         codigo = f"A{index:02d}"
         resultado["alertas"].append({
             "evidencia_id": codigo,
@@ -1254,7 +2461,7 @@ def mitigar_alertas(db: Session, solicitud: MitigacionAlertasIAIn) -> dict:
             "cobertura_completa_patrones": local["cobertura_completa"],
             "sintomas_mencionados": sintomas,
             "soluciones_mencionadas": soluciones,
-            "hipotesis": hipotesis,
+            "hipotesis": f"{hipotesis} {contexto_documental}".strip(),
             "accion_sugerida": verificacion,
             "como_verificar": entregable,
             "origen_recomendacion": "reglas",
@@ -1269,8 +2476,11 @@ def mitigar_alertas(db: Session, solicitud: MitigacionAlertasIAIn) -> dict:
             "evidencia_id": codigo,
             "perfil_tecnico": perfil,
             "causas_documentadas_catalogo": doc["categorias_causa"],
+            "detalles_documentados_catalogo": doc["categorias_detalle"],
             "soluciones_documentadas_catalogo": doc["categorias_solucion"],
+            "coincidencias_documentadas": doc["coincidencias_causa_solucion"],
             "causa_con_texto": doc["causa_con_texto_actual"],
+            "detalle_con_texto": doc["detalle_con_texto_actual"],
             "solucion_con_texto": doc["solucion_con_texto_actual"],
             "tickets": cantidad,
             "porcentaje_total": round(cantidad * 100 / total, 2),
@@ -1285,34 +2495,131 @@ def mitigar_alertas(db: Session, solicitud: MitigacionAlertasIAIn) -> dict:
     if not tops:
         resultado["advertencia"] = "No se encontraron descripciones para mitigar."
         return resultado
-    resultado["origen"] = "reglas"
     if any(not a["cobertura_completa_patrones"] for a in resultado["alertas"]):
         resultado["advertencia"] = "Algunas menciones se basan en muestras recientes no aleatorias, sin inferencia sobre el total."
 
+    codigos = {x["evidencia_id"] for x in resultado["alertas"]}
+    por_codigo_alertas = {x["evidencia_id"]: x for x in resultado["alertas"]}
+    por_codigo_contexto = {e["evidencia_id"]: e for e in contexto["evidencias"]}
+    aceptadas: dict[str, dict] = {}
+    motivos_pendientes: dict[str, str] = {}
+    modelo = None
+    traza = uuid.uuid4().hex[:10]
     try:
-        narrativa, modelo = proveedor.solicitar_json(contexto, "mitigacion")
-        recomendaciones = _validar_recomendaciones(narrativa, {x["evidencia_id"] for x in resultado["alertas"]})
-        coincidencias = 0
+        # Máximo tres rondas de OpenAI. Tras la primera solo se envían las
+        # evidencias pendientes; las respuestas válidas permanecen intactas.
+        for intento in range(1, 4):
+            pendientes = [codigo for codigo in por_codigo_alertas if codigo not in aceptadas]
+            if not pendientes:
+                break
+            contexto_intento = {
+                **contexto,
+                "evidencias": [por_codigo_contexto[codigo] for codigo in pendientes],
+            }
+            if intento > 1:
+                contexto_intento["nota_revision"] = (
+                    "Corrige SOLO las alertas recibidas, una por evidencia_id. "
+                    "Cada hipótesis, acción, verificación, prevención e indicador "
+                    "debe corresponder al perfil_tecnico y al síntoma. "
+                    "En deadlock_jvm/bloqueo_jvm investiga hilos, thread dumps, "
+                    "monitores, locks y sincronización. NO presentes Garbage "
+                    "Collection, memoria ni parámetros de JVM como explicación "
+                    "del deadlock; NO derives la investigación a sesiones SQL, "
+                    "base de datos ni transacciones sin evidencia independiente. "
+                    "La prevención y el indicador deben medir bloqueos de hilos, "
+                    "locks, deadlocks o contención. Sin cambios automáticos. "
+                    "No generes referencias o tecnologías ajenas al lote. "
+                    "Las hipótesis sobre jobs o backups requieren menciones locales "
+                    "relevantes y son solo pistas. Las medidas de optimización, "
+                    "cambio de calendarios o configuración requieren confirmación "
+                    "documental y aprobación del especialista. Motivos pendientes: " +
+                    ", ".join(f"{ref}:{motivos_pendientes.get(ref, 'texto_incompleto')}"
+                              for ref in pendientes)
+                )
+            logger.info(
+                "IA mitigacion solicitud: traza=%s intento=%d pendientes=%s validas=%d",
+                traza, intento, ",".join(pendientes), len(aceptadas),
+            )
+            narrativa, modelo = proveedor.solicitar_json(contexto_intento, "mitigacion")
+            items = narrativa.get("recomendaciones") if isinstance(narrativa, dict) else None
+            if not isinstance(items, list):
+                logger.warning(
+                    "IA mitigacion validacion: traza=%s intento=%d referencia=sin_ref campo=estructura motivo=lista_invalida",
+                    traza, intento,
+                )
+                continue
+            vistos: set[str] = set()
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                codigo = item.get("evidencia_id")
+                # Nunca registrar identificadores desconocidos que vengan del modelo.
+                if not isinstance(codigo, str) or codigo not in pendientes or codigo in vistos:
+                    continue
+                vistos.add(codigo)
+                try:
+                    recomendacion = _validar_recomendaciones({"recomendaciones": [item]}, {codigo})[codigo]
+                    motivo = _motivo_pertinencia_mitigacion(
+                        por_codigo_alertas[codigo]["perfil_tecnico"], recomendacion,
+                        por_codigo_contexto[codigo],
+                    )
+                    if motivo:
+                        campo, razon = motivo
+                        motivos_pendientes[codigo] = razon
+                        logger.warning(
+                            "IA mitigacion validacion: traza=%s intento=%d referencia=%s campo=%s motivo=%s",
+                            traza, intento, codigo, campo, razon,
+                        )
+                        continue
+                    aceptadas[codigo] = recomendacion
+                    motivos_pendientes.pop(codigo, None)
+                except ValueError as exc:
+                    motivos_pendientes[codigo] = proveedor.codigo_error(exc)
+                    logger.warning(
+                        "IA mitigacion validacion: traza=%s intento=%d referencia=%s campo=texto motivo=%s",
+                        traza, intento, codigo, proveedor.codigo_error(exc),
+                    )
+                    if str(exc) == "NARRATIVA_IA_NO_SUSTENTADA":
+                        raise
+            pendientes = [codigo for codigo in por_codigo_alertas if codigo not in aceptadas]
+            logger.info(
+                "IA mitigacion evaluacion: traza=%s intento=%d validas=%d pendientes=%s",
+                traza, intento, len(aceptadas), ",".join(pendientes) or "ninguno",
+            )
+
+        if set(aceptadas) != codigos:
+            logger.error(
+                "IA mitigacion recomendaciones_incompletas: traza=%s faltantes=%s",
+                traza, ",".join(codigo for codigo in por_codigo_alertas if codigo not in aceptadas),
+            )
+            raise ValueError("RECOMENDACIONES_IA_INCOMPLETAS")
+
+        # No publicar respuestas parciales ni fallback: aplicar las cinco piezas
+        # únicamente cuando TODO el Top ha sido validado como pertinente.
         for alerta in resultado["alertas"]:
-            recomendacion = recomendaciones[alerta["evidencia_id"]]
-            if _recomendacion_pertinente(alerta["perfil_tecnico"], recomendacion):
-                alerta.update(recomendacion)
-                alerta["origen_recomendacion"] = "ia"
-                coincidencias += 1
-        if coincidencias:
-            resultado["origen"], resultado["modelo"] = "ia", modelo
-        if coincidencias < len(resultado["alertas"]):
-            advertencia = ("Algunas sugerencias no fueron pertinentes para el síntoma de la alerta; "
-                           "se conservaron recomendaciones técnicas locales para esos casos.")
-            resultado["advertencia"] = f"{resultado['advertencia']} {advertencia}" if resultado["advertencia"] else advertencia
+            recomendacion = aceptadas[alerta["evidencia_id"]]
+            alerta.update(recomendacion)
+            contexto_documental = _contexto_documental_concreto(
+                alerta["evidencia_documental"], alerta["perfil_tecnico"]["categoria"]
+            )
+            if contexto_documental:
+                alerta["hipotesis"] += f" {contexto_documental}"
+            alerta["origen_recomendacion"] = "ia"
+        resultado["origen"], resultado["modelo"] = "ia", modelo
+        logger.info(
+            "IA mitigacion completada: traza=%s alertas=%d origen=ia",
+            traza, len(aceptadas),
+        )
     except Exception as exc:
-        logger.warning("Mitigacion IA: respaldo determinista; diagnostico=%s; clase=%s",
-                       proveedor.codigo_error(exc), type(exc).__name__)
-        metadatos = proveedor.detalle_error_seguro(exc)
-        detalle = f"Sin interpretación IA ({proveedor.codigo_error(exc)}); se muestran reglas verificables."
-        if metadatos:
-            detalle += f" Detalle de validación: {metadatos}."
-        resultado["advertencia"] = f"{resultado['advertencia']} {detalle}" if resultado["advertencia"] else detalle
+        logger.warning(
+            "Mitigacion IA requerida: fallo; traza=%s codigo=%s clase=%s",
+            traza, _fallo_ia(exc).codigo, type(exc).__name__,
+        )
+        raise _fallo_ia(exc) from exc
     return resultado
+
+
+
+
 
 

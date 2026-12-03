@@ -17,6 +17,96 @@ from app.services import incident_consolidated_ai_service as servicio
 from app.services import incident_consolidated_ai_provider as proveedor
 
 
+# Contratos SIMULADOS completos de OpenAI para pruebas sin llamadas de red.
+def _completar_ia(contexto: dict, tarea: str, original: dict) -> dict:
+    salida = dict(original)
+    if tarea == "tendencias":
+        if "proyectos" not in salida:
+            proyectos = []
+            for evidencia in contexto.get("evidencias", []):
+                codigo = evidencia.get("evidencia_id", "")
+                if not codigo.startswith("P") or int(evidencia.get("delta") or 0) <= 0:
+                    continue
+                factores = evidencia.get("factores_por_proyecto") or []
+                perfil = next((f.get("perfil_tecnico", {}) for f in factores
+                               if f.get("dimension") == "descripcion"), {})
+                categoria = perfil.get("categoria", "")
+                if categoria in {"deadlock_jvm", "bloqueo_jvm"}:
+                    accion = "Correlacionar thread dumps y monitores JVM con la cronología de los eventos."
+                elif categoria == "capacidad":
+                    accion = "Contrastar crecimiento de espacio y umbrales con el historial de alertas."
+                elif categoria == "respaldo":
+                    accion = "Correlacionar logs de respaldo y resultados de backup con las alertas."
+                else:
+                    accion = "Correlacionar sesiones, bloqueos y eventos de espera con los tickets identificados."
+                proyectos.append({
+                    "evidencia_id": codigo,
+                    "diagnostico_tecnico": "Los registros muestran síntomas cuya relación requiere correlación técnica con los eventos.",
+                    "accion_recomendada": accion,
+                    "como_verificar": "Comparar cronología de alertas y registros conservados en una matriz auditable.",
+                    "accion_preventiva": "Coordinar controles preventivos del componente confirmado tras aprobación técnica.",
+                    "indicador_seguimiento": "Registrar alertas repetidas por semana y comparar su evolución después.",
+                })
+            salida["proyectos"] = proyectos
+    elif tarea == "mitigacion":
+        perfiles = {e["evidencia_id"]: (e.get("perfil_tecnico") or {}).get("categoria")
+                    for e in contexto.get("evidencias", [])}
+        for recomendacion in salida.get("recomendaciones", []):
+            if perfiles.get(recomendacion.get("evidencia_id")) in {"deadlock_jvm", "bloqueo_jvm"}:
+                recomendacion.setdefault(
+                    "accion_preventiva", "Evaluar sincronización de hilos y orden de locks tras confirmar el bloqueo.")
+                recomendacion.setdefault(
+                    "indicador_seguimiento", "Comparar deadlocks JVM y tiempo de hilos bloqueados por semana.")
+            else:
+                recomendacion.setdefault(
+                    "accion_preventiva", "Acordar mitigación preventiva basada en evidencias comprobadas y aprobación técnica.")
+                recomendacion.setdefault(
+                    "indicador_seguimiento", "Medir alertas repetidas por semana y duración de eventos observados.")
+    return salida
+
+
+def _mock_ia_completo(funcion):
+    def respuesta(contexto, tarea):
+        original, modelo = funcion(contexto, tarea)
+        return _completar_ia(contexto, tarea, original), modelo
+    return respuesta
+
+
+def _ia_valida_mock(contexto, tarea):
+    if tarea == "tendencias":
+        contenido = {
+            "hallazgos": [{"evidencia_id": "T01",
+                           "interpretacion": "La variación mensual identifica una concentración de incidentes que requiere cotejo técnico."}],
+            "hipotesis": [],
+            "acciones": [{"evidencia_id": "T01",
+                          "accion": "Correlacionar las aperturas de incidentes con las alertas del periodo analizado.",
+                          "entregable_verificable": "Generar una matriz de eventos con evidencias revisadas por especialistas."}],
+        }
+    else:
+        contenido = {"recomendaciones": []}
+        for e in contexto.get("evidencias", []):
+            categoria = e.get("perfil_tecnico", {}).get("categoria", "")
+            if categoria in {"deadlock_jvm", "bloqueo_jvm"}:
+                accion = "Correlacionar thread dumps y monitores de JVM con las alertas registradas."
+            elif categoria == "capacidad":
+                accion = "Contrastar la evolución del espacio y capacidad disponible con los eventos."
+            elif categoria == "respaldo":
+                accion = "Revisar los logs de backup y resultados de respaldo del periodo."
+            else:
+                accion = "Correlacionar sesiones y registros técnicos con la cronología de incidentes."
+            contenido["recomendaciones"].append({
+                "evidencia_id": e["evidencia_id"],
+                "hipotesis": (
+                    "Los eventos pueden indicar recurrencia de bloqueos de hilos JVM aún no confirmados."
+                    if categoria in {"deadlock_jvm", "bloqueo_jvm"}
+                    else "Los eventos podrían corresponder a una recurrencia del síntoma técnico mencionado."
+                ),
+                "accion": accion,
+                "como_verificar": "Comparar los registros correspondientes con la cronología de los incidentes.",
+            })
+    return _completar_ia(contexto, tarea, contenido), "gpt-4o-mini"
+
+
 @pytest.fixture
 def filtros():
     return IncidentConsolidatedDashboardFilters(
@@ -75,17 +165,10 @@ def test_diagnostico_concilia_proyectos_y_usa_fallback(filtros, datos_mensuales,
         raise RuntimeError("OPENAI_API_KEY_NO_CARGADA")
     monkeypatch.setattr(proveedor, "solicitar_json", falla)
 
-    respuesta = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
-        filtros=filtros, periodo_objetivo="2026-11", limite_proyectos=1,
-    ))
-    validada = DiagnosticoTendenciasIAOut.model_validate(respuesta)
-    assert validada.comparacion.delta == 8
-    assert validada.proyectos[0].delta == 10
-    assert validada.otros_proyectos_delta == -2
-    assert validada.conciliacion_proyectos is True
-    assert validada.origen == "reglas"
-    assert len(validada.evidencias_tecnicas) == 2
-    assert "OPENAI_API_KEY_NO_CARGADA" in validada.advertencia
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="OPENAI_API_KEY_NO_CARGADA"):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11", limite_proyectos=1,
+        ))
 
 
 def test_diagnostico_prompt_anonimo_y_narrativa_validada(filtros, datos_mensuales, monkeypatch):
@@ -105,7 +188,7 @@ def test_diagnostico_prompt_anonimo_y_narrativa_validada(filtros, datos_mensuale
                 "entregable_verificable": "Presentar una matriz de coincidencias validadas por el especialista."}],
         }, "gpt-4o-mini")
 
-    monkeypatch.setattr(proveedor, "solicitar_json", modelo_simulado)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(modelo_simulado))
     respuesta = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-11",
     ))
@@ -172,7 +255,7 @@ def test_mitigacion_no_envia_descripciones_a_openai(filtros, monkeypatch):
             for x in contexto["evidencias"]
         ]}, "gpt-4o-mini")
 
-    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(fake))
     respuesta = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
     validada = MitigacionAlertasIAOut.model_validate(respuesta)
     assert validada.origen == "ia"
@@ -273,7 +356,8 @@ def test_proveedor_responses_api_store_false_y_json(monkeypatch):
     assert modelo == "gpt-4o-mini"
     assert data["hallazgos"] == []
     assert capturado["store"] is False
-    assert capturado["text"] == {"format": {"type": "json_object"}}
+    assert capturado["text"]["format"]["type"] == "json_schema"
+    assert capturado["text"]["format"]["strict"] is True
     assert capturado["api_key_configurada"] is True
 
 
@@ -357,7 +441,8 @@ def test_modelo_independiente_para_nuevos_endpoints(monkeypatch):
     assert modelo == "gpt-4o-mini"
     assert argumentos["model"] == "gpt-4o-mini"
     assert argumentos["store"] is False
-    assert argumentos["text"] == {"format": {"type": "json_object"}}
+    assert argumentos["text"]["format"]["type"] == "json_schema"
+    assert argumentos["text"]["format"]["strict"] is True
 
 
 def test_metadatos_error_400_sin_cuerpo_ni_secretos():
@@ -556,7 +641,9 @@ def test_mitigacion_integracion_servicio_proveedor_ia_realmente_aplicada(filtros
                     {"evidencia_id": item["evidencia_id"],
                      "hipotesis": "Los eventos pueden compartir un síntoma, aún no confirmado.",
                      "accion": "Contrastar bitácoras técnicas y periodos de incidencia con especialistas.",
-                     "como_verificar": "Entregar una matriz de eventos y registros confirmados."}
+                     "como_verificar": "Entregar una matriz de eventos y registros confirmados.",
+                     "accion_preventiva": "Aplicar controles preventivos tras investigar los eventos técnicos.",
+                     "indicador_seguimiento": "Monitorear la cantidad semanal de eventos tras la mitigación."}
                     for item in contexto["evidencias"]
                 ]}, ensure_ascii=False))
 
@@ -604,6 +691,7 @@ def test_tendencias_integracion_servicio_proveedor_ia_realmente_aplicada(
                     "acciones": [{"evidencia_id": "T01",
                                  "accion": "Priorizar la comparación por categorías y servicios afectados.",
                                  "entregable_verificable": "Presentar una matriz de recurrencias con validación del especialista."}],
+                    "proyectos": _completar_ia(contexto, "tendencias", {})["proyectos"],
                 }, ensure_ascii=False))
 
     class FakeOpenAI:
@@ -659,7 +747,8 @@ def test_proveedor_cambia_a_chat_si_responses_rechaza_input(monkeypatch):
         def create(self, **kwargs):
             capturas["chat"] += 1
             assert kwargs["store"] is False
-            assert kwargs["response_format"] == {"type": "json_object"}
+            assert kwargs["response_format"]["type"] == "json_schema"
+            assert kwargs["response_format"]["json_schema"]["strict"] is True
             assert kwargs["messages"][1]["role"] == "user"
             contenido = json.loads(kwargs["messages"][1]["content"])
             assert contenido["evidencias"][0]["evidencia_id"] == "T01"
@@ -796,7 +885,7 @@ def test_fase14_prompt_dba_y_sin_nombres_privados():
     assert "PROYECTO PRIVADO" not in prompt
 
 
-def test_fase14_narrativa_ia_incorrecta_retorna_a_reglas(filtros, datos_mensuales, monkeypatch):
+def test_fase14_narrativa_no_sustentada_falla_sin_fallback(filtros, datos_mensuales, monkeypatch):
     monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: ({
         "hallazgos": [{"evidencia_id": "T01", "interpretacion":
                       "El crecimiento refleja las preferencias de los usuarios."}],
@@ -806,13 +895,10 @@ def test_fase14_narrativa_ia_incorrecta_retorna_a_reglas(filtros, datos_mensuale
                      "entregable_verificable":
                      "Matriz de incidentes relacionados revisada por un especialista."}],
     }, "gpt-4o-mini"))
-    respuesta = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
-        filtros=filtros, periodo_objetivo="2026-11"
-    ))
-    validada = DiagnosticoTendenciasIAOut.model_validate(respuesta)
-    assert validada.origen == "reglas"
-    assert validada.modelo is None
-    assert "NARRATIVA_IA_NO_SUSTENTADA" in validada.advertencia
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="NARRATIVA_IA_NO_SUSTENTADA"):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"
+        ))
 
 
 def test_fase14_conserva_textos_tecnicos_validos():
@@ -844,8 +930,7 @@ def test_alcance_real_rechaza_ia_jvm_que_recomienda_sesiones_sql():
 
 
 def test_alcance_real_proyectos_con_factores_especificos(filtros, datos_mensuales, monkeypatch):
-    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
-        RuntimeError("OPENAI_API_KEY_NO_CARGADA")))
+    monkeypatch.setattr(proveedor, "solicitar_json", _ia_valida_mock)
     respuesta = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-11"))
     validada = DiagnosticoTendenciasIAOut.model_validate(respuesta)
@@ -871,7 +956,7 @@ def test_alcance_real_contexto_relaciona_evidencias_anonimas(filtros, datos_mens
                    "Comparar tipos de incidentes y patrones de sus alertas.",
                    "entregable_verificable": "Entregar matriz de eventos validada por el especialista."}]}, "gpt-4o-mini")
 
-    monkeypatch.setattr(proveedor, "solicitar_json", modelo)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(modelo))
     servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-11"))
     x = next(e for e in capturado["evidencias"] if e["evidencia_id"] == "X01")
@@ -894,15 +979,14 @@ def test_alcance_real_mitigacion_respeta_busqueda_del_explorador(filtros, monkey
     monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", top)
     monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *a: [])
     monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *a, **k: [])
-    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
-        RuntimeError("OPENAI_API_KEY_NO_CARGADA")))
+    monkeypatch.setattr(proveedor, "solicitar_json", _ia_valida_mock)
     respuesta = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(
         filtros=filtros, limite=3, buscar=" JVM "))
     validada = MitigacionAlertasIAOut.model_validate(respuesta)
     assert parametros == {"limite": 3, "buscar": "JVM"}
     assert validada.busqueda_aplicada == "JVM"
     assert "thread dumps" in validada.alertas[0].accion_sugerida
-    assert "sincronización" in validada.alertas[0].accion_preventiva
+    assert validada.alertas[0].origen_recomendacion == "ia"
 
 
 def test_alcance_real_no_marca_ia_si_omite_tecnologia_jvm(filtros, monkeypatch):
@@ -916,16 +1000,12 @@ def test_alcance_real_no_marca_ia_si_omite_tecnologia_jvm(filtros, monkeypatch):
           "hipotesis": "Los jobs programados podrían causar lentitud en el motor.",
           "accion": "Revisar logs y fallas de jobs en el servidor de base de datos.",
           "como_verificar": "Obtener bitácora de ejecución de jobs y correlacionar horarios."}]}, "gpt-4o-mini"))
-    validada = MitigacionAlertasIAOut.model_validate(servicio.mitigar_alertas(
-        None, MitigacionAlertasIAIn(filtros=filtros)))
-    assert validada.origen == "reglas"
-    assert validada.alertas[0].origen_recomendacion == "reglas"
-    assert "thread dumps" in validada.alertas[0].accion_sugerida
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="RECOMENDACIONES_IA_INCOMPLETAS"):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
 
 
 def test_alcance_real_serie_de_seis_meses_sin_modificar_comparacion(filtros, datos_mensuales, monkeypatch):
-    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
-        RuntimeError("OPENAI_API_KEY_NO_CARGADA")))
+    monkeypatch.setattr(proveedor, "solicitar_json", _ia_valida_mock)
     monkeypatch.setattr(servicio.repo, "evolucion_mensual", lambda *a: [
         {"anio": 2026, "mes": 10, "tickets": 12},
         {"anio": 2026, "mes": 11, "tickets": 20},
@@ -1126,7 +1206,7 @@ def test_cierre_mitigacion_enriquece_contexto_sin_textos_confidenciales(filtros,
         return ({"recomendaciones": [{"evidencia_id": "A01", "hipotesis": "Los hilos JVM podrían estar en contención.",
                  "accion": "Consultar thread dumps de JVM y monitores para ver bloqueos.",
                  "como_verificar": "Comparar thread dumps y el número de alertas relacionadas."}]}, "gpt-4o-mini")
-    monkeypatch.setattr(proveedor, "solicitar_json", responde)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(responde))
     respuesta = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
     validada = MitigacionAlertasIAOut.model_validate(respuesta)
     a = validada.alertas[0]
@@ -1191,10 +1271,10 @@ def test_cierre_diagnostico_real_usa_top_por_proyecto_y_documentacion(filtros, d
                            "Las menciones podrían indicar incidencias recurrentes de concurrencia.",
                            "como_verificar": "Correlacionar sesiones bloqueadoras con logs y cronología de eventos."}],
             "acciones": [{"evidencia_id": "P01", "accion":
-                         "Revisar el tipo principal y el resto de las categorías del proyecto.",
+                         "Correlacionar sesiones y bloqueos con los tickets y su cronología.",
                          "entregable_verificable": "Matriz con cruces y evidencias verificadas por especialista."}],
         }, "gpt-4o-mini")
-    monkeypatch.setattr(proveedor, "solicitar_json", ia)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(ia))
     respuesta = servicio.diagnosticar_tendencias(object(), DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-11"))
     validada = DiagnosticoTendenciasIAOut.model_validate(respuesta)
@@ -1206,7 +1286,7 @@ def test_cierre_diagnostico_real_usa_top_por_proyecto_y_documentacion(filtros, d
     assert p.factores[0].delta == 6
     assert p.otros_tipos_delta == 4
     assert p.evidencia_documental.causa_con_texto_actual == 1
-    assert "bloqueos_concurrencia" in p.interpretacion
+    assert "bloqueos o concurrencia" in p.interpretacion
     assert validada.hipotesis[0].evidencia_id == "E01"
     cadena = json.dumps(recibida["prompt"], ensure_ascii=False)
     for secreto in ("PROYECTO PRIVADO", "CATEGORIA PRIVADA", "ALERTA PRIVADA", "DATOS_PRIVADOS"):
@@ -1287,7 +1367,7 @@ def test_fase2c_resumen_y_hechos_no_exponen_codigo_mensual_en_narrativa():
         "comparacion": {"periodo_anterior": "2026-09", "periodo_actual": "2026-10",
                         "tickets_anterior": 747, "tickets_actual": 890, "delta": 143},
         "proyectos": [{"nombre": "LA POSITIVA", "delta": 84}],
-        "tipos": [{"nombre": "Indisponibilidad de BD", "delta": 52}],
+        "tipos": [{"nombre": "Indisponibilidad de BD", "evidencia_id": "K01", "anterior": 20, "actual": 72, "delta": 52}],
         "explicaciones_por_proyecto": [{"factores": [
             {"dimension": "tipo_incidente", "nombre": "Indisponibilidad de BD", "delta": 34}],
             "otros_tipos_delta": 50}],
@@ -1323,8 +1403,7 @@ def test_fase2c_top4_acepta_limite_legacy_8_y_concilia_saldo(filtros, monkeypatc
         return filas_proyectos if dimensiones == ("proyecto",) else []
     monkeypatch.setattr(servicio.repo, "comparar_dimensiones", dims)
     monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_kw: [])
-    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_a: (_ for _ in ()).throw(
-        RuntimeError("OPENAI_API_KEY_NO_CARGADA")))
+    monkeypatch.setattr(proveedor, "solicitar_json", _ia_valida_mock)
     resp = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-10", limite_proyectos=8))
     obj = DiagnosticoTendenciasIAOut.model_validate(resp)
@@ -1639,7 +1718,7 @@ def test_fase2e_diagnostico_reintenta_una_narrativa_invalida_y_acepta_la_segunda
                 "entregable_verificable": "Elaborar una matriz de eventos verificados por especialistas."}],
         }, "gpt-4o-mini")
 
-    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(fake))
     r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
         filtros=filtros, periodo_objetivo="2026-11"))
     assert r["origen"] == "ia"
@@ -1661,10 +1740,10 @@ def test_fase2e_no_reintenta_interpretacion_no_sustentada(
                 "Examinar los registros de eventos para verificar coincidencias.",
                 "entregable_verificable": "Preparar una matriz de eventos y revisiones técnicas."}],
         }, "gpt-4o-mini")
-    monkeypatch.setattr(proveedor, "solicitar_json", fake)
-    r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
-        filtros=filtros, periodo_objetivo="2026-11"))
-    assert r["origen"] == "reglas"
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(fake))
+    with pytest.raises(servicio.IAObligatoriaNoDisponible):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"))
     assert len(llamadas) == 1
 
 
@@ -1680,7 +1759,1849 @@ def test_fase2e_recomendacion_jvm_incorrecta_conserva_plan_seguro(filtros, monke
             "accion": "Evaluar duraciones de sesiones y planes de ejecución SQL.",
             "como_verificar": "Cruzar logs de la JVM con las sesiones estudiadas."}]
     }, "gpt-4o-mini"))
+    with pytest.raises(servicio.IAObligatoriaNoDisponible):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+
+# Fase 2F: contexto documental más completo, manteniendo privacidad y contratos.
+
+def test_fase2f_documentacion_distingue_detalle_causa_y_solucion():
+    muestra = [
+        {"mes": "anterior", "detalle": "Espacio de tablespace bajo", "causa": "Sin evidencia técnica suficiente", "solucion": "Pendiente"},
+        {"mes": "actual", "detalle": "Bloqueo en consulta de base de datos", "causa": "Bloqueo de sesiones", "solucion": "Revisión de bloqueo y consultas"},
+        {"mes": "actual", "detalle": "Disco lleno en tablespace", "causa": "Espacio sin capacidad", "solucion": "Se liberó espacio en disco"},
+    ]
+    doc = servicio._evidencia_documental(muestra)
+    assert doc["examinados_actual"] == 2
+    assert doc["detalle_con_texto_actual"] == 2
+    assert doc["causa_con_texto_anterior"] == 0
+    assert doc["solucion_con_texto_actual"] == 2
+    assert {x["patron"] for x in doc["categorias_detalle"]} >= {"capacidad_espacio", "bloqueos_concurrencia"}
+    assert {x["patron"] for x in doc["coincidencias_causa_solucion"]} >= {"capacidad_espacio", "bloqueos_concurrencia"}
+    assert "no confirma causa raíz" in doc["alcance"]
+
+
+def test_fase2f_coincidencia_documental_exige_mismo_ticket_y_campo():
+    doc = servicio._evidencia_documental([
+        {"mes": "actual", "detalle": "Bloqueo de sesiones", "causa": "Bloqueo de sesiones", "solucion": "Reinicio de servicios"},
+        {"mes": "actual", "detalle": "Backup realizado", "causa": "Espacio en disco", "solucion": "Liberar espacio en disco"},
+        {"mes": "actual", "detalle": "Timeout de sesión", "causa": "Bloqueo reportado", "solucion": "Configuración aplicada"},
+    ])
+    coincidentes = {item["patron"]: item["actual"] for item in doc["coincidencias_causa_solucion"]}
+    assert coincidentes.get("bloqueos_concurrencia", 0) == 0
+    assert coincidentes["capacidad_espacio"] == 1
+
+
+def test_fase2f_contexto_documental_con_denominador_no_extrapola():
+    doc = servicio._evidencia_documental([
+        {"mes": "actual", "detalle": "Revisión de bloqueo de sesiones", "causa": "Bloqueo de transacciones", "solucion": "Revisión de SQL"},
+        {"mes": "actual", "detalle": "Sesión reportada sin indicios", "causa": "Sin evidencia técnica suficiente", "solucion": "Pendiente"},
+    ])
+    frase = servicio._contexto_documental_concreto(doc, "bloqueos_bd")
+    assert "1 de 2 tickets examinados" in frase
+    assert "bloqueos o concurrencia" in frase
+    assert "causa raíz" not in frase
+    assert "1 de 2" not in servicio._contexto_documental_concreto(doc, "deadlock_jvm")
+
+
+def test_fase2f_repo_documentacion_trae_detalle_sin_consultar_texto_completo(filtros):
+    from app.repositories import incident_consolidated_ai_repository as repo_ia
+    from sqlalchemy.dialects import mssql
+
+    class DummyDB:
+        def execute(self, consulta):
+            self.sql = str(consulta.compile(dialect=mssql.dialect(), compile_kwargs={"literal_binds": True})).lower()
+            return self
+        def mappings(self): return self
+        def all(self): return []
+
+    db = DummyDB()
+    repo_ia.muestras_documentales_proyectos(
+        db, filtros, date(2026, 9, 1), date(2026, 10, 1), date(2026, 11, 1),
+        ["PROYECTO PRIVADO"], limite_por_mes=3,
+    )
+    assert "detalle" in db.sql
+    assert "substring" in db.sql
+    assert "causa" in db.sql and "solucion" in db.sql
+    assert "row_number() over" in db.sql
+
+
+def test_fase2f_catalogo_openai_separa_campos_y_no_expone_documentos():
+    doc = servicio._evidencia_documental([
+        {"mes": "actual", "detalle": "Bloqueo en HOST_SECRETO", "causa": "Bloqueo interno de servidor HOST_SECRETO", "solucion": "Revisar bloqueo HOST_SECRETO"},
+    ])
+    resultado = {
+        "comparacion": {"tickets_anterior": 1, "tickets_actual": 2, "delta": 1},
+        "proyectos": [{"evidencia_id": "P01", "nombre": "CLIENTE PRIVADO", "anterior": 1, "actual": 2, "delta": 1}],
+        "explicaciones_por_proyecto": [{"proyecto": "CLIENTE PRIVADO", "evidencia_documental": doc}],
+        "tipos": [], "descripciones": [], "cruces_proyecto_tipo": [],
+        "cruces_proyecto_descripcion": [], "evidencias_tecnicas": [],
+    }
+    cadena = json.dumps(servicio._catalogo_diagnostico(resultado), ensure_ascii=False)
+    assert "categorias_detalle" in cadena
+    assert "coincidencias_documentadas" in cadena
+    assert "bloqueos_concurrencia" in cadena
+    assert "HOST_SECRETO" not in cadena
+    assert "CLIENTE PRIVADO" not in cadena
+
+
+def test_fase2f_referencia_proyecto_generica_tiene_plan_especifico():
+    resultado = {
+        "comparacion": {"periodo_anterior": "2026-09", "periodo_actual": "2026-10",
+                       "tickets_anterior": 30, "tickets_actual": 40, "delta": 10},
+        "proyectos": [{"evidencia_id": "P01", "nombre": "PROYECTO LOCAL", "anterior": 20, "actual": 30, "delta": 10}],
+        "tipos": [], "descripciones": [], "cruces_proyecto_tipo": [],
+        "cruces_proyecto_descripcion": [], "evidencias_tecnicas": [],
+        "explicaciones_por_proyecto": [{"proyecto": "PROYECTO LOCAL", "factores": [],
+            "diagnostico_tecnico": "El título apunta a bloqueos de sesiones y requiere correlación con eventos de base de datos.",
+            "accion_recomendada": "Capturar sesiones bloqueadoras y duración de las transacciones durante la alerta.",
+            "como_verificar": "Matriz de sesiones y cronología verificada con especialista.",
+            "otros_tipos_delta": 10}],
+    }
+    narrativa = {
+        "hallazgos": [{"evidencia_id": "P01", "interpretacion":
+            "El incremento requiere analizar mejor las categorías para entender las causas."}],
+        "hipotesis": [],
+        "acciones": [{"evidencia_id": "P01", "accion":
+            "Realizar un análisis de los tipos y categorías de incidentes.",
+            "entregable_verificable": "Elaborar un informe técnico sobre las categorías afectadas."}],
+    }
+    # La validación ya NO reemplaza una acción IA vaga por un plan local.
+    with pytest.raises(ValueError, match="PROYECTOS_IA_INCOMPLETOS"):
+        servicio._incorporar_ia_diagnostico(resultado, narrativa)
+
+
+def test_fase2f_muletilla_eliminada_sin_borrar_requerimiento_validacion():
+    narrativa = {"recomendaciones": [{"evidencia_id": "A01",
+        "hipotesis": "La concurrencia entre sesiones podría contribuir a los tiempos elevados, aunque no se ha validado una causa técnica concreta.",
+        "accion": "Revisar las sesiones activas y las esperas registradas durante el evento.",
+        "como_verificar": "Correlacionar tiempos de consulta y esperas con registros temporales.",
+        "accion_preventiva": "Ajustar controles de concurrencia tras la verificación técnica.",
+        "indicador_seguimiento": "Revisar alertas semanales y duración de incidentes relacionados."}]}
+    recomendacion = servicio._validar_recomendaciones(narrativa, {"A01"})["A01"]
+    assert "aunque no se ha validado" not in recomendacion["hipotesis"]
+    assert "La concurrencia entre sesiones" in recomendacion["hipotesis"]
+
+
+def test_fase2f_mitigacion_contexto_tecnico_en_hipotesis_y_sin_textos_libres(filtros, monkeypatch):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 2)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_a, **_k: [
+        {"descripcion": "Alerta sesiones alto tiempo ejecución", "tickets": 2}])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_a: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_k: [
+        {"ticket_id": "T-PRIVADO", "prioridad": "2-High", "descripcion": "Alerta sesiones alto tiempo ejecución",
+         "detalle": "Bloqueo de sesiones en HOST_SECRETO", "causa": "Bloqueo de sesiones HOST_SECRETO",
+         "solucion": "Investigación de consulta HOST_SECRETO"},
+        {"ticket_id": "T-PRIVADO2", "prioridad": "3-Medium", "descripcion": "Alerta sesiones alto tiempo ejecución",
+         "detalle": "Timeout de sesión", "causa": "Sin evidencia técnica suficiente", "solucion": "Pendiente"},
+    ])
+    observado = {}
+    def proveedor_fake(contexto, tarea):
+        observado["contexto"] = contexto
+        return ({"recomendaciones": [{"evidencia_id": "A01",
+            "hipotesis": "La concurrencia y las esperas podrían extender la duración de las sesiones.",
+            "accion": "Identificar sesiones con mayor duración y sus eventos de espera.",
+            "como_verificar": "Correlacionar métricas de sesiones con las horas de los tickets."}]}, "gpt-4o-mini")
+    monkeypatch.setattr(proveedor, "solicitar_json", _mock_ia_completo(proveedor_fake))
     r = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
-    assert r["origen"] == "reglas"
-    assert r["alertas"][0]["origen_recomendacion"] == "reglas"
-    assert "thread dumps" in r["alertas"][0]["accion_sugerida"]
+    a = r["alertas"][0]
+    assert r["origen"] == "ia"
+    assert a["evidencia_documental"]["detalle_con_texto_actual"] == 2
+    assert "1 de 2 tickets" in a["hipotesis"]
+    contexto = json.dumps(observado["contexto"], ensure_ascii=False)
+    assert "HOST_SECRETO" not in contexto
+    assert "T-PRIVADO" not in contexto
+    assert "detalles_documentados_catalogo" in contexto
+
+
+def test_fase2f_schema_evidencia_documental_no_rompe_campos_previos():
+    from app.schemas.incident_consolidated_ai_schema import EvidenciaDocumentalIA
+    antiguo = EvidenciaDocumentalIA.model_validate({"examinados_actual": 10, "causa_con_texto_actual": 3})
+    assert antiguo.detalle_con_texto_actual == 0
+    assert antiguo.categorias_detalle == []
+    assert antiguo.coincidencias_causa_solucion == []
+
+
+def test_fase2f_pertinencia_accion_requiere_tecnologia_del_perfil():
+    casos = (
+        ({"categoria": "capacidad"}, "Examinar los incidentes del periodo", False),
+        ({"categoria": "capacidad"}, "Contrastar el crecimiento y umbral de espacio del tablespace", True),
+        ({"categoria": "respaldo"}, "Revisar incidencias de la infraestructura", False),
+        ({"categoria": "respaldo"}, "Revisar los logs de backup y los resultados de restauración", True),
+        ({"categoria": "conectividad"}, "Examinar los datos disponibles", False),
+        ({"categoria": "conectividad"}, "Revisar timeout de conexión y estado del listener", True),
+    )
+    for perfil, accion, esperado in casos:
+        assert servicio._recomendacion_pertinente(perfil, {
+            "hipotesis": "Mención genérica aún sin corroborar",
+            "accion_sugerida": accion,
+            "como_verificar": "Preparar evidencia temporal auditada",
+        }) is esperado
+
+
+def test_fase2f_no_clasifica_jvm_generico_como_sincronizacion_confirmada():
+    doc = servicio._evidencia_documental([
+        {"mes": "actual", "detalle": "Alerta genérica JVM por revisar", "causa": "Error en módulo JVM", "solucion": "Revisión del proceso JVM"},
+    ])
+    assert "sincronizacion_jvm" not in {f["patron"] for f in doc["categorias_causa"]}
+    assert doc["coincidencias_causa_solucion"] == []
+
+
+def test_fase2f_fallback_entrega_acciones_por_proyecto_en_lugar_de_una_generica():
+    resultado = {
+        "comparacion": {"periodo_anterior": "2026-09", "periodo_actual": "2026-10",
+                       "tickets_anterior": 10, "tickets_actual": 20, "delta": 10},
+        "proyectos": [
+            {"evidencia_id": "P01", "nombre": "PROY A", "anterior": 4, "actual": 12, "delta": 8},
+            {"evidencia_id": "P02", "nombre": "PROY B", "anterior": 3, "actual": 5, "delta": 2},
+        ],
+        "tipos": [], "descripciones": [], "cruces_proyecto_tipo": [],
+        "cruces_proyecto_descripcion": [], "evidencias_tecnicas": [],
+        "explicaciones_por_proyecto": [
+            {"proyecto": "PROY A", "factores": [], "otros_tipos_delta": 8,
+             "diagnostico_tecnico": "El síntoma es un bloqueo de sesiones; se requiere contraste temporal.",
+             "accion_recomendada": "Capturar las sesiones bloqueadoras y los tiempos de espera.",
+             "como_verificar": "Matriz de bloqueos y cronología de logs."},
+            {"proyecto": "PROY B", "factores": [], "otros_tipos_delta": 2,
+             "diagnostico_tecnico": "Se documentan alertas de capacidad y espacio.",
+             "accion_recomendada": "Revisar consumo de tablespace y métricas de espacio.",
+             "como_verificar": "Informe de capacidad por volumen y fecha."},
+        ],
+    }
+    servicio._fallback_diagnostico(resultado)
+    assert [a["evidencia_id"] for a in resultado["acciones"]] == ["P01", "P02"]
+    assert "sesiones bloqueadoras" in resultado["acciones"][0]["accion"]
+    assert "tablespace" in resultado["acciones"][1]["accion"]
+    assert len(resultado["hallazgos"]) == 3
+
+# Fase 2G — La interpretación IA es obligatoria: nunca devolver respuestas por reglas.
+
+def test_ia_obligatoria_mitigacion_sin_proveedor_no_devuelve_reglas(filtros, monkeypatch):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 9)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_a, **_k: [
+        {"descripcion": "JVM Deadlocked Threads", "tickets": 9}])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_kw: [])
+    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
+        RuntimeError("OPENAI_API_KEY_NO_CARGADA")))
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="OPENAI_API_KEY_NO_CARGADA"):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+
+
+def test_ia_obligatoria_tendencias_incompletas_reintenta_y_rechaza(filtros, datos_mensuales, monkeypatch):
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        return ({"hallazgos": [{"evidencia_id": "T01",
+                  "interpretacion": "Se observa concentración en los incidentes registrados."}],
+                 "acciones": [{"evidencia_id": "T01",
+                  "accion": "Correlacionar sesiones y registros de alerta por fecha.",
+                  "entregable_verificable": "Matriz correlacionada con la hora del incidente."}],
+                 "hipotesis": [], "proyectos": []}, "gpt-4o-mini")
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="PROYECTOS_IA_INCOMPLETOS"):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"))
+    assert len(llamadas) == 6  # inicial + tres P01 y dos intentos de campo puntual
+    assert all(c.get("modo_generacion") == "solo_campo_proyecto" for c in llamadas[4:])
+    assert all(c.get("campo_pendiente") == "diagnostico_tecnico" for c in llamadas[4:])
+    assert all(c.get("ids_proyectos_requeridos") == ["P01"] for c in llamadas[1:])
+
+
+def test_ia_obligatoria_proyecto_explicacion_y_prevencion_son_del_modelo(filtros, datos_mensuales, monkeypatch):
+    def fake(contexto, tarea):
+        salida, modelo = _ia_valida_mock(contexto, tarea)
+        assert salida["proyectos"]
+        salida["proyectos"][0].update({
+            "diagnostico_tecnico": "Hipótesis IA sobre recurrencia de sesiones pendientes de contrastar.",
+            "accion_recomendada": "Correlacionar sesiones bloqueadas con registros de espera observados.",
+            "como_verificar": "Contrastar los registros de sesiones con la cronología de alertas.",
+            "accion_preventiva": "Evaluar prevención de contención con pruebas controladas y autorización.",
+            "indicador_seguimiento": "Registrar duración semanal de esperas y recurrencia de alertas.",
+        })
+        return salida, modelo
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    respuesta = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo="2026-11"))
+    assert respuesta["origen"] == "ia"
+    p = respuesta["explicaciones_por_proyecto"][0]
+    assert p["diagnostico_tecnico"].startswith("Hipótesis IA")
+    assert p["accion_preventiva"].startswith("Evaluar prevención")
+    assert "Hipótesis IA" in p["interpretacion"]
+    assert respuesta["hallazgos"][0]["interpretacion"]
+    assert respuesta["acciones"][0]["accion"]
+
+
+def test_ia_obligatoria_mitigacion_recomendacion_faltante_no_llega_a_frontend(filtros, monkeypatch):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 20)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_a, **_kw: [
+        {"descripcion": "Sesiones alto tiempo ejecución", "tickets": 15},
+        {"descripcion": "JVM Deadlocked Threads", "tickets": 5},
+    ])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_kw: [])
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        contenido, modelo = _ia_valida_mock(contexto, tarea)
+        # Simula un proveedor que persiste en omitir A02 aun cuando el servicio
+        # lo solicite por separado, por lo que nunca se debe publicar el Top parcial.
+        contenido["recomendaciones"] = [
+            rec for rec in contenido["recomendaciones"] if rec["evidencia_id"] != "A02"
+        ]
+        return contenido, modelo
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="RECOMENDACIONES_IA_INCOMPLETAS"):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+    assert len(llamadas) == 3
+
+
+def test_ia_obligatoria_mitigacion_recupera_segunda_respuesta_completa(filtros, monkeypatch):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 8)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_a, **_kw: [
+        {"descripcion": "JVM Deadlocked Threads", "tickets": 8}])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_kw: [])
+    solicitudes = []
+    def fake(contexto, tarea):
+        solicitudes.append(contexto)
+        contenido, modelo = _ia_valida_mock(contexto, tarea)
+        if len(solicitudes) == 1:
+            contenido["recomendaciones"][0].pop("accion_preventiva")
+        return contenido, modelo
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    resp = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+    assert len(solicitudes) == 2
+    assert resp["origen"] == "ia"
+    assert all(a["origen_recomendacion"] == "ia" for a in resp["alertas"])
+    assert resp["alertas"][0]["accion_preventiva"]
+    assert resp["alertas"][0]["indicador_seguimiento"]
+
+
+def test_ia_obligatoria_proveedor_pide_las_cinco_piezas_y_acepta_top4():
+    assert '"proyectos"' in proveedor._FORMATO_TENDENCIAS
+    assert '"accion_recomendada"' in proveedor._FORMATO_TENDENCIAS
+    assert '"accion_preventiva"' in proveedor._FORMATO_TENDENCIAS
+    assert '"indicador_seguimiento"' in proveedor._FORMATO_TENDENCIAS
+    assert '"accion_preventiva"' in proveedor._FORMATO_MITIGACION
+    assert '"indicador_seguimiento"' in proveedor._FORMATO_MITIGACION
+    ids = ["P01", "P02", "P03", "P04"]
+    datos = {"evidencias": [{"evidencia_id": i, "delta": 1} for i in ids]}
+    reducido = proveedor._contexto_tendencias_compacto(datos, minimo=True)
+    assert [x["evidencia_id"] for x in reducido["evidencias"]] == ids
+
+
+def test_ia_obligatoria_controlador_declara_error_503_sin_filtrar_datos():
+    import ast
+    from pathlib import Path
+    ruta = Path(__file__).parent.parent / "app" / "controllers" / "incident_consolidated_controller.py"
+    contenido = ruta.read_text(encoding="utf-8")
+    ast.parse(contenido)
+    assert contenido.count("except incident_consolidated_ai_service.IAObligatoriaNoDisponible") == 2
+    assert contenido.count("status_code=503") == 2
+    assert "IA_OBLIGATORIA_NO_DISPONIBLE" in contenido
+
+# Fase 2H — Respuesta estructurada OpenAI y recuperación de fallos 503.
+
+def test_fase2h_esquemas_estrictos_requieren_todos_los_campos():
+    for tarea in ('tendencias', 'mitigacion'):
+        formato = proveedor._formato_estricto(tarea)
+        assert formato['type'] == 'json_schema'
+        assert formato['strict'] is True
+        esquema = formato['schema']
+        assert esquema['additionalProperties'] is False
+        assert set(esquema['required']) == set(esquema['properties'])
+        for prop in esquema['properties'].values():
+            assert prop['type'] == 'array'
+            item = prop['items']
+            assert item['type'] == 'object'
+            assert item['additionalProperties'] is False
+            assert set(item['required']) == set(item['properties'])
+    campos_proyecto = proveedor._ESQUEMA_TENDENCIAS['properties']['proyectos']['items']['required']
+    assert {'diagnostico_tecnico','accion_recomendada','como_verificar','accion_preventiva','indicador_seguimiento'} <= set(campos_proyecto)
+
+
+def test_fase2h_proveedor_recupera_json_invalido_sin_reglas(monkeypatch):
+    import sys
+    import types
+    from types import SimpleNamespace
+    entradas = []
+
+    class FakeResponses:
+        def create(self, **kwargs):
+            entradas.append(kwargs)
+            if len(entradas) == 1:
+                return SimpleNamespace(status='completed', output_text='{"hallazgos":')
+            return SimpleNamespace(status='completed', output_text=json.dumps({
+                'hallazgos': [], 'hipotesis': [], 'acciones': [], 'proyectos': [],
+            }))
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs): self.responses = FakeResponses()
+
+    monkeypatch.setenv('OPENAI_API_KEY', 'sk-ficticia')
+    monkeypatch.setenv('OPENAI_MODEL_INCIDENTES', 'gpt-4o-mini')
+    monkeypatch.setitem(sys.modules, 'openai', types.SimpleNamespace(OpenAI=FakeOpenAI))
+    datos, modelo = proveedor.solicitar_json({
+        'evidencias': [
+            {'evidencia_id': 'T01', 'delta': 1},
+            {'evidencia_id': 'P01', 'delta': 1},
+        ],
+        'ids_proyectos_requeridos': ['P01'],
+        'nota_revision': 'Asegura todos los campos.',
+    }, 'tendencias')
+    assert len(entradas) == 2
+    assert modelo == 'gpt-4o-mini'
+    assert datos['hallazgos'] == []
+    assert entradas[1]['text']['format']['strict'] is True
+    compacto = json.loads(entradas[1]['input'])
+    assert compacto['ids_proyectos_requeridos'] == ['P01']
+    assert compacto['nota_revision'] == 'Asegura todos los campos.'
+
+
+def test_fase2h_proveedor_recupera_respuesta_incompleta(monkeypatch):
+    import sys
+    import types
+    from types import SimpleNamespace
+    veces = []
+
+    class FakeResponses:
+        def create(self, **kwargs):
+            veces.append(kwargs)
+            if len(veces) == 1:
+                return SimpleNamespace(status='incomplete', output_text='')
+            return SimpleNamespace(status='completed', output_text=json.dumps({
+                'hallazgos': [], 'hipotesis': [], 'acciones': [], 'proyectos': [],
+            }))
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs): self.responses = FakeResponses()
+
+    monkeypatch.setenv('OPENAI_API_KEY', 'sk-ficticia')
+    monkeypatch.setitem(sys.modules, 'openai', types.SimpleNamespace(OpenAI=FakeOpenAI))
+    datos, _ = proveedor.solicitar_json({'evidencias': [{'evidencia_id': 'T01'}]}, 'tendencias')
+    assert datos['proyectos'] == []
+    assert len(veces) == 2
+
+
+def test_fase2h_no_reintenta_refusal(monkeypatch):
+    import sys
+    import types
+    from types import SimpleNamespace
+    contador = []
+
+    class FakeResponses:
+        def create(self, **kwargs):
+            contador.append(kwargs)
+            return SimpleNamespace(status='completed', output_text='', output=[
+                SimpleNamespace(content=[SimpleNamespace(type='refusal')]),
+            ])
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs): self.responses = FakeResponses()
+
+    monkeypatch.setenv('OPENAI_API_KEY', 'sk-ficticia')
+    monkeypatch.setitem(sys.modules, 'openai', types.SimpleNamespace(OpenAI=FakeOpenAI))
+    with pytest.raises(RuntimeError, match='OPENAI_RECHAZO_CONTENIDO'):
+        proveedor.solicitar_json({'evidencias': [{'evidencia_id': 'T01'}]}, 'tendencias')
+    assert len(contador) == 1
+
+
+def test_fase2h_error_de_json_tiene_codigo_seguro():
+    with pytest.raises(RuntimeError, match='OPENAI_JSON_INVALIDO') as error:
+        proveedor._leer_json_respuesta('{"incompleto":')
+    assert proveedor.codigo_error(error.value) == 'OPENAI_JSON_INVALIDO'
+    assert 'incompleto' not in str(error.value)
+
+
+def test_fase2h_construye_contexto_tendencias_con_ids_obligatorios(filtros, datos_mensuales, monkeypatch):
+    capturado = {}
+    def fake(contexto, tarea):
+        capturado.update(contexto)
+        return _ia_valida_mock(contexto, tarea)
+    monkeypatch.setattr(proveedor, 'solicitar_json', fake)
+    servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo='2026-11'))
+    assert capturado['ids_proyectos_requeridos'] == ['P01']
+    assert not any('PROYECTO PRIVADO' in str(valor) for valor in capturado.values())
+
+
+# Fase 2I: recomendaciones contextuales por múltiples factores reales.
+
+def _proyecto_para_ia(*factores):
+    return {"proyecto": "PROYECTO LOCAL NO EXPUESTO", "factores": list(factores)}
+
+
+def _texto_proyecto_ia(accion):
+    return {
+        "evidencia_id": "P01",
+        "diagnostico_tecnico": "Existen síntomas reportados que deben relacionarse con los eventos técnicos.",
+        "accion_recomendada": accion,
+        "como_verificar": "Conservar métricas y registros asociados a las alertas del período.",
+        "accion_preventiva": "Coordinar una corrección preventiva condicionada a pruebas y aprobación.",
+        "indicador_seguimiento": "Medir alertas semanales y comparar la evolución después de la mejora.",
+    }
+
+
+def test_fase2i_reconoce_todas_las_alertas_del_proyecto_y_no_solo_primera():
+    p = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "Alerta Sesiones Alto Tiempo Ejecucion", "delta": 12},
+        {"dimension": "descripcion", "nombre": "Alerta Espacio Tablespace Capacidad", "delta": 7},
+    )
+    perfiles = servicio._perfiles_reales_proyecto(p)
+    assert {x["categoria"] for x in perfiles} == {"sesiones_largas", "capacidad"}
+    # Antes se rechazaba porque solo se comprobaba contra sesiones largas.
+    nuevos = servicio._validar_campos_proyecto_ia(
+        p, _texto_proyecto_ia(
+            "Contrastar crecimiento de espacio, capacidad y umbrales con el historial de las alertas."
+        ),
+    )
+    assert "espacio" in nuevos["accion_recomendada"]
+
+
+def test_fase2i_sigue_rechazando_sql_si_solo_hay_evidencia_jvm():
+    p = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "Instana JVM Deadlocked Threads", "delta": 9},
+    )
+    with pytest.raises(ValueError, match="PROYECTO_IA_IMPERTINENTE"):
+        servicio._validar_campos_proyecto_ia(
+            p, _texto_proyecto_ia(
+                "Inspeccionar sesiones bloqueadoras SQL y planes de ejecución en la base de datos."
+            ),
+        )
+    valido = servicio._validar_campos_proyecto_ia(
+        p, _texto_proyecto_ia("Revisar thread dumps, monitores JVM y trazas de sincronización."),
+    )
+    assert "JVM" in valido["accion_recomendada"]
+
+
+def test_fase2i_titulos_sin_perfil_no_exigen_tecnologia_inventada():
+    p = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "CATEGORIA NO CLASIFICADA", "delta": 6},
+    )
+    assert servicio._perfiles_reales_proyecto(p) == []
+    servicio._validar_campos_proyecto_ia(
+        p, _texto_proyecto_ia(
+            "Correlacionar horarios de tickets, bitácoras y registros de eventos documentados."
+        ),
+    )
+    with pytest.raises(ValueError, match="PROYECTO_IA_IMPERTINENTE"):
+        servicio._validar_campos_proyecto_ia(p, _texto_proyecto_ia("Realizar un análisis de los casos."))
+
+
+def test_fase2i_conserva_p01_valido_mientras_openai_corrige_p02():
+    p1 = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "Alerta sesiones alto tiempo ejecucion", "delta": 8},
+    )
+    p2 = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "Alerta espacio tablespace capacidad", "delta": 6},
+    )
+    p2["proyecto"] = "PROYECTO SEGUNDO"
+    resultado = {
+        "proyectos": [
+            {"evidencia_id": "P01", "nombre": p1["proyecto"]},
+            {"evidencia_id": "P02", "nombre": p2["proyecto"]},
+        ],
+        "explicaciones_por_proyecto": [p1, p2],
+    }
+    respuesta_uno = {"proyectos": [
+        _texto_proyecto_ia("Correlacionar sesiones largas y consultas con las alertas detectadas."),
+        {**_texto_proyecto_ia("Analizar sesiones SQL y planes de ejecución de consultas."),
+         "evidencia_id": "P02"},
+    ]}
+    cache = {}
+    parcial = servicio._recolectar_proyectos_ia_validos(resultado, respuesta_uno, cache)
+    assert list(cache) == ["P01"]
+    assert len(parcial["proyectos"]) == 1
+    respuesta_dos = {"proyectos": [
+        _texto_proyecto_ia("Analizar disponibilidad de espacio y capacidad del servicio."),
+        {**_texto_proyecto_ia("Contrastar umbrales de espacio y crecimiento del tablespace."),
+         "evidencia_id": "P02"},
+    ]}
+    compuesto = servicio._recolectar_proyectos_ia_validos(resultado, respuesta_dos, cache)
+    assert set(cache) == {"P01", "P02"}
+    proyectos_validados = servicio._proyectos_ia_validos(resultado, compuesto)
+    assert len(proyectos_validados) == 2
+    assert "sesiones" in proyectos_validados[0][1]["accion_recomendada"]
+    assert "tablespace" in proyectos_validados[1][1]["accion_recomendada"]
+
+
+def test_fase2i_no_conserva_contenido_ia_no_sustentado():
+    p = _proyecto_para_ia(
+        {"dimension": "descripcion", "nombre": "Alerta espacio tablespace", "delta": 6},
+    )
+    resultado = {
+        "proyectos": [{"evidencia_id": "P01", "nombre": p["proyecto"]}],
+        "explicaciones_por_proyecto": [p],
+    }
+    texto_invalido = _texto_proyecto_ia("Correlacionar umbrales de espacio con alertas registradas.")
+    texto_invalido["diagnostico_tecnico"] = "Las preferencias de los usuarios provocaron los incidentes."
+    cache = {}
+    with pytest.raises(ValueError, match="NARRATIVA_IA_NO_SUSTENTADA"):
+        servicio._recolectar_proyectos_ia_validos(resultado, {"proyectos": [texto_invalido]}, cache)
+    assert cache == {}
+
+
+def test_fase2i_contexto_tendencias_incluye_perfiles_pertinentes(filtros, datos_mensuales, monkeypatch):
+    capturado = {}
+    def fake(contexto, tarea):
+        capturado.update(contexto)
+        return _ia_valida_mock(contexto, tarea)
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo="2026-11"
+    ))
+    proyectos = [x for x in capturado["evidencias"] if x["evidencia_id"].startswith("P")]
+    assert proyectos and all(
+        "perfiles_pertinentes" in p for p in proyectos if int(p["delta"]) > 0
+    )
+    assert "PROYECTO PRIVADO" not in str(capturado)
+
+
+def test_fase2i_integracion_reintento_conserva_proyectos_ia_validos(
+    filtros, datos_mensuales, monkeypatch
+):
+    """Reproduce HTTP 503 causado por distinta recomendación Pxx en cada intento."""
+    def comparar(_db, _filtros, _prev, _actual, _fin, dimensiones, limite=None):
+        datos = {
+            ("proyecto",): [
+                {"proyecto": "PRIVADO A", "anterior": 4, "actual": 9, "delta": 5},
+                {"proyecto": "PRIVADO B", "anterior": 8, "actual": 11, "delta": 3},
+            ],
+            ("tipo_incidente",): [
+                {"tipo_incidente": "Otra clasificacion", "anterior": 12, "actual": 20, "delta": 8},
+            ],
+            ("descripcion",): [
+                {"descripcion": "Alerta Sesiones Alto Tiempo Ejecucion", "anterior": 1, "actual": 6, "delta": 5},
+                {"descripcion": "Alerta Espacio Tablespace Capacidad", "anterior": 2, "actual": 5, "delta": 3},
+            ],
+            ("proyecto", "tipo_incidente"): [
+                {"proyecto": "PRIVADO A", "tipo_incidente": "Otra clasificacion",
+                 "anterior": 4, "actual": 9, "delta": 5},
+                {"proyecto": "PRIVADO B", "tipo_incidente": "Otra clasificacion",
+                 "anterior": 8, "actual": 11, "delta": 3},
+            ],
+            ("proyecto", "descripcion"): [
+                {"proyecto": "PRIVADO A", "descripcion": "Alerta Sesiones Alto Tiempo Ejecucion",
+                 "anterior": 1, "actual": 6, "delta": 5},
+                {"proyecto": "PRIVADO B", "descripcion": "Alerta Espacio Tablespace Capacidad",
+                 "anterior": 2, "actual": 5, "delta": 3},
+            ],
+        }
+        return datos[dimensiones][:limite] if limite else datos[dimensiones]
+
+    monkeypatch.setattr(servicio.repo, "comparar_dimensiones", comparar)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        assert tarea == "tendencias"
+        llamadas.append(contexto)
+        p01 = _texto_proyecto_ia(
+            "Correlacionar sesiones y consultas lentas con los eventos de espera."
+        )
+        p02 = {
+            **_texto_proyecto_ia(
+                "Contrastar el crecimiento de espacio del tablespace con los umbrales históricos."
+            ),
+            "evidencia_id": "P02",
+        }
+        if len(llamadas) == 1:
+            # P01 acertó pero P02 trae acción SQL ajena a su capacidad.
+            p02["accion_recomendada"] = (
+                "Identificar las sesiones bloqueadoras SQL y consultas con mayores esperas."
+            )
+        else:
+            # Ahora P02 acierta, P01 se equivoca. Ambos deben proceder de IA.
+            p01["accion_recomendada"] = (
+                "Revisar espacios libres en tablespaces y crecimiento de volúmenes."
+            )
+        return ({
+            "proyectos": [p01, p02],
+            "hallazgos": [{"evidencia_id": "T01", "interpretacion":
+                "La concentración registrada requiere correlación con eventos técnicos comprobables."}],
+            "hipotesis": [],
+            "acciones": [{"evidencia_id": "T01", "accion":
+                "Correlacionar las aperturas con las alertas y las bitácoras del intervalo.",
+                "entregable_verificable":
+                "Matriz de incidentes correlacionados por evento y horario de aparición."}],
+        }, "gpt-4o-mini")
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    respuesta = servicio.diagnosticar_tendencias(
+        None, DiagnosticoTendenciasIAIn(filtros=filtros, periodo_objetivo="2026-11")
+    )
+    assert respuesta["origen"] == "ia"
+    assert len(llamadas) == 2
+    assert llamadas[1]["ids_proyectos_requeridos"] == ["P02"]
+    assert llamadas[1]["modo_generacion"] == "solo_proyecto"
+    assert len(respuesta["explicaciones_por_proyecto"]) == 2
+    assert "sesiones" in respuesta["explicaciones_por_proyecto"][0]["accion_recomendada"]
+    assert "tablespace" in respuesta["explicaciones_por_proyecto"][1]["accion_recomendada"]
+    assert "PRIVADO A" not in str(llamadas)
+    assert "PRIVADO B" not in str(llamadas)
+
+
+
+def test_fase2i_accion_en_hallazgos_pxx_acepta_segundo_factor_real():
+    factores = [
+        {"dimension": "descripcion", "nombre": "Alerta Sesiones Alto Tiempo Ejecucion", "delta": 12},
+        {"dimension": "descripcion", "nombre": "Alerta Espacio Tablespace Capacidad", "delta": 7},
+    ]
+    proyecto = {
+        "proyecto": "PROYECTO PRIVADO", "factores": factores,
+        "interpretacion": "El proyecto registra incidentes que deben correlacionarse con eventos.",
+    }
+    resultado = {
+        "comparacion": {
+            "tickets_anterior": 10, "tickets_actual": 13, "delta": 3,
+            "periodo_anterior": "2026-09", "periodo_actual": "2026-10",
+        },
+        "proyectos": [{"nombre": proyecto["proyecto"], "evidencia_id": "P01",
+                       "anterior": 2, "actual": 5, "delta": 3}],
+        "tipos": [], "descripciones": [],
+        "cruces_proyecto_tipo": [], "cruces_proyecto_descripcion": [],
+        "evidencias_tecnicas": [], "explicaciones_por_proyecto": [proyecto],
+    }
+    narrativa = {
+        "proyectos": [_texto_proyecto_ia(
+            "Comparar crecimiento de espacio y umbrales con registros de capacidad del período."
+        )],
+        "hallazgos": [{"evidencia_id": "T01", "interpretacion":
+            "El crecimiento mensual exige cotejar eventos y registros de sistemas afectados."}],
+        "hipotesis": [],
+        "acciones": [{"evidencia_id": "P01", "accion":
+            "Contrastar capacidad y espacio del tablespace con el historial de incidentes.",
+            "entregable_verificable":
+            "Conservar métricas de crecimiento y registros de las alertas relacionadas."}],
+    }
+    servicio._incorporar_ia_diagnostico(resultado, narrativa)
+    assert resultado["acciones"][0]["evidencia_id"] == "P01"
+    assert "capacidad" in resultado["explicaciones_por_proyecto"][0]["accion_recomendada"]
+
+
+# Fase 2J: los 503 reales eran una mezcla de Pxx omitidos y narrativa global inválida.
+
+def _datos_top4_ia(monkeypatch):
+    """Datos contables sintéticos: cuatro proyectos positivos; sin SQL ni OpenAI real."""
+    def comparar(_db, _filtros, _anterior, _actual, _fin, dimensiones, limite=None):
+        if dimensiones == ("proyecto",):
+            filas = [
+                {"proyecto": f"PROYECTO_CONFIDENCIAL_{i}", "anterior": 3,
+                 "actual": 5, "delta": 2} for i in range(1, 5)
+            ]
+        elif dimensiones == ("tipo_incidente",):
+            filas = [{"tipo_incidente": "Indisponibilidad de BD", "anterior": 12,
+                      "actual": 20, "delta": 8}]
+        elif dimensiones == ("descripcion",):
+            filas = [{"descripcion": "Alerta sesiones alto tiempo ejecucion",
+                      "anterior": 4, "actual": 12, "delta": 8}]
+        elif dimensiones == ("proyecto", "tipo_incidente"):
+            filas = [
+                {"proyecto": f"PROYECTO_CONFIDENCIAL_{i}",
+                 "tipo_incidente": "Indisponibilidad de BD", "anterior": 3,
+                 "actual": 5, "delta": 2} for i in range(1, 5)
+            ]
+        elif dimensiones == ("proyecto", "descripcion"):
+            filas = [
+                {"proyecto": f"PROYECTO_CONFIDENCIAL_{i}",
+                 "descripcion": "Alerta sesiones alto tiempo ejecucion", "anterior": 1,
+                 "actual": 3, "delta": 2} for i in range(1, 5)
+            ]
+        else:
+            raise AssertionError(dimensiones)
+        return filas[:limite] if limite else filas
+
+    monkeypatch.setattr(servicio.repo, "comparar_dimensiones", comparar)
+
+
+def _narrativa_para_top4(ids_proyectos):
+    return {
+        "proyectos": [
+            {**_texto_proyecto_ia(
+                "Correlacionar sesiones largas y consultas con las alertas y esperas registradas."
+            ), "evidencia_id": p} for p in ids_proyectos
+        ],
+        "hallazgos": [{"evidencia_id": "T01", "interpretacion":
+            "La variación mensual observada requiere contrastar incidentes y cronologías técnicas."}],
+        "hipotesis": [],
+        "acciones": [{"evidencia_id": "T01",
+            "accion": "Correlacionar aperturas de incidentes con las alertas y bitácoras de servicios.",
+            "entregable_verificable": "Elaborar una matriz de incidentes por evento y hora verificada."}],
+    }
+
+
+def test_fase2j_recupera_p04_omitido_sin_regenerar_proyectos_validos(
+    filtros, datos_mensuales, monkeypatch, caplog,
+):
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        assert tarea == "tendencias"
+        llamadas.append(contexto)
+        if len(llamadas) == 1:
+            return _narrativa_para_top4(["P01", "P02", "P03"]), "gpt-4o-mini"
+        assert contexto["modo_generacion"] == "solo_proyecto"
+        assert contexto["ids_proyectos_requeridos"] == ["P04"]
+        assert {e["evidencia_id"] for e in contexto["evidencias"]} <= {"T01", "P04", "E04"}
+        return _narrativa_para_top4(["P04"]), "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        resultado = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"))
+    assert resultado["origen"] == "ia"
+    assert len(resultado["explicaciones_por_proyecto"]) == 4
+    assert DiagnosticoTendenciasIAOut.model_validate(resultado).origen == "ia"
+    assert len(resultado["acciones"]) == 1
+    assert len(llamadas) == 2
+    assert "proyecto_recuperado: referencia=P04" in caplog.text
+    assert "PROYECTO_CONFIDENCIAL" not in caplog.text
+    assert "PROYECTO_CONFIDENCIAL" not in str(llamadas)
+
+
+def test_fase2j_proyectos_completos_con_narrativa_invalida_recupera_solo_global(
+    filtros, datos_mensuales, monkeypatch, caplog,
+):
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        if len(llamadas) == 1:
+            salida = _narrativa_para_top4(["P01", "P02", "P03", "P04"])
+            salida["hallazgos"][0]["interpretacion"] = "El aumento de 143 casos requiere revisión."
+            return salida, "gpt-4o-mini"
+        assert contexto["modo_generacion"] == "solo_narrativa_global"
+        assert contexto["ids_proyectos_requeridos"] == []
+        assert all(not e["evidencia_id"].startswith("P") for e in contexto["evidencias"])
+        return _narrativa_para_top4([]), "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        resultado = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"))
+    assert resultado["origen"] == "ia"
+    assert len(resultado["explicaciones_por_proyecto"]) == 4
+    assert len(llamadas) == 2
+    assert "seccion=hallazgos" in caplog.text
+    assert "campo=interpretacion" in caplog.text
+    assert "motivo=contiene_cifras" in caplog.text
+    assert "global_recuperada" in caplog.text
+    assert "El aumento de 143" not in caplog.text
+
+
+def test_fase2j_recupera_p02_y_accion_global_en_llamadas_independientes(
+    filtros, datos_mensuales, monkeypatch,
+):
+    _datos_top4_ia(monkeypatch)
+    modos = []
+
+    def fake(contexto, tarea):
+        modos.append(contexto.get("modo_generacion", "completo"))
+        if modos[-1] == "completo":
+            salida = _narrativa_para_top4(["P01", "P03", "P04"])
+            salida["acciones"][0]["accion"] = "Realizar un análisis de los datos disponibles."
+            return salida, "gpt-4o-mini"
+        if modos[-1] == "solo_proyecto":
+            assert contexto["ids_proyectos_requeridos"] == ["P02"]
+            return _narrativa_para_top4(["P02"]), "gpt-4o-mini"
+        assert modos[-1] == "solo_narrativa_global"
+        return _narrativa_para_top4([]), "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo="2026-11"))
+    assert modos == ["completo", "solo_proyecto", "solo_narrativa_global"]
+    assert r["origen"] == "ia"
+    assert all(p["accion_recomendada"].startswith("Correlacionar sesiones")
+               for p in r["explicaciones_por_proyecto"])
+    assert "bitácoras" in r["acciones"][0]["accion"]
+
+
+def test_fase2j_rechaza_accion_jvm_incompatible_y_loguea_solo_metadatos(caplog):
+    proyecto = {"proyecto": "PROYECTO_SECRETO", "factores": [
+        {"dimension": "descripcion", "nombre": "JVM Deadlocked Threads", "delta": 8},
+    ]}
+    invalida = _texto_proyecto_ia("Identificar sesiones bloqueadoras SQL y planes de ejecución.")
+    invalida["evidencia_id"] = "P03"
+    with caplog.at_level("WARNING"):
+        with pytest.raises(servicio.ValidacionNarrativaIAError, match="PROYECTO_IA_IMPERTINENTE") as error:
+            servicio._validar_campos_proyecto_ia(proyecto, invalida)
+        servicio._registrar_fallo_narrativa(error.value, etapa="proyecto_individual", intento=1)
+    assert "seccion=proyectos" in caplog.text
+    assert "referencia=P03" in caplog.text
+    assert "perfil_no_coincide" in caplog.text
+    assert "PROYECTO_SECRETO" not in caplog.text
+    assert "sesiones bloqueadoras SQL" not in caplog.text
+
+
+def test_fase2j_contexto_compacto_conserva_modo_en_recuperacion():
+    salida = proveedor._contexto_tendencias_compacto({
+        "modo_generacion": "solo_proyecto",
+        "ids_proyectos_requeridos": ["P04"],
+        "evidencias": [
+            {"evidencia_id": "T01", "anterior": 7, "actual": 10, "delta": 3},
+            {"evidencia_id": "P04", "delta": 3, "perfiles_pertinentes": [
+                {"categoria": "capacidad", "tecnologia": "no_confirmada"}]},
+        ],
+    }, minimo=True)
+    assert salida["modo_generacion"] == "solo_proyecto"
+    assert salida["ids_proyectos_requeridos"] == ["P04"]
+    assert any(e["evidencia_id"] == "P04" for e in salida["evidencias"])
+
+# Fase 2K: 503 intermitente por cifras verificadas de T01 y acciones K/D genéricas.
+
+def test_fase2k_t01_admite_solo_cifras_sql_verificadas():
+    datos = {
+        "comparacion": {
+            "tickets_anterior": 747, "tickets_actual": 890, "delta": 143,
+            "variacion_porcentual": 19.14,
+            "periodo_anterior": "2026-09", "periodo_actual": "2026-10",
+        },
+        "proyectos": [], "tipos": [], "descripciones": [],
+        "cruces_proyecto_tipo": [], "cruces_proyecto_descripcion": [],
+        "evidencias_tecnicas": [], "explicaciones_por_proyecto": [],
+    }
+    base = {
+        "hallazgos": [{"evidencia_id": "T01", "interpretacion":
+            "Los incidentes registrados pasaron de 747 a 890, un aumento de 143 que requiere correlación técnica."}],
+        "hipotesis": [],
+        "acciones": [{"evidencia_id": "T01", "accion":
+            "Correlacionar las aperturas mensuales con bitácoras y alertas observadas.",
+            "entregable_verificable": "Entregar la cronología de eventos verificados por el especialista."}],
+    }
+    hallazgos, _, acciones = servicio._validar_partes_ia(datos, base)
+    assert "747 a 890" in hallazgos[0]["interpretacion"]
+    assert acciones[0]["evidencia_id"] == "T01"
+    base["hallazgos"][0]["interpretacion"] = "Se registraron 999 incidentes adicionales, sin corroboración documental."
+    with pytest.raises(servicio.ValidacionNarrativaIAError) as exc:
+        servicio._validar_partes_ia(datos, base)
+    assert exc.value.motivo == "contiene_cifras_no_verificadas"
+
+
+def test_fase2k_descarta_accion_generica_si_otra_accion_ia_valida(
+    filtros, datos_mensuales, monkeypatch, caplog,
+):
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        respuesta = _narrativa_para_top4(["P01", "P02", "P03", "P04"])
+        respuesta["hallazgos"][0]["interpretacion"] = (
+            "Los incidentes pasaron de 12 a 20 y aumentaron en 8; requiere correlación temporal."
+        )
+        respuesta["acciones"].insert(0, {
+            "evidencia_id": "K01", "accion": "Realizar un análisis de los datos del periodo.",
+            "entregable_verificable": "Elaborar un reporte técnico con las evidencias del periodo.",
+        })
+        return respuesta, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11",
+        ))
+    assert r["origen"] == "ia"
+    assert len(llamadas) == 1  # no hay motivo para pedir todo otra vez
+    assert r["hallazgos"][0]["evidencia_id"] == "T01"
+    assert len(r["acciones"]) == 1 and r["acciones"][0]["evidencia_id"] == "T01"
+    assert "seccion=acciones" in caplog.text
+    assert "accion_generica" in caplog.text
+
+
+def test_fase2k_si_global_falla_reutiliza_exclusivamente_ia_validada_de_proyectos(
+    filtros, datos_mensuales, monkeypatch, caplog,
+):
+    """Reproduce tres respuestas globales inválidas con los cuatro proyectos recuperados."""
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        salida = _narrativa_para_top4(["P01", "P02", "P03", "P04"] if len(llamadas) == 1 else [])
+        salida["hallazgos"][0]["interpretacion"] = (
+            "El mes anterior registró 999 incidentes que deben investigarse."
+        )
+        salida["acciones"] = [{
+            "evidencia_id": "D01", "accion": "Realizar un análisis de los casos.",
+            "entregable_verificable": "Elaborar un informe técnico de incidencias.",
+        }]
+        return salida, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11",
+        ))
+    validado = DiagnosticoTendenciasIAOut.model_validate(r)
+    assert validado.origen == "ia"
+    assert len(llamadas) == 3  # inicial y dos globales, sin bucle indefinido
+    assert all(c.get("modo_generacion") == "solo_narrativa_global" for c in llamadas[1:])
+    assert {a.evidencia_id for a in validado.acciones} == {"P01", "P02", "P03", "P04"}
+    assert {h.evidencia_id for h in validado.hallazgos} == {"P01", "P02", "P03", "P04"}
+    assert "global_recuperada_desde_proyectos_ia" in caplog.text
+    assert "999" not in str(r)
+    assert "PROYECTO_CONFIDENCIAL" not in str(llamadas)
+    assert "PROYECTO_CONFIDENCIAL" not in caplog.text
+    assert all("sesiones" in a.accion.lower() for a in validado.acciones)
+
+
+def test_fase2k_no_inventa_acciones_si_openai_no_valida_proyectos(
+    filtros, datos_mensuales, monkeypatch,
+):
+    """Se mantiene el 503 cuando no existe ninguna narrativa IA válida para recuperar."""
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        return {"proyectos": [], "hallazgos": [], "hipotesis": [], "acciones": []}, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="PROYECTOS_IA_INCOMPLETOS"):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11",
+        ))
+    assert len(llamadas) == 6  # dos intentos adicionales solo para el campo faltante
+    assert all(c.get("modo_generacion") == "solo_campo_proyecto" for c in llamadas[4:])
+
+
+
+# Fase 2L: pertinencia técnica por síntoma y recuperación individual de alertas.
+
+def _recomendacion_jvm_aprobada(evidencia_id: str) -> dict:
+    return {
+        "evidencia_id": evidencia_id,
+        "hipotesis": "Las alertas pueden señalar contención de hilos de JVM sin causa confirmada.",
+        "accion": "Correlacionar thread dumps y estados BLOCKED de hilos JVM con cada alerta.",
+        "como_verificar": "Conservar thread dumps y contrastar monitores y cronología de eventos.",
+        "accion_preventiva": "Si se confirma, corregir sincronización y orden de locks con pruebas y aprobación.",
+        "indicador_seguimiento": "Contar deadlocks JVM y duración de hilos bloqueados por semana.",
+    }
+
+
+def _mapear_recomendacion_para_validacion(item: dict) -> dict:
+    return {
+        "hipotesis": item["hipotesis"],
+        "accion_sugerida": item["accion"],
+        "como_verificar": item["como_verificar"],
+        "accion_preventiva": item["accion_preventiva"],
+        "indicador_seguimiento": item["indicador_seguimiento"],
+    }
+
+
+def test_fase2l_detecta_desvio_gc_en_accion_prevencion_hipotesis_e_indicador():
+    perfil = servicio._perfil_alerta("[Instana] JVM Deadlocked Threads")
+    assert perfil["categoria"] == "deadlock_jvm"
+    base = _recomendacion_jvm_aprobada("A01")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, _mapear_recomendacion_para_validacion(base)) is None
+    casos = (
+        ("accion", "Inspeccionar Garbage Collection y tiempos de GC en la JVM.", "desvio_gc_memoria"),
+        ("accion_preventiva", "Optimizar la configuración de recolección de basura para mejorar el rendimiento de la JVM.", "desvio_gc_memoria"),
+        ("hipotesis", "La gestión de memoria en JVM provoca esos deadlocks.", "desvio_gc_memoria"),
+        ("indicador_seguimiento", "Medir tiempos de recolección de basura por semana.", "desvio_gc_memoria"),
+    )
+    for campo, texto, motivo in casos:
+        item = {**base, campo: texto}
+        campo_esperado = "accion_sugerida" if campo == "accion" else campo
+        assert servicio._motivo_pertinencia_mitigacion(
+            perfil, _mapear_recomendacion_para_validacion(item)) == (campo_esperado, motivo)
+
+
+def test_fase2l_rechaza_sql_como_accion_principal_para_deadlock_jvm():
+    perfil = servicio._perfil_alerta("[Instana] JVM Deadlocked Threads")
+    base = _recomendacion_jvm_aprobada("A03")
+    base["accion"] = (
+        "Analizar los logs de transacciones concurrentes y los eventos de espera "
+        "en la base de datos asociados a las sesiones de la JVM."
+    )
+    assert servicio._motivo_pertinencia_mitigacion(
+        perfil, _mapear_recomendacion_para_validacion(base)) is not None
+
+
+def test_fase2l_exige_prevencion_y_metrica_sobre_bloqueos_de_hilos():
+    perfil = servicio._perfil_alerta("JVM Deadlocked Threads")
+    base = _recomendacion_jvm_aprobada("A01")
+    base["accion_preventiva"] = "Programar revisiones generales y mantener actualizado el servicio."
+    assert servicio._motivo_pertinencia_mitigacion(
+        perfil, _mapear_recomendacion_para_validacion(base)) == (
+        "accion_preventiva", "prevencion_ajena_al_bloqueo"
+    )
+    base = _recomendacion_jvm_aprobada("A01")
+    base["indicador_seguimiento"] = "Cantidad de tickets por trimestre."
+    assert servicio._motivo_pertinencia_mitigacion(
+        perfil, _mapear_recomendacion_para_validacion(base)) == (
+        "indicador_seguimiento", "indicador_ajeno_al_bloqueo"
+    )
+
+
+def test_fase2l_no_modifica_recomendaciones_dba_pertinentes():
+    casos = (
+        ("Alerta Sesiones Alto Tiempo Ejecucion", "Analizar sesiones, consultas y eventos de espera por hora."),
+        ("Alerta tablespace con espacio insuficiente", "Contrastar espacio libre y crecimiento de tablespaces."),
+        ("Backup RMAN con errores", "Revisar logs de backup y resultados de restauración."),
+    )
+    for descripcion, accion in casos:
+        perfil = servicio._perfil_alerta(descripcion)
+        recomendacion = {
+            "hipotesis": "La recurrencia indica eventos pendientes de confirmar.",
+            "accion_sugerida": accion,
+            "como_verificar": "Contrastar registros contra la cronología de los tickets.",
+            "accion_preventiva": "Evaluar mitigación con evidencia y aprobación humana.",
+            "indicador_seguimiento": "Comparar alertas recurrentes por semana.",
+        }
+        assert servicio._motivo_pertinencia_mitigacion(perfil, recomendacion) is None
+
+
+def _preparar_top_jvm_fase2l(monkeypatch):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 35)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_args, **_kw: [
+        {"descripcion": "CLIENTE_PRIVADO JVM Deadlocked Threads LOTE A", "tickets": 14},
+        {"descripcion": "CLIENTE_PRIVADO JVM Deadlocked Threads LOTE B", "tickets": 11},
+        {"descripcion": "CLIENTE_PRIVADO JVM Deadlocked Threads LOTE C", "tickets": 10},
+    ])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_args: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_args, **_kw: [])
+
+
+def test_fase2l_recupera_solo_a02_y_a03_sin_perder_a01(filtros, monkeypatch, caplog):
+    _preparar_top_jvm_fase2l(monkeypatch)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        assert tarea == "mitigacion"
+        ids = [x["evidencia_id"] for x in contexto["evidencias"]]
+        llamadas.append(ids)
+        assert "CLIENTE_PRIVADO" not in json.dumps(contexto, ensure_ascii=False)
+        salida = [_recomendacion_jvm_aprobada(codigo) for codigo in ids]
+        if len(llamadas) == 1:
+            salida[1]["accion_preventiva"] = "Optimizar Garbage Collection y ajustar el recolector de basura."
+            salida[2]["accion"] = (
+                "Inspeccionar los logs de transacciones concurrentes en la base de datos "
+                "asociadas a las sesiones JVM."
+            )
+        return {"recomendaciones": salida}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        respuesta = servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros, buscar="JVM"))
+    assert llamadas == [["A01", "A02", "A03"], ["A02", "A03"]]
+    assert respuesta["origen"] == "ia"
+    assert [a["evidencia_id"] for a in respuesta["alertas"]] == ["A01", "A02", "A03"]
+    assert all(a["origen_recomendacion"] == "ia" for a in respuesta["alertas"])
+    assert all("thread dumps" in a["accion_sugerida"] for a in respuesta["alertas"])
+    assert "referencia=A02" in caplog.text and "desvio_gc_memoria" in caplog.text
+    assert "referencia=A03" in caplog.text
+    assert "CLIENTE_PRIVADO" not in caplog.text
+    assert "Optimizar Garbage Collection" not in caplog.text
+    assert "base de datos asociadas" not in caplog.text
+
+
+def test_fase2l_ia_obligatoria_persistencia_gc_devuelve_503_sin_fallback(filtros, monkeypatch):
+    _preparar_top_jvm_fase2l(monkeypatch)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        ids = [e["evidencia_id"] for e in contexto["evidencias"]]
+        llamadas.append(ids)
+        salida = [_recomendacion_jvm_aprobada(codigo) for codigo in ids]
+        for item in salida:
+            if item["evidencia_id"] == "A02":
+                item["accion_preventiva"] = "Optimizar el Garbage Collection de la JVM."
+        return {"recomendaciones": salida}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="RECOMENDACIONES_IA_INCOMPLETAS"):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+    assert llamadas == [["A01", "A02", "A03"], ["A02"], ["A02"]]
+
+
+def test_fase2l_prompt_exige_pertinencia_en_cinco_campos():
+    prompt = proveedor._FORMATO_MITIGACION
+    assert "Garbage Collection" in prompt
+    assert "deadlock_jvm" in prompt
+    assert "sincronización" in prompt
+    assert "indicador" in prompt
+
+
+def test_fase2l_rechaza_sql_en_hipotesis_verificacion_o_prevencion_jvm():
+    perfil = servicio._perfil_alerta("JVM Deadlocked Threads")
+    original = _recomendacion_jvm_aprobada("A01")
+    for campo, texto in (
+        ("hipotesis", "Los deadlocks JVM podrían derivarse de transacciones en la base de datos."),
+        ("como_verificar", "Revisar sesiones bloqueadoras SQL por cada incidente."),
+        ("accion_preventiva", "Modificar los planes de ejecución SQL para evitar deadlocks JVM."),
+    ):
+        recomendacion = {**original, campo: texto}
+        campo_resultado = servicio._motivo_pertinencia_mitigacion(
+            perfil, _mapear_recomendacion_para_validacion(recomendacion))
+        assert campo_resultado == (campo, "desvio_sql_bd")
+
+
+def test_fase2l_rechaza_jvm_como_accion_para_sesiones_bd():
+    perfil = servicio._perfil_alerta("Alerta sesiones alto tiempo ejecucion BD")
+    rec = {
+        "hipotesis": "Existe recurrencia de eventos por confirmar.",
+        "accion_sugerida": "Investigar planes de consultas y thread dumps de la JVM.",
+        "como_verificar": "Comparar eventos observados con su cronología.",
+        "accion_preventiva": "Evaluar una prevención condicional con aprobación técnica.",
+        "indicador_seguimiento": "Medir alertas semanales de sesiones de larga duración.",
+    }
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec) == (
+        "accion_sugerida", "desvio_jvm"
+    )
+
+
+def test_fase2l_indicador_jvm_no_acepta_esperas_genericas_sin_hilos():
+    perfil = servicio._perfil_alerta("JVM Deadlocked Threads")
+    rec = _recomendacion_jvm_aprobada("A03")
+    rec["indicador_seguimiento"] = "Número de instancias de espera prolongada en el sistema."
+    assert servicio._motivo_pertinencia_mitigacion(
+        perfil, _mapear_recomendacion_para_validacion(rec)) == (
+        "indicador_seguimiento", "indicador_ajeno_al_bloqueo"
+    )
+
+
+# Auditoria de calidad de narrativa y conciliacion, diciembre 2026.
+# Los ejemplos reproducen las proporciones mostradas en el dashboard real,
+# pero no requieren SQL Server, proveedores externos ni nombres privados.
+def _resultado_auditoria_sql():
+    return {
+        "comparacion": {"tickets_anterior": 747, "tickets_actual": 890,
+                        "delta": 143, "periodo_anterior": "2026-09", "periodo_actual": "2026-10"},
+        "proyectos": [{"nombre": "PROYECTO PRIVADO", "evidencia_id": "P01", "anterior": 360,
+                       "actual": 444, "delta": 84}],
+        "otros_proyectos_delta": 59,
+        "tipos": [{"nombre": "Indisponibilidad de BD", "evidencia_id": "K01", "anterior": 20, "actual": 72, "delta": 52}],
+        "descripciones": [], "cruces_proyecto_tipo": [], "cruces_proyecto_descripcion": [],
+        "evidencias_tecnicas": [],
+        "explicaciones_por_proyecto": [{
+            "proyecto": "PROYECTO PRIVADO", "anterior": 360, "actual": 444, "delta": 84,
+            "factores": [
+                {"dimension": "tipo_incidente", "nombre": "Indisponibilidad de BD", "anterior": 136, "actual": 170, "delta": 34},
+                {"dimension": "tipo_incidente", "nombre": "Lentitud de BD", "anterior": 3, "actual": 21, "delta": 18},
+                {"dimension": "tipo_incidente", "nombre": "Tablespace de BD Lleno", "anterior": 1, "actual": 15, "delta": 14},
+            ],
+            "otros_tipos_delta": 18, "otras_descripciones_delta": 84,
+            "accion_recomendada": "Contrastar las alertas de capacidad, disco y umbrales con registros de monitoreo.",
+        }],
+    }
+
+
+def test_calidad_resumen_concilia_tres_tipos_y_residual_sin_confundir_otros():
+    resultado = _resultado_auditoria_sql()
+    resumen = servicio._resumen_incremento(resultado)
+    assert "aportó +34 tickets" in resumen
+    assert "3 tipos destacados aportaron en conjunto +66" in resumen
+    assert "tipos no mostrados tuvieron un saldo neto de +18" in resumen
+    assert "el resto de tipos presenta una variación neta de +18" not in resumen
+    servicio._auditar_conciliacion_sql(resultado)
+
+
+def test_calidad_desglose_contribucion_mayor_que_delta_no_es_causa():
+    resultado = _resultado_auditoria_sql()
+    p = resultado["explicaciones_por_proyecto"][0]
+    p["anterior"] = 126
+    p["actual"] = 154
+    p["delta"] = 28
+    p["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Indisponibilidad de BD", "anterior": 47, "actual": 82, "delta": 35},
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "anterior": 1, "actual": 5, "delta": 4},
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Memoria", "anterior": 1, "actual": 2, "delta": 1},
+    ]
+    p["otros_tipos_delta"] = -12
+    p["otras_descripciones_delta"] = 28
+    resultado["proyectos"][0].update(anterior=126, actual=154, delta=28)
+    resultado["otros_proyectos_delta"] = 115
+    servicio._auditar_conciliacion_sql(resultado)
+    texto = servicio._resumen_incremento(resultado)
+    assert "en conjunto +40" in texto
+    assert "saldo neto de -12" in texto
+
+
+def test_calidad_conciliacion_rechaza_datos_incompatibles_antes_de_openai():
+    resultado = _resultado_auditoria_sql()
+    resultado["explicaciones_por_proyecto"][0]["otros_tipos_delta"] = 19
+    with pytest.raises(RuntimeError, match="IA_CALIDAD_SALDO_FACTORES_NO_CONCILIA"):
+        servicio._auditar_conciliacion_sql(resultado)
+
+
+def test_calidad_catalogo_anonimo_incluye_perfil_del_tipo_dominante():
+    resultado = _resultado_auditoria_sql()
+    resultado["explicaciones_por_proyecto"][0]["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "anterior": 5, "actual": 20, "delta": 15},
+        {"dimension": "tipo_incidente", "nombre": "Bloqueo de BD", "anterior": 1, "actual": 2, "delta": 1},
+    ]
+    contexto = servicio._catalogo_diagnostico(resultado)
+    proy = next(x for x in contexto if x["evidencia_id"] == "P01")
+    assert proy["foco_tipo_dominante"]["perfil_tecnico"]["categoria"] == "capacidad"
+    assert proy["factores_por_proyecto"][0]["perfil_tecnico"]["categoria"] == "capacidad"
+    assert proy["factores_por_proyecto"][1]["perfil_tecnico"]["categoria"] == "bloqueos_bd"
+    assert "PROYECTO PRIVADO" not in json.dumps(contexto, ensure_ascii=False)
+    compacto = proveedor._contexto_tendencias_compacto({
+        "variacion_global": {"delta": 143}, "evidencias": contexto,
+        "ids_proyectos_requeridos": ["P01"]
+    }, minimo=True)
+    proy_compacto = next(x for x in compacto["evidencias"] if x["evidencia_id"] == "P01")
+    assert proy_compacto["foco_tipo_dominante"]["perfil_tecnico"]["categoria"] == "capacidad"
+
+
+def test_calidad_advierte_accion_secundaria_en_consumo_disco_dominante():
+    resultado = _resultado_auditoria_sql()
+    p = resultado["explicaciones_por_proyecto"][0]
+    p["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15},
+        {"dimension": "tipo_incidente", "nombre": "Bloqueo de BD", "delta": 1},
+    ]
+    p["accion_recomendada"] = "Revisar las sesiones bloqueadoras y los locks SQL de base de datos."
+    assert servicio._advertencias_foco_proyectos(resultado) == ["P01"]
+    p["accion_recomendada"] = "Contrastar consumo de disco y filesystem con el histórico de umbrales."
+    assert servicio._advertencias_foco_proyectos(resultado) == []
+
+
+def test_calidad_no_descarta_accion_segundo_factor_comparable():
+    resultado = _resultado_auditoria_sql()
+    p = resultado["explicaciones_por_proyecto"][0]
+    p["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Sesiones Alto Tiempo Ejecucion", "delta": 12},
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 7},
+    ]
+    p["accion_recomendada"] = "Correlacionar consumo de disco y umbrales con eventos de monitoreo."
+    assert servicio._advertencias_foco_proyectos(resultado) == []
+
+# Corrección final: recuperar Pxx por campo, revisar foco y evitar causas secundarias asumidas.
+def test_calidad_recupera_campos_ia_validos_sin_repetir_los_cinco():
+    proyecto = _proyecto_para_ia(
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15},
+    )
+    resultado = {
+        "proyectos": [{"nombre": proyecto["proyecto"], "evidencia_id": "P01"}],
+        "explicaciones_por_proyecto": [proyecto],
+    }
+    primera = _texto_proyecto_ia("Realizar un análisis de los datos disponibles.")
+    segunda = {"evidencia_id": "P01", "accion_recomendada":
+               "Contrastar crecimiento de filesystem y umbrales de disco con monitoreo."}
+    acumulados, fragmentos = {}, {}
+    servicio._recolectar_proyectos_ia_validos(
+        resultado, {"proyectos": [primera]}, acumulados, fragmentos,
+    )
+    assert acumulados == {}
+    assert set(fragmentos["P01"]) == (
+        set(servicio._CAMPOS_PROYECTO_IA) - {"accion_recomendada"}
+    )
+    servicio._recolectar_proyectos_ia_validos(
+        resultado, {"proyectos": [segunda]}, acumulados, fragmentos,
+    )
+    assert "P01" in acumulados
+    assert len(acumulados["P01"]) == 6
+    assert acumulados["P01"]["accion_recomendada"].startswith("Contrastar crecimiento")
+    assert acumulados["P01"]["diagnostico_tecnico"] == primera["diagnostico_tecnico"]
+
+
+def test_calidad_no_publica_proyecto_parcial_si_falta_texto_obligatorio():
+    proyecto = _proyecto_para_ia(
+        {"dimension": "tipo_incidente", "nombre": "Indisponibilidad de BD", "delta": 12},
+    )
+    resultado = {
+        "proyectos": [{"nombre": proyecto["proyecto"], "evidencia_id": "P01"}],
+        "explicaciones_por_proyecto": [proyecto],
+    }
+    parcial = {"evidencia_id": "P01", "accion_recomendada":
+               "Revisar los logs de disponibilidad del servicio e intervalos de caída."}
+    acumulados, fragmentos = {}, {}
+    servicio._recolectar_proyectos_ia_validos(
+        resultado, {"proyectos": [parcial]}, acumulados, fragmentos,
+    )
+    assert acumulados == {}
+    assert list(fragmentos["P01"]) == ["accion_recomendada"]
+
+
+def test_calidad_no_recupera_campos_con_afirmaciones_prohibidas():
+    proyecto = _proyecto_para_ia(
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15},
+    )
+    resultado = {
+        "proyectos": [{"nombre": proyecto["proyecto"], "evidencia_id": "P01"}],
+        "explicaciones_por_proyecto": [proyecto],
+    }
+    parcial = _texto_proyecto_ia("Correlacionar crecimiento de disco con umbrales históricos.")
+    parcial["diagnostico_tecnico"] = "Las preferencias de los usuarios causaron la recurrencia."
+    acumulados, fragmentos = {}, {}
+    with pytest.raises(ValueError, match="NARRATIVA_IA_NO_SUSTENTADA"):
+        servicio._recolectar_proyectos_ia_validos(
+            resultado, {"proyectos": [parcial]}, acumulados, fragmentos,
+        )
+    assert "P01" not in acumulados
+
+
+def test_calidad_refina_foco_dominante_sin_reemplazar_con_reglas(monkeypatch):
+    resultado = _resultado_auditoria_sql()
+    p = resultado["explicaciones_por_proyecto"][0]
+    p["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "anterior": 5, "actual": 20, "delta": 15},
+        {"dimension": "tipo_incidente", "nombre": "Bloqueo de BD", "anterior": 1, "actual": 2, "delta": 1},
+    ]
+    respuesta_ia = _texto_proyecto_ia(
+        "Revisar las sesiones bloqueadoras y transacciones de base de datos."
+    )
+    acumulados = {"P01": respuesta_ia}
+    contexto = {"variacion_global": {"anterior": 747, "actual": 890, "delta": 143},
+                "evidencias": servicio._catalogo_diagnostico(resultado)}
+    llamadas = []
+
+    def fake(ctx, tarea):
+        assert tarea == "tendencias"
+        assert ctx["modo_generacion"] == "solo_proyecto"
+        assert ctx["ids_proyectos_requeridos"] == ["P01"]
+        assert "PROYECTO PRIVADO" not in str(ctx)
+        llamadas.append(ctx)
+        return {"proyectos": [_texto_proyecto_ia(
+            "Contrastar crecimiento de disco, filesystem y umbrales del volumen afectado."
+        )]}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "traza123")
+    assert len(llamadas) == 1
+    assert "filesystem" in acumulados["P01"]["accion_recomendada"]
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == []
+
+
+def test_calidad_foco_falla_sin_generar_503_si_ya_habia_ia_valida(monkeypatch):
+    resultado = _resultado_auditoria_sql()
+    p = resultado["explicaciones_por_proyecto"][0]
+    p["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "anterior": 5, "actual": 20, "delta": 15},
+        {"dimension": "tipo_incidente", "nombre": "Bloqueo de BD", "anterior": 1, "actual": 2, "delta": 1},
+    ]
+    inicial = _texto_proyecto_ia(
+        "Revisar las sesiones bloqueadoras y transacciones de base de datos."
+    )
+    acumulados = {"P01": inicial.copy()}
+    contexto = {"variacion_global": {"delta": 143},
+                "evidencias": servicio._catalogo_diagnostico(resultado)}
+    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
+        RuntimeError("OPENAI_RESPUESTA_INCOMPLETA")))
+    servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "traza123")
+    assert acumulados["P01"] == inicial
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == ["P01"]
+
+
+def _mitigacion_bd_auditable():
+    return {
+        "hipotesis": "Las sesiones largas podrían estar asociadas a esperas por consultas aún pendientes de revisión.",
+        "accion_sugerida": "Revisar las sesiones activas y consultas lentas con sus eventos de espera.",
+        "como_verificar": "Correlacionar duración y registros de consultas con hora de apertura de alertas.",
+        "accion_preventiva": "Si se confirma el patrón de consultas lentas, optimizar planes tras aprobación técnica.",
+        "indicador_seguimiento": "Medir duración de sesiones largas y frecuencia semanal de consultas lentas.",
+    }
+
+
+def test_calidad_rechaza_jobs_como_causa_sin_menciones_suficientes():
+    rec = _mitigacion_bd_auditable()
+    rec["hipotesis"] = "Las sesiones largas podrían estar relacionadas con jobs programados que interfieren con consultas."
+    perfil = servicio._perfil_alerta("ALERTA Sesiones Alto Tiempo Ejecucion")
+    ev = {"examinados": 91, "sintomas": [{"patron": "Jobs o tareas programadas mencionados", "tickets": 2}]}
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, ev) == (
+        "hipotesis", "jobs_sin_evidencia_suficiente"
+    )
+
+
+def test_calidad_rechaza_backup_causal_de_bloqueos_no_sustentado():
+    rec = _mitigacion_bd_auditable()
+    rec["accion_sugerida"] = "Revisar sesiones bloqueadoras y duración de transacciones en cada alerta."
+    rec["hipotesis"] = "Los bloqueos de base de datos podrían ser causados por backups simultáneos."
+    perfil = servicio._perfil_alerta("ALERTA BLOQUEO DE BD")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, {"examinados": 37}) == (
+        "hipotesis", "respaldo_sin_evidencia_suficiente"
+    )
+
+
+def test_calidad_rechaza_cambio_de_calendario_jobs_sin_comprobacion():
+    rec = _mitigacion_bd_auditable()
+    rec["accion_preventiva"] = "Reprogramar los jobs nocturnos y ajustar su calendario sin demora."
+    perfil = servicio._perfil_alerta("ALERTA Sesiones Alto Tiempo Ejecucion")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, {"examinados": 91}) == (
+        "accion_preventiva", "jobs_sin_evidencia_suficiente"
+    )
+
+
+def test_calidad_admite_investigacion_secundaria_documentada_y_prevencion_condicionada():
+    rec = _mitigacion_bd_auditable()
+    rec["hipotesis"] = "Las sesiones largas podrían relacionarse con trabajos programados concurrentes no confirmados."
+    rec["accion_sugerida"] = "Revisar sesiones activas y contrastar duración de consultas con jobs del mismo período."
+    rec["accion_preventiva"] = "Si se confirma una interferencia, reprogramar jobs con aprobación del especialista."
+    perfil = servicio._perfil_alerta("ALERTA Sesiones Alto Tiempo Ejecucion")
+    ev = {"examinados": 100, "detalles_documentados_catalogo": [
+        {"patron": "jobs_programados", "actual": 26}
+    ]}
+    assert servicio._apoyo_factor_secundario(ev, "jobs")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, ev) is None
+
+
+def test_calidad_no_acepta_optimizacion_productiva_antes_de_confirmar():
+    rec = _mitigacion_bd_auditable()
+    rec["accion_preventiva"] = "Optimizar todas las consultas y cambiar sus planes para mejorar el servicio."
+    perfil = servicio._perfil_alerta("ALERTA Sesiones Alto Tiempo Ejecucion")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, {"examinados": 30}) == (
+        "accion_preventiva", "cambio_sin_validacion_tecnica"
+    )
+
+
+def test_calidad_integracion_recupera_p04_campo_invalido_tras_segunda_respuesta(
+    filtros, datos_mensuales, monkeypatch,
+):
+    _datos_top4_ia(monkeypatch)
+    llamadas = []
+
+    def fake(contexto, tarea):
+        assert tarea == "tendencias"
+        llamadas.append(contexto)
+        if len(llamadas) == 1:
+            salida = _narrativa_para_top4(["P01", "P02", "P03", "P04"])
+            salida["proyectos"][3]["accion_recomendada"] = (
+                "Realizar un análisis de los datos disponibles."
+            )
+            return salida, "gpt-4o-mini"
+        assert contexto["modo_generacion"] == "solo_proyecto"
+        assert contexto["ids_proyectos_requeridos"] == ["P04"]
+        assert "accion_recomendada" in contexto["nota_revision"]
+        # Structured Outputs contiene los cinco campos, pero cuatro no cumplen
+        # requisitos de longitud; el servicio debe reutilizar los ya aprobados.
+        corregido = {**_texto_proyecto_ia(
+            "Correlacionar sesiones y consultas lentas con eventos de espera."
+        ), "evidencia_id": "P04"}
+        for campo in servicio._CAMPOS_PROYECTO_IA:
+            if campo != "accion_recomendada":
+                corregido[campo] = "texto corto"
+        return {"proyectos": [corregido], "hallazgos": [], "hipotesis": [],
+                "acciones": []}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    resultado = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo="2026-11"
+    ))
+    assert resultado["origen"] == "ia"
+    assert len(llamadas) == 2
+    assert all(p["accion_recomendada"] for p in resultado["explicaciones_por_proyecto"])
+    assert all(p["diagnostico_tecnico"] != "texto corto"
+               for p in resultado["explicaciones_por_proyecto"])
+
+
+def test_calidad_mitigacion_mantiene_no_fallback_con_rechazo_persistente(
+    filtros, monkeypatch,
+):
+    monkeypatch.setattr(servicio.repo, "total_incidentes", lambda *_: 50)
+    monkeypatch.setattr(servicio.repo, "alertas_mas_frecuentes", lambda *_a, **_kw: [
+        {"descripcion": "ALERTA Sesiones Alto Tiempo Ejecucion", "tickets": 20}])
+    monkeypatch.setattr(servicio.repo, "desgloses_alertas", lambda *_a, **_kw: [])
+    monkeypatch.setattr(servicio.repo_actual, "obtener_tickets_para_patrones_ia", lambda *_a, **_kw: [])
+    intentos = []
+
+    def fake(ctx, tarea):
+        intentos.append(ctx)
+        return {"recomendaciones": [{
+            "evidencia_id": "A01",
+            "hipotesis": "Las sesiones largas podrían deberse a fallas en los jobs programados.",
+            "accion": "Revisar el estado de sesiones activas y las consultas afectadas.",
+            "como_verificar": "Correlacionar bitácoras de sesiones y duración de consultas con alertas.",
+            "accion_preventiva": "Modificar la programación de jobs y ajustar los horarios de ejecución.",
+            "indicador_seguimiento": "Medir sesiones largas por semana y la duración promedio.",
+        }]}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="RECOMENDACIONES_IA_INCOMPLETAS"):
+        servicio.mitigar_alertas(None, MitigacionAlertasIAIn(filtros=filtros))
+    assert len(intentos) == 3
+    assert "jobs_sin_evidencia_suficiente" in intentos[1].get("nota_revision", "")
+
+
+def test_calidad_rechaza_causa_raiz_declarada_sin_comprobacion():
+    p = _proyecto_para_ia(
+        {"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15},
+    )
+    propuesta = _texto_proyecto_ia(
+        "Revisar crecimiento de filesystem, disco y umbrales históricos con monitoreo."
+    )
+    propuesta["diagnostico_tecnico"] = "Los incidentes se deben a un error de almacenamiento comprobado."
+    with pytest.raises(servicio.ValidacionNarrativaIAError) as err:
+        servicio._validar_campos_proyecto_ia(p, propuesta)
+    assert err.value.motivo == "causa_raiz_afirmada_sin_verificacion"
+
+
+def test_calidad_rechaza_causa_confirmada_inventada_en_mitigacion():
+    rec = _mitigacion_bd_auditable()
+    rec["hipotesis"] = "Los incidentes son causados por consultas lentas de base de datos."
+    perfil = servicio._perfil_alerta("ALERTA Sesiones Alto Tiempo Ejecucion")
+    assert servicio._motivo_pertinencia_mitigacion(perfil, rec, {"examinados": 50}) == (
+        "hipotesis", "causa_raiz_afirmada_sin_verificacion"
+    )
+
+
+# Fase 2M: corrección dirigida de calidad sin invalidar interpretaciones IA válidas.
+
+def _caso_foco_proyecto(tipo: str, delta: int, accion: str) -> tuple[dict, dict, dict]:
+    resultado = _resultado_auditoria_sql()
+    resultado["explicaciones_por_proyecto"][0]["factores"] = [
+        {"dimension": "tipo_incidente", "nombre": tipo, "anterior": 3,
+         "actual": 3 + delta, "delta": delta},
+        {"dimension": "tipo_incidente", "nombre": "Bloqueo de BD", "anterior": 1,
+         "actual": 2, "delta": 1},
+    ]
+    respuesta = _texto_proyecto_ia(accion)
+    respuesta["evidencia_id"] = "P01"
+    return resultado, {"P01": respuesta}, {
+        "variacion_global": {"anterior": 747, "actual": 890, "delta": 143},
+        "evidencias": servicio._catalogo_diagnostico(resultado),
+    }
+
+
+def test_fase2m_recupera_accion_disponibilidad_con_otros_campos_incompletos(monkeypatch):
+    resultado, acumulados, contexto = _caso_foco_proyecto(
+        "Indisponibilidad de BD", 35,
+        "Analizar sesiones bloqueadoras y locks del motor de base de datos.",
+    )
+    anterior = acumulados["P01"].copy()
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == ["P01"]
+    llamadas = []
+
+    def fake(ctx, tarea):
+        assert tarea == "tendencias"
+        llamadas.append(ctx)
+        assert ctx["ids_proyectos_requeridos"] == ["P01"]
+        assert "disponibilidad" in ctx["nota_revision"]
+        assert "PROYECTO PRIVADO" not in str(ctx)
+        # La API requiere 5 textos estructurados, pero cuatro pueden ser
+        # inadecuados; la recuperación solo debe utilizar la nueva acción.
+        return {"proyectos": [{
+            "evidencia_id": "P01",
+            "accion_recomendada": (
+                "Correlacionar las ventanas de indisponibilidad de la instancia "
+                "y servicio con los logs de caída y los eventos de monitoreo."
+            ),
+            "diagnostico_tecnico": "texto corto", "como_verificar": "texto corto",
+            "accion_preventiva": "texto corto", "indicador_seguimiento": "texto corto",
+        }]}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "test00")
+    assert len(llamadas) == 1
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == []
+    assert "indisponibilidad" in acumulados["P01"]["accion_recomendada"]
+    for campo in ("diagnostico_tecnico", "como_verificar", "accion_preventiva", "indicador_seguimiento"):
+        assert acumulados["P01"][campo] == anterior[campo]
+
+
+def test_fase2m_reintenta_capacidad_hasta_que_accion_sea_pertinente(monkeypatch):
+    resultado, acumulados, contexto = _caso_foco_proyecto(
+        "Alto Consumo de Disco", 15,
+        "Revisar sesiones bloqueadoras y transacciones SQL.",
+    )
+    solicitudes = []
+
+    def fake(ctx, tarea):
+        solicitudes.append(ctx.copy())
+        accion = (
+            "Revisar el rendimiento de las sesiones y las consultas SQL."
+            if len(solicitudes) == 1 else
+            "Contrastar el crecimiento del filesystem y espacio libre con umbrales de capacidad."
+        )
+        return {"proyectos": [{"evidencia_id": "P01", "accion_recomendada": accion}]}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "test01")
+    assert len(solicitudes) == 2
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == []
+    assert "filesystem" in acumulados["P01"]["accion_recomendada"]
+    assert all("PROYECTO PRIVADO" not in str(c) for c in solicitudes)
+
+
+def test_fase2m_sin_mejora_conserva_ia_y_alerta_visible(monkeypatch, caplog):
+    resultado, acumulados, contexto = _caso_foco_proyecto(
+        "Alto Consumo de Disco", 15,
+        "Revisar las sesiones bloqueadoras y las transacciones SQL.",
+    )
+    original = acumulados["P01"].copy()
+    llamadas = []
+
+    def fake(ctx, tarea):
+        llamadas.append(ctx)
+        return {"proyectos": [{"evidencia_id": "P01",
+                              "accion_recomendada": "Inspeccionar sesiones bloqueadoras SQL y transacciones."}]}, "gpt-4o-mini"
+
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with caplog.at_level("WARNING"):
+        servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "test02")
+    assert len(llamadas) == 3
+    assert acumulados["P01"] == original
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == ["P01"]
+    assert "foco_pendiente" in caplog.text
+    assert "PROYECTO PRIVADO" not in caplog.text
+
+
+def test_fase2m_no_llama_openai_si_segundo_tipo_es_comparable(monkeypatch):
+    resultado, acumulados, contexto = _caso_foco_proyecto(
+        "Sesiones Alto Tiempo Ejecucion", 12,
+        "Contrastar consumo de disco y umbrales del filesystem con el histórico.",
+    )
+    resultado["explicaciones_por_proyecto"][0]["factores"][1] = {
+        "dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 7,
+    }
+    assert servicio._foco_por_tipo_pendiente(resultado, acumulados) == []
+    monkeypatch.setattr(proveedor, "solicitar_json", lambda *_: (_ for _ in ()).throw(
+        AssertionError("No requería corregir foco de categoría comparable")))
+    servicio._refinar_foco_proyectos_ia(resultado, contexto, acumulados, "test03")
+
+
+def test_fase2m_no_acepta_monitoreo_generico_como_foco_de_disponibilidad():
+    perfil = servicio._perfil_alerta("Indisponibilidad de BD")
+    assert not servicio._recomendacion_pertinente(perfil, {
+        "accion_sugerida": "Implementar monitoreo general y revisar los reportes periódicos.",
+    })
+    assert servicio._recomendacion_pertinente(perfil, {
+        "accion_sugerida": "Correlacionar eventos de caída de la instancia con registros de indisponibilidad.",
+    })
+
+
+# Recuperación de 503 residual en el quinto intento: campos Pxx aislados.
+def test_fase2n_esquema_campo_proyecto_estricto_y_contrato_existente_intacto():
+    formato = proveedor._formato_estricto("proyecto_campo")
+    assert formato["strict"] is True
+    assert formato["name"] == "canvia_proyecto_campo"
+    esquema = formato["schema"]
+    assert esquema["additionalProperties"] is False
+    assert set(esquema["required"]) == {"evidencia_id", "campo", "texto"}
+    assert set(proveedor._ESQUEMA_TENDENCIAS["properties"]) == {
+        "hallazgos", "hipotesis", "acciones", "proyectos"
+    }
+    assert set(proveedor._ESQUEMA_MITIGACION["properties"]) == {"recomendaciones"}
+
+
+def test_fase2n_contexto_compacto_conserva_campo_sin_nombres_privados():
+    contexto = {
+        "tarea": "diagnostico_tendencias",
+        "modo_generacion": "solo_campo_proyecto",
+        "campo_pendiente": "accion_recomendada",
+        "ids_proyectos_requeridos": ["P04"],
+        "evidencias": [
+            {"evidencia_id": "P04", "dimension": "proyecto_anonimo", "delta": 19,
+             "foco_tipo_dominante": {"perfil_tecnico": {"categoria": "capacidad"}}},
+        ],
+    }
+    compacto = proveedor._contexto_tendencias_compacto(contexto, minimo=True)
+    assert compacto["modo_generacion"] == "solo_campo_proyecto"
+    assert compacto["campo_pendiente"] == "accion_recomendada"
+    assert compacto["ids_proyectos_requeridos"] == ["P04"]
+    assert compacto["evidencias"][0]["foco_tipo_dominante"]["perfil_tecnico"]["categoria"] == "capacidad"
+
+
+def test_fase2n_proveedor_solicita_campo_con_json_schema_y_sin_guardar(monkeypatch):
+    import sys
+    import types
+    from types import SimpleNamespace
+    capturado = {}
+    class Respuestas:
+        def create(self, **kw):
+            capturado.update(kw)
+            return SimpleNamespace(status="completed", output_text=json.dumps({
+                "evidencia_id": "P02", "campo": "accion_recomendada",
+                "texto": "Correlacionar métricas de disco y crecimiento de filesystem con las alertas.",
+            }))
+    class Cliente:
+        def __init__(self, **kwargs): self.responses = Respuestas()
+    monkeypatch.setenv("OPENAI_API_KEY", "prueba-no-real")
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=Cliente))
+    entrada = {"modo_generacion": "solo_campo_proyecto", "campo_pendiente": "accion_recomendada",
+               "ids_proyectos_requeridos": ["P02"], "evidencias": [{"evidencia_id": "P02", "delta": 15}]}
+    r, _ = proveedor.solicitar_json(entrada, "proyecto_campo")
+    assert r["campo"] == "accion_recomendada"
+    assert capturado["store"] is False
+    assert capturado["text"]["format"]["schema"] == proveedor._ESQUEMA_CAMPO_PROYECTO
+    assert json.loads(capturado["input"])["ids_proyectos_requeridos"] == ["P02"]
+
+
+def test_fase2n_rescata_una_accion_sin_regenerar_otros_cuatro_campos(monkeypatch):
+    p = _proyecto_para_ia({"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15})
+    resultado = {"proyectos": [{"evidencia_id": "P01", "nombre": p["proyecto"]}],
+                 "explicaciones_por_proyecto": [p]}
+    base = _texto_proyecto_ia("Realizar un análisis de los datos.")
+    cache, fragmentos = {}, {}
+    servicio._recolectar_proyectos_ia_validos(resultado, {"proyectos": [base]}, cache, fragmentos)
+    assert set(fragmentos["P01"]) == set(servicio._CAMPOS_PROYECTO_IA) - {"accion_recomendada"}
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append((tarea, contexto))
+        return {"evidencia_id": "P01", "campo": contexto["campo_pendiente"],
+                "texto": "Contrastar crecimiento de filesystem, capacidad y umbrales de disco con las alertas."}, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    m = servicio._recuperar_campos_proyecto_ia(resultado, {
+        "variacion_global": {"delta": 15},
+        "evidencias": [{"evidencia_id": "P01", "foco_tipo_dominante": {
+            "perfil_tecnico": {"categoria": "capacidad"}, "delta": 15}}],
+    }, "P01", cache, fragmentos, "traza1000")
+    assert m == "gpt-4o-mini"
+    assert len(llamadas) == 1
+    assert llamadas[0][0] == "proyecto_campo"
+    assert llamadas[0][1]["campo_pendiente"] == "accion_recomendada"
+    assert "P01" in cache
+    assert cache["P01"]["diagnostico_tecnico"] == base["diagnostico_tecnico"]
+    assert "filesystem" in cache["P01"]["accion_recomendada"]
+
+
+def test_fase2n_diagnostico_recupera_p01_tras_tres_reintentos_full(
+    filtros, datos_mensuales, monkeypatch,
+):
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append((contexto, tarea))
+        if tarea == "proyecto_campo":
+            assert contexto["campo_pendiente"] == "accion_recomendada"
+            return {"evidencia_id": "P01", "campo": "accion_recomendada",
+                    "texto": "Correlacionar sesiones, consultas y eventos de espera con los incidentes."}, "gpt-4o-mini"
+        r = _narrativa_para_top4(["P01"])
+        r["proyectos"][0]["accion_recomendada"] = "Realizar un análisis general de los datos."
+        return r, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    r = servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+        filtros=filtros, periodo_objetivo="2026-11"))
+    assert r["origen"] == "ia"
+    assert len(llamadas) == 5
+    assert [t for _,t in llamadas] == ["tendencias"] * 4 + ["proyecto_campo"]
+    assert r["explicaciones_por_proyecto"][0]["accion_recomendada"].startswith("Correlacionar sesiones")
+    assert len(r["hallazgos"]) >= 1
+
+
+def test_fase2n_rechaza_referencia_ajena_y_acepta_segunda_respuesta_correcta(monkeypatch):
+    p = _proyecto_para_ia({"dimension": "tipo_incidente", "nombre": "Alto Consumo de Disco", "delta": 15})
+    resultado = {"proyectos": [{"evidencia_id": "P01", "nombre": p["proyecto"]}],
+                 "explicaciones_por_proyecto": [p]}
+    base = _texto_proyecto_ia("Realizar un análisis general de los datos.")
+    cache, fragmentos = {}, {}
+    servicio._recolectar_proyectos_ia_validos(resultado, {"proyectos": [base]}, cache, fragmentos)
+    llamadas = []
+    def fake(contexto, tarea):
+        llamadas.append(contexto)
+        return {"evidencia_id": "P09" if len(llamadas) == 1 else "P01",
+                "campo": "accion_recomendada",
+                "texto": "Contrastar la capacidad y los umbrales de espacio con las alertas técnicas."}, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    servicio._recuperar_campos_proyecto_ia(resultado, {
+        "variacion_global": {}, "evidencias": [{"evidencia_id": "P01", "delta": 15}],
+    }, "P01", cache, fragmentos, "traza2000")
+    assert len(llamadas) == 2
+    assert "P01" in cache
+    assert cache["P01"]["accion_recomendada"].startswith("Contrastar la capacidad")
+
+
+def test_fase2n_fallo_persistente_rechaza_ia_incompleta_sin_fabricar_respuesta(
+    filtros, datos_mensuales, monkeypatch,
+):
+    consultas = []
+    def fake(contexto, tarea):
+        consultas.append((contexto, tarea))
+        if tarea == "proyecto_campo":
+            return {"evidencia_id": "P01", "campo": contexto["campo_pendiente"],
+                    "texto": "Realizar un análisis general de los datos del proyecto."}, "gpt-4o-mini"
+        r = _narrativa_para_top4(["P01"])
+        r["proyectos"][0]["accion_recomendada"] = "Revisar los datos en general."
+        return r, "gpt-4o-mini"
+    monkeypatch.setattr(proveedor, "solicitar_json", fake)
+    with pytest.raises(servicio.IAObligatoriaNoDisponible, match="PROYECTOS_IA_INCOMPLETOS"):
+        servicio.diagnosticar_tendencias(None, DiagnosticoTendenciasIAIn(
+            filtros=filtros, periodo_objetivo="2026-11"))
+    assert len(consultas) == 6
+    assert all(t == "proyecto_campo" for _,t in consultas[4:])
