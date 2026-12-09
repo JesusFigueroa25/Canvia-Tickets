@@ -1,4 +1,3 @@
-
 export interface TicketsReportTimesDashboardFilters {
   desde?: string;
   hasta?: string;
@@ -142,4 +141,76 @@ export interface TicketsReportTimesReportData {
     items: TicketsReportTimesProjectItem[];
     totalRegistros: number;
   };
+}
+
+
+// Dashboard independiente de ocupabilidad — contrato Fase 2.1.
+export type OcupabilidadGranularidad = 'semanal' | 'mensual';
+export type OcupabilidadDimension = 'resolutor' | 'proyecto';
+export interface TicketsOcupabilidadFiltros {
+  desde?: string;
+  hasta?: string;
+  grupo_resolutor?: 'BASE DE DATOS Y EBS';
+  periodo?: string;
+  proyectos?: string[];
+  todos_proyectos?: boolean;
+}
+export interface TicketsOcupabilidadSemana {
+  desde: string;
+  hasta: string;
+  periodos: string[];
+}
+export interface TicketsOcupabilidadFiltrosOut {
+  fecha_min: string | null;
+  fecha_max: string | null;
+  grupos_resolutores: string[];
+  proyectos: string[];
+  periodos: string[];
+  semanas: TicketsOcupabilidadSemana[];
+}
+export interface TicketsOcupabilidadKPIOut {
+  total_tickets: number;
+  horas_totales: number;
+  segundos_totales: number;
+  promedio_horas: number;
+  promedio_segundos: number;
+  promedio_tickets: number;
+  total_resolutores: number;
+  meses_con_datos: number;
+}
+export interface TicketsOcupabilidadConsultaTabla {
+  granularidad: OcupabilidadGranularidad;
+  semana_desde?: string;
+  pagina: number;
+  tamano: number;
+  buscar: string;
+}
+export interface TicketsOcupabilidadFila {
+  nombre: string;
+  valores: Record<string, number>;
+  segundos: Record<string, number>;
+  horas_totales: number;
+  segundos_totales: number;
+}
+export interface TicketsOcupabilidadTablaOut {
+  granularidad: OcupabilidadGranularidad;
+  semana_desde: string | null;
+  columnas: string[];
+  items: TicketsOcupabilidadFila[];
+  totales_columnas: Record<string, number>;
+  segundos_columnas: Record<string, number>;
+  horas_total_filtrado: number;
+  segundos_total_filtrado: number;
+  total_entidades: number;
+  pagina: number;
+  tamano: number;
+  total_paginas: number;
+}
+export interface TicketsOcupabilidadGraficoOut {
+  periodos: string[];
+  series: TicketsReportTimesGraficoSerie[];
+  limite: number | null;
+  total_entidades: number;
+  segundos_total_filtrado: number;
+  horas_total_filtrado: number;
 }

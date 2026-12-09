@@ -162,3 +162,108 @@ def obtener_tiempos_proyectos_grafico(
     return tickets_report_times_service.obtener_tiempos_proyectos_grafico(
         db, filtros, limite
     )
+
+
+# ============================================================================
+# Dashboard independiente. Las ocho rutas históricas conservan sus contratos.
+# ============================================================================
+from typing import Literal
+from pydantic import ValidationError
+from app.schemas.tickets_report_times_schema import (
+    TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut,
+    TicketsOcupabilidadKPIOut, TicketsOcupabilidadTablaOut,
+    TicketsOcupabilidadGraficoOut,
+)
+
+
+def _filtros_ocupabilidad(
+    desde: date | None = None,
+    hasta: date | None = None,
+    grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS",
+    periodo: str | None = Query(default=None, pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])$"),
+    proyectos: list[str] | None = Query(default=None),
+    todos_proyectos: bool = False,
+) -> TicketsOcupabilidadFiltros:
+    try:
+        return TicketsOcupabilidadFiltros(desde=desde, hasta=hasta, grupo_resolutor=grupo_resolutor,
+                                          periodo=periodo, proyectos=proyectos or [], todos_proyectos=todos_proyectos)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors(include_context=False, include_input=False, include_url=False)) from exc
+
+
+def _validar_semana(granularidad: str, semana_desde: date | None):
+    if semana_desde is not None:
+        if granularidad != "semanal":
+            raise HTTPException(status_code=422, detail="semana_desde solo se admite en granularidad semanal")
+        if semana_desde.weekday() != 0 or not date(1900, 1, 1) <= semana_desde <= date(2099, 12, 31):
+            raise HTTPException(status_code=422, detail="semana_desde debe ser un lunes entre 1900 y 2099")
+
+
+@router.get("/ocupabilidad/filters-ocupabilidad", response_model=TicketsOcupabilidadFiltrosOut)
+def obtener_filtros_ocupabilidad(
+    grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS",
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_opciones_ocupabilidad(db)
+
+
+@router.get("/ocupabilidad/kpis-ocupabilidad", response_model=TicketsOcupabilidadKPIOut)
+def obtener_kpis_ocupabilidad(
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros)
+
+
+@router.get("/ocupabilidad/volumen-mensual", response_model=list[TicketsReportTimesVolumenItem])
+def obtener_volumen_mensual_ocupabilidad(
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros)
+
+
+@router.get("/ocupabilidad/ocupabilidad-resolutores", response_model=TicketsOcupabilidadTablaOut)
+def obtener_ocupabilidad_resolutores(
+    granularidad: Literal["semanal", "mensual"] = "mensual",
+    semana_desde: date | None = None,
+    pagina: int = Query(default=1, ge=1), tamano: int = Query(default=25, ge=1, le=100),
+    buscar: str = Query(default="", max_length=300),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_semana(granularidad, semana_desde)
+    return tickets_report_times_service.obtener_tabla_ocupabilidad(
+        db, filtros, "resolutor", granularidad, semana_desde, pagina, tamano, buscar)
+
+
+@router.get("/ocupabilidad/ocupabilidad-proyectos", response_model=TicketsOcupabilidadTablaOut)
+def obtener_ocupabilidad_proyectos(
+    granularidad: Literal["semanal", "mensual"] = "mensual",
+    semana_desde: date | None = None,
+    pagina: int = Query(default=1, ge=1), tamano: int = Query(default=25, ge=1, le=100),
+    buscar: str = Query(default="", max_length=300),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_semana(granularidad, semana_desde)
+    return tickets_report_times_service.obtener_tabla_ocupabilidad(
+        db, filtros, "proyecto", granularidad, semana_desde, pagina, tamano, buscar)
+
+
+@router.get("/ocupabilidad/ocupabilidad-resolutores-grafico", response_model=TicketsOcupabilidadGraficoOut)
+def obtener_ocupabilidad_resolutores_grafico(
+    limite: int | None = Query(default=None, ge=1, le=1000),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, "resolutor", limite)
+
+
+@router.get("/ocupabilidad/ocupabilidad-proyectos-grafico", response_model=TicketsOcupabilidadGraficoOut)
+def obtener_ocupabilidad_proyectos_grafico(
+    limite: int | None = Query(default=None, ge=1, le=1000),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, "proyecto", limite)

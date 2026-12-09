@@ -134,3 +134,91 @@ class TicketsReportTimesGraficoOut(BaseModel):
     periodos: list[str]
     series: list[TicketsReportTimesGraficoSerie]
     limite: int
+
+
+# ============================================================================
+# Dashboard independiente de ocupabilidad (PRD 10)
+# ============================================================================
+from pydantic import model_validator
+
+
+class TicketsOcupabilidadFiltros(BaseModel):
+    desde: date | None = None
+    hasta: date | None = None
+    grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS"
+    periodo: str | None = Field(default=None, pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])$")
+    proyectos: list[str] = Field(default_factory=list, max_length=200)
+    # Una selección vacía significa todos los proyectos; no usar los
+    # proyectos predeterminados del dashboard de informes mensuales.
+    todos_proyectos: bool = False
+
+    @model_validator(mode="after")
+    def validar_filtros(self):
+        for fecha in (self.desde, self.hasta):
+            if fecha is not None and not date(1900, 1, 1) <= fecha <= date(2099, 12, 31):
+                raise ValueError("Las fechas deben estar entre 1900 y 2099")
+        if self.desde and self.hasta and self.desde > self.hasta:
+            raise ValueError("La fecha Desde no puede superar Hasta")
+        if any(len(p) > 200 for p in self.proyectos):
+            raise ValueError("Un proyecto supera 200 caracteres")
+        self.proyectos = list(dict.fromkeys(p.strip() for p in self.proyectos if p.strip()))
+        return self
+
+
+class TicketsOcupabilidadSemana(BaseModel):
+    desde: date
+    hasta: date
+    periodos: list[str]
+
+
+class TicketsOcupabilidadFiltrosOut(BaseModel):
+    fecha_min: date | None = None
+    fecha_max: date | None = None
+    grupos_resolutores: list[str]
+    proyectos: list[str]
+    periodos: list[str]
+    semanas: list[TicketsOcupabilidadSemana]
+
+
+class TicketsOcupabilidadKPIOut(BaseModel):
+    total_tickets: int
+    horas_totales: float
+    segundos_totales: float
+    promedio_horas: float
+    promedio_segundos: float
+    promedio_tickets: float
+    total_resolutores: int
+    meses_con_datos: int
+
+
+class TicketsOcupabilidadFila(BaseModel):
+    nombre: str
+    valores: dict[str, float]
+    segundos: dict[str, float]
+    horas_totales: float
+    segundos_totales: float
+
+
+class TicketsOcupabilidadTablaOut(BaseModel):
+    granularidad: Literal["semanal", "mensual"]
+    semana_desde: date | None = None
+    columnas: list[str]
+    items: list[TicketsOcupabilidadFila]
+    totales_columnas: dict[str, float]
+    segundos_columnas: dict[str, float]
+    horas_total_filtrado: float
+    segundos_total_filtrado: float
+    total_entidades: int
+    pagina: int
+    tamano: int
+    total_paginas: int
+
+
+class TicketsOcupabilidadGraficoOut(BaseModel):
+    periodos: list[str]
+    series: list[TicketsReportTimesGraficoSerie]
+    limite: int | None = None
+    total_entidades: int
+    segundos_total_filtrado: float
+    horas_total_filtrado: float
+

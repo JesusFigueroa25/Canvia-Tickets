@@ -1,8 +1,10 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TicketsReportTimesDashboardFilters, TicketsReportTimesFilters, TicketsReportTimesKPI, TicketsReportTimesVolumenItem, TicketsReportTimesResolverTabla, TicketsReportTimesProjectTabla, TicketsReportTimesGrafico, TicketsReportTimesImportResult } from '../models/tickets-report-times';
+
+import { TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
+  TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut } from '../models/tickets-report-times';
 
 @Injectable({
   providedIn: 'root'
@@ -144,5 +146,48 @@ export class TicketsReportTimesService {
       `${this.apiUrl}/tiempos-proyectos-grafico`,
       { params }
     );
+  }
+
+  // Las rutas históricas y su constructor de parámetros quedan intactos.
+  private readonly ocupabilidadUrl = `${this.apiUrl}/ocupabilidad`;
+
+  private parametrosOcupabilidad(f: TicketsOcupabilidadFiltros): HttpParams {
+    const proyectos = [...new Set((f.proyectos ?? []).map(p => p.trim()).filter(Boolean))];
+    const todos = f.todos_proyectos === true || proyectos.length === 0;
+    let p = new HttpParams().set('grupo_resolutor', 'BASE DE DATOS Y EBS')
+      .set('todos_proyectos', String(todos));
+    if (f.desde) p = p.set('desde', f.desde);
+    if (f.hasta) p = p.set('hasta', f.hasta);
+    if (f.periodo) p = p.set('periodo', f.periodo);
+    if (!todos) for (const proyecto of proyectos) p = p.append('proyectos', proyecto);
+    return p;
+  }
+  obtenerFiltrosOcupabilidad(): Observable<TicketsOcupabilidadFiltrosOut> {
+    return this.http.get<TicketsOcupabilidadFiltrosOut>(`${this.ocupabilidadUrl}/filters-ocupabilidad`,
+      { params: new HttpParams().set('grupo_resolutor', 'BASE DE DATOS Y EBS') });
+  }
+  obtenerKpisOcupabilidad(f: TicketsOcupabilidadFiltros): Observable<TicketsOcupabilidadKPIOut> {
+    return this.http.get<TicketsOcupabilidadKPIOut>(`${this.ocupabilidadUrl}/kpis-ocupabilidad`, { params: this.parametrosOcupabilidad(f) });
+  }
+  obtenerVolumenMensualOcupabilidad(f: TicketsOcupabilidadFiltros): Observable<TicketsReportTimesVolumenItem[]> {
+    return this.http.get<TicketsReportTimesVolumenItem[]>(`${this.ocupabilidadUrl}/volumen-mensual`, { params: this.parametrosOcupabilidad({...f, periodo: undefined}) });
+  }
+  private parametrosTablaOcupabilidad(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): HttpParams {
+    let p = this.parametrosOcupabilidad(f).set('granularidad', q.granularidad)
+      .set('pagina', String(q.pagina)).set('tamano', String(q.tamano)).set('buscar', q.buscar.trim());
+    if (q.granularidad === 'semanal' && q.semana_desde) p = p.set('semana_desde', q.semana_desde);
+    return p;
+  }
+  obtenerOcupabilidadResolutores(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): Observable<TicketsOcupabilidadTablaOut> {
+    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-resolutores`, { params: this.parametrosTablaOcupabilidad(f,q) });
+  }
+  obtenerOcupabilidadProyectos(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): Observable<TicketsOcupabilidadTablaOut> {
+    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos`, { params: this.parametrosTablaOcupabilidad(f,q) });
+  }
+  obtenerOcupabilidadResolutoresGrafico(f: TicketsOcupabilidadFiltros): Observable<TicketsOcupabilidadGraficoOut> {
+    return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-resolutores-grafico`, { params: this.parametrosOcupabilidad(f) });
+  }
+  obtenerOcupabilidadProyectosGrafico(f: TicketsOcupabilidadFiltros): Observable<TicketsOcupabilidadGraficoOut> {
+    return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos-grafico`, { params: this.parametrosOcupabilidad(f) });
   }
 }

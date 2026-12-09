@@ -112,6 +112,12 @@ import { RequirementTypeMonthlyChart } from './components/charts/Consolidated/Ca
 import { RequirementTypeHoursTable } from './components/charts/Consolidated/Category/requirement-type-hours-table/requirement-type-hours-table';
 import { RequirementClientHoursTable } from './components/charts/Consolidated/Category/requirement-client-hours-table/requirement-client-hours-table';
 import { RequirementTypeMonthlyTable } from './components/charts/Consolidated/Category/requirement-type-monthly-table/requirement-type-monthly-table';
+import { Ocupability } from './components/pages/ocupability/ocupability';
+import { OcupabilityMonthlySummaryChart } from './components/charts/Ocupability/ocupability-monthly-summary-chart/ocupability-monthly-summary-chart';
+import { OcupabilityResolverChart } from './components/charts/Ocupability/ocupability-resolver-chart/ocupability-resolver-chart';
+import { OcupabilityProjectChart } from './components/charts/Ocupability/ocupability-project-chart/ocupability-project-chart';
+import { OcupabilityResolverTable } from './components/charts/Ocupability/ocupability-resolver-table/ocupability-resolver-table';
+import { OcupabilityProjectTable } from './components/charts/Ocupability/ocupability-project-table/ocupability-project-table';
 
 @NgModule({
   declarations: [
@@ -217,6 +223,12 @@ import { RequirementTypeMonthlyTable } from './components/charts/Consolidated/Ca
     RequirementTypeHoursTable,
     RequirementClientHoursTable,
     RequirementTypeMonthlyTable,
+    Ocupability,
+    OcupabilityMonthlySummaryChart,
+    OcupabilityResolverChart,
+    OcupabilityProjectChart,
+    OcupabilityResolverTable,
+    OcupabilityProjectTable,
   ],
   imports: [
     BrowserAnimationsModule,

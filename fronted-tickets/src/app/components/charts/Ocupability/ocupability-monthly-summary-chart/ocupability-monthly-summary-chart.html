@@ -1,0 +1,22 @@
+<section class="chart-card canvia-chart-v2" [attr.aria-busy]="cargando">
+  <header class="chart-header canvia-chart-header-v2">
+    <div class="header-content"><h3>Resumen Ejecutivo Mensual</h3><p>Tickets distintos y horas registradas por mes. Selecciona un mes para filtrar el dashboard.</p></div>
+    <div class="chart-controls">
+      <label class="control-label" for="oc-mes-global">Mes de análisis</label>
+      <select id="oc-mes-global" [value]="mesActivo" [disabled]="cargando || !datos?.length" (change)="mesSeleccionado.emit($any($event.target).value)">
+        <option value="">Todos los meses</option>
+        <option *ngFor="let d of datos ?? []" [value]="d.periodo">{{nombreMes(d.periodo)}}</option>
+      </select>
+    </div>
+  </header>
+  <div *ngIf="cargando" class="oc-skeleton" role="status" aria-label="Cargando resumen ejecutivo">
+    <div class="canvia-skeleton canvia-skeleton--chart" aria-hidden="true"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block" *ngFor="let n of [1,2,3,4,5,6]"></span></div></div>
+  </div>
+  <div *ngIf="!cargando && error" class="chart-status error" role="alert">{{error}} <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button></div>
+  <div class="chart-scroll" *ngIf="!cargando && !error && datos?.length">
+    <div class="chart-viewport" [style.min-width.px]="(datos?.length || 0)*95">
+      <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img" aria-label="Tickets y horas mensuales"></canvas>
+    </div>
+  </div>
+  <div *ngIf="!cargando && !error && !datos?.length" class="chart-status">Sin datos para los filtros aplicados.</div>
+</section>
