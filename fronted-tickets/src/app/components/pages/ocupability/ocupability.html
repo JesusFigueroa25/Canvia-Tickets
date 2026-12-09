@@ -1,0 +1,129 @@
+<div class="ocupability-page canvia-tokens">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
+    <div class="page-header-content canvia-hero-copy">
+      <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
+      <h1>Reportes de Ocupabilidad</h1>
+      <p>Seguimiento del tiempo de trabajo registrado por resolutor y proyecto, por día, semana y mes.</p>
+    </div>
+    <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
+      <button type="button" (click)="irASeccion('oc-resumen')">Resumen Ejecutivo</button>
+      <button type="button" (click)="irASeccion('oc-resolutor')">Resolutor</button>
+      <button type="button" (click)="irASeccion('oc-proyecto')">Proyecto</button>
+    </nav>
+  </header>
+  <section class="filters-card canvia-filter-card" [attr.aria-busy]="filtros.cargando">
+    <form class="filters-form canvia-filter-form" [class.canvia-filter-loading]="filtros.cargando" [attr.inert]="filtros.cargando ? '' : null" (submit)="$event.preventDefault(); aplicarFiltros()">
+      <div class="filter-field">
+        <label for="oc-desde">Desde</label>
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field" subscriptSizing="dynamic">
+          <input id="oc-desde" matInput [matDatepicker]="pickerDesde" [value]="fechaDesde" [max]="fechaHasta" (dateInput)="cambiarFecha('desde', $event.value)" placeholder="Seleccionar fecha" required>
+          <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
+          <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
+      <div class="filter-field">
+        <label for="oc-hasta">Hasta</label>
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field" subscriptSizing="dynamic">
+          <input id="oc-hasta" matInput [matDatepicker]="pickerHasta" [value]="fechaHasta" [min]="fechaDesde" (dateInput)="cambiarFecha('hasta', $event.value)" placeholder="Seleccionar fecha" required>
+          <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
+          <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
+      <div class="filter-field">
+        <label>Grupo Resolutor</label>
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project" subscriptSizing="dynamic">
+          <mat-select [value]="grupo" aria-label="Grupo resolutor" panelClass="canvia-tokens canvia-filter-panel"><mat-option [value]="grupo">{{grupo}}</mat-option></mat-select>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
+      <div class="filter-field project-filter">
+        <label>Proyectos</label>
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project" subscriptSizing="dynamic">
+          <mat-select multiple [value]="proyectos" (selectionChange)="proyectos=$event.value" (openedChange)="busquedaProyecto=''" placeholder="Todos los proyectos" aria-label="Proyectos" panelClass="oc-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel">
+            <mat-select-trigger>{{ proyectos.length }} proyectos seleccionados</mat-select-trigger>
+            <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input type="search" placeholder="Buscar proyecto..." aria-label="Buscar proyecto" [value]="busquedaProyecto" (input)="busquedaProyecto=$any($event.target).value">
+              <button *ngIf="busquedaProyecto" type="button" class="combo-clear" (click)="busquedaProyecto=''" aria-label="Limpiar búsqueda"><mat-icon>close</mat-icon></button>
+            </div>
+            <div class="combo-selection-actions" (click)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()">
+              <button type="button" class="combo-clear-selection" (click)="proyectos=[]; busquedaProyecto=''"><mat-icon>restart_alt</mat-icon>Todos los proyectos</button>
+              <span class="combo-selection-count">{{proyectos.length || 'Todos'}}</span>
+            </div>
+            <mat-option *ngFor="let p of filtros.datos?.proyectos ?? []" [value]="p" [title]="p" [style.display]="coincideProyecto(p) ? null : 'none'">{{p}}</mat-option>
+            <mat-option *ngIf="!hayProyectosCoincidentes" disabled>No se encontraron proyectos</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
+      <div class="filter-actions">
+        <div *ngIf="filtros.cargando" class="canvia-filter-actions-placeholder" aria-hidden="true"><span class="canvia-filter-placeholder"></span><span class="canvia-filter-placeholder"></span></div>
+        <button mat-stroked-button type="button" class="clear-button" (click)="limpiarFiltros()" [disabled]="!filtros.datos || filtros.cargando"><mat-icon>restart_alt</mat-icon>Limpiar</button>
+        <button mat-flat-button type="submit" class="apply-button" [disabled]="!filtros.datos || filtros.cargando || !desde || !hasta || desde > hasta"><mat-icon>filter_alt</mat-icon>Aplicar</button>
+      </div>
+    </form>
+    <p class="filter-note scope-note">Incluye especialistas de N1 con historial previo en BD y EBS. Sin seleccionar proyectos se incluyen todos.</p>
+    <div *ngIf="filtros.error" class="status-card error-card" role="alert">{{filtros.error}} <button mat-stroked-button type="button" (click)="cargarFiltros()">Reintentar</button></div>
+    <p *ngIf="errorFiltro" class="status-card error-card" role="alert">{{errorFiltro}}</p>
+  </section>
+  <section *ngIf="filtros.cargando || kpis.cargando" class="kpis-section" aria-label="Cargando indicadores" aria-busy="true">
+    <div *ngFor="let n of [1,2,3,4,5]" class="canvia-skeleton canvia-skeleton--kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div>
+  </section>
+  <ng-container *ngIf="filtros.datos || filtros.cargando">
+    <div *ngIf="aplicados.periodo" class="month-selection"><strong>Mes activo: {{nombreMes(aplicados.periodo)}}</strong><button mat-stroked-button type="button" (click)="seleccionarMes('')">Limpiar mes</button></div>
+    <div *ngIf="kpis.error" class="status-card error-card" role="alert">{{kpis.error}} <button mat-stroked-button (click)="cargarKpis()">Reintentar</button></div>
+    <ng-container *ngIf="kpis.datos as k">
+      <section class="kpis-section">
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets" [valor]="entero(k.total_tickets)" icono="confirmation_number" color="orange"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado" [valor]="formatearTiempo(k.segundos_totales,k.horas_totales)" icono="schedule" color="green"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores" [valor]="entero(k.total_resolutores)" icono="groups" color="orange"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes" [valor]="formatearTiempo(k.promedio_segundos,k.promedio_horas)" icono="access_time" color="green"></app-kpi-card>
+        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes" [valor]="numero(k.promedio_tickets)" icono="analytics" color="orange"></app-kpi-card>
+      </section><p class="filter-note kpi-note">Promedios calculados sobre {{ k.meses_con_datos }} mes(es) con registros.</p>
+    </ng-container>
+    <p *ngIf="errorPantallaCompleta" class="status-card error-card" role="alert">{{errorPantallaCompleta}}</p>
+    <section class="oc-section" id="oc-resumen">
+      <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset"><h2>Resumen Ejecutivo</h2><p>Evolución mensual de tickets distintos y horas de trabajo registradas.</p></header>
+    <div class="oc-expandable" id="oc-monthly-summary-chart" #monthlysummarychartFs>
+      <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !volumen.cargando" (click)="alternarPantallaCompleta(monthlysummarychartFs)" [attr.aria-label]="graficoExpandido === 'oc-monthly-summary-chart' ? 'Salir de pantalla completa' : 'Ampliar resumen ejecutivo'">
+        <mat-icon>{{ graficoExpandido === 'oc-monthly-summary-chart' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <app-ocupability-monthly-summary-chart [datos]="volumen.datos" [cargando]="filtros.cargando || volumen.cargando" [error]="volumen.error" [mesActivo]="aplicados.periodo || ''" (mesSeleccionado)="seleccionarMes($event)" (reintentar)="cargarVolumen()"></app-ocupability-monthly-summary-chart>
+    </div>
+    </section>
+    <section class="oc-section" id="oc-resolutor">
+      <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset"><h2>Análisis de Ocupabilidad por Resolutor</h2><p>Distribución mensual y detalle semanal o mensual de horas por especialista.</p></header>
+    <div class="oc-expandable" id="oc-resolver-chart" #resolverchartFs>
+      <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !graficoResolutor.cargando" (click)="alternarPantallaCompleta(resolverchartFs)" [attr.aria-label]="graficoExpandido === 'oc-resolver-chart' ? 'Salir de pantalla completa' : 'Ampliar gráfico de resolutores'">
+        <mat-icon>{{ graficoExpandido === 'oc-resolver-chart' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <app-ocupability-resolver-chart [datos]="graficoResolutor.datos" [cargando]="filtros.cargando || graficoResolutor.cargando" [error]="graficoResolutor.error" (reintentar)="cargarGraficoResolutor()"></app-ocupability-resolver-chart>
+    </div>
+    <div class="oc-expandable" id="oc-resolver-table" #resolvertableFs>
+      <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !resolutor.cargando" (click)="alternarPantallaCompleta(resolvertableFs)" [attr.aria-label]="graficoExpandido === 'oc-resolver-table' ? 'Salir de pantalla completa' : 'Ampliar matriz de resolutores'">
+        <mat-icon>{{ graficoExpandido === 'oc-resolver-table' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <app-ocupability-resolver-table [datos]="resolutor.datos" [consulta]="consultaResolutor" [semanas]="semanas" [filtros]="aplicados" [cargando]="filtros.cargando || resolutor.cargando" [error]="resolutor.error" (cambio)="cambiarTabla('resolutor',$event)" (reintentar)="cargarTabla('resolutor')"></app-ocupability-resolver-table>
+    </div>
+    </section>
+    <section class="oc-section" id="oc-proyecto">
+      <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset"><h2>Análisis de Ocupabilidad por Proyecto</h2><p>Distribución y evolución del tiempo registrado por proyecto o cliente.</p></header>
+    <div class="oc-expandable" id="oc-project-chart" #projectchartFs>
+      <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !graficoProyecto.cargando" (click)="alternarPantallaCompleta(projectchartFs)" [attr.aria-label]="graficoExpandido === 'oc-project-chart' ? 'Salir de pantalla completa' : 'Ampliar gráfico de proyectos'">
+        <mat-icon>{{ graficoExpandido === 'oc-project-chart' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <app-ocupability-project-chart [datos]="graficoProyecto.datos" [cargando]="filtros.cargando || graficoProyecto.cargando" [error]="graficoProyecto.error" (reintentar)="cargarGraficoProyecto()"></app-ocupability-project-chart>
+    </div>
+    <div class="oc-expandable" id="oc-project-table" #projecttableFs>
+      <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !proyecto.cargando" (click)="alternarPantallaCompleta(projecttableFs)" [attr.aria-label]="graficoExpandido === 'oc-project-table' ? 'Salir de pantalla completa' : 'Ampliar matriz de proyectos'">
+        <mat-icon>{{ graficoExpandido === 'oc-project-table' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <app-ocupability-project-table [datos]="proyecto.datos" [consulta]="consultaProyecto" [semanas]="semanas" [filtros]="aplicados" [cargando]="filtros.cargando || proyecto.cargando" [error]="proyecto.error" (cambio)="cambiarTabla('proyecto',$event)" (reintentar)="cargarTabla('proyecto')"></app-ocupability-project-table>
+    </div>
+    </section>
+    <p class="filter-note scope-note">Las horas registradas no representan asistencia, jornada contractual ni porcentaje de ocupación.</p>
+  </ng-container>
+</div>

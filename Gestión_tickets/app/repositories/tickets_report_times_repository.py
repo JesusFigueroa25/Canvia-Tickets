@@ -671,3 +671,36 @@ def obtener_grafico(
         "mensual": mensual,
         "periodos": periodos
     }
+
+
+# ============================================================================
+# Dashboard de ocupabilidad: no reutiliza _base_informes ni sus filtros.
+# ============================================================================
+from app.repositories import tickets_ocupabilidad_sql as ocupabilidad_sql
+from app.schemas.tickets_report_times_schema import TicketsOcupabilidadFiltros
+from datetime import date
+
+
+def obtener_opciones_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros):
+    return ocupabilidad_sql.consultar(db, filtros, "opciones")
+
+
+def obtener_kpis_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros):
+    return ocupabilidad_sql.consultar(db, filtros, "resumen")
+
+
+def obtener_volumen_mensual_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros):
+    # Mantener el histórico navegable cuando se selecciona un mes global.
+    return ocupabilidad_sql.consultar(db, filtros, "volumen", aplicar_periodo=False)
+
+
+def obtener_dimension_ocupabilidad(
+    db: Session, filtros: TicketsOcupabilidadFiltros, dimension: str,
+    granularidad: str = "mensual", semana_desde: date | None = None,
+):
+    # SQL agrupa primero; el servicio pagina entidades completas, no pares
+    # entidad-periodo. No se transportan eventos individuales a Python.
+    return ocupabilidad_sql.consultar(
+        db, filtros, "dimension", dimension=dimension,
+        granularidad=granularidad, semana_desde=semana_desde,
+    )

@@ -18,6 +18,7 @@ import { TaskConsolidated } from './components/pages/task-consolidated/task-cons
 import { TicketsReportTimes } from './components/pages/tickets-report-times/tickets-report-times';
 import { ChangeConsolidated } from './components/pages/change-consolidated/change-consolidated';
 import { TicketsParallelAnalysis } from './components/pages/tickets-parallel-analysis/tickets-parallel-analysis';
+import { Ocupability } from './components/pages/ocupability/ocupability';
 
 const routes: Routes = [
 
@@ -45,7 +46,8 @@ const routes: Routes = [
       { path: 'tareas-consolidados', component: TaskConsolidated },
       { path: 'tickets-report-times', component: TicketsReportTimes },
       { path: 'cambios-consolidados', component: ChangeConsolidated },
-      { path: 'tickets-parallel-analysis', component: TicketsParallelAnalysis }
+      { path: 'tickets-parallel-analysis', component: TicketsParallelAnalysis },
+      { path: 'ocupability', component: Ocupability }
     ]
   },
 

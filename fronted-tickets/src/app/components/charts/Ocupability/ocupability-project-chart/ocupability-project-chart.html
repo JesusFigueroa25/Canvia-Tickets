@@ -1,0 +1,114 @@
+<article class="chart-card canvia-chart-v2">
+
+  <!-- ENCABEZADO -->
+  <header class="chart-header canvia-chart-header-v2">
+
+    <div class="header-content">
+      <div class="title-row">
+        <span class="title-accent"></span>
+
+        <div>
+          <h3>Horas de Ocupabilidad por Proyecto y Mes</h3>
+
+          <p>
+            Evolución del tiempo de trabajo registrado por proyecto.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTRO VISUAL POR PROYECTO -->
+    <div class="chart-controls">
+      <label for="oc-project-select" class="control-label">
+        Proyecto
+      </label>
+
+      <select id="oc-project-select" [value]="proyectoActivo" [disabled]="cargando || !datos?.series?.length"
+        (change)="seleccionarProyecto($event)">
+        <option value="">
+          Top {{ limiteRanking }} proyectos
+        </option>
+
+        <option *ngFor="let serie of datos?.series ?? []" [value]="serie.nombre">
+          {{ nombreVisibleProyecto(serie.nombre) }}
+        </option>
+      </select>
+    </div>
+
+  </header>
+
+  <!-- RESUMEN -->
+  <div class="summary-grid" *ngIf="datos">
+
+    <div class="summary-item">
+      <span>Proyectos mostrados</span>
+      <strong>
+        {{ formatearNumero(totalProyectosVisibles) }}
+      </strong>
+    </div>
+
+    <div class="summary-item">
+      <span>Tiempo del ranking</span>
+      <strong class="hours-highlight">
+        {{ formatearTiempo(totalSegundosVisibles, totalHorasVisibles) }}
+      </strong>
+    </div>
+
+    <div class="summary-item">
+      <span>Meses disponibles</span>
+      <strong>
+        {{ formatearNumero(totalMeses) }}
+      </strong>
+    </div>
+
+  </div>
+
+  <!-- GRÁFICO -->
+  <div class="chart-area">
+
+    <div class="chart-scroll" *ngIf="!cargando && !error && !sinDatos">
+      <div class="chart-viewport" [style.min-width.px]="anchoMinimoGrafico">
+        <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"
+          aria-label="Horas registradas por proyecto y mes"></canvas>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div class="chart-state oc-skeleton" *ngIf="cargando" role="status" aria-label="Cargando horas por proyecto"><div class="canvia-skeleton canvia-skeleton--chart" aria-hidden="true"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block" *ngFor="let n of [1,2,3,4,5,6]"></span></div></div></div>
+
+    <!-- ERROR -->
+    <div class="chart-state error-state" *ngIf="!cargando && error" role="alert">
+      <strong>No se pudo cargar el gráfico</strong>
+      <span>{{ error }}</span><button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+
+    <!-- SIN DATOS -->
+    <div class="chart-state" *ngIf="!cargando && !error && sinDatos">
+      <strong>Sin datos disponibles</strong>
+
+      <span>
+        No existen registros para los filtros seleccionados.
+      </span>
+    </div>
+
+  </div>
+
+  <!-- PIE -->
+  <footer class="chart-footer">
+
+    <span>
+      Período: {{ textoPeriodo }}
+    </span>
+
+    <span>
+      {{ proyectoActivo ? 'Proyecto seleccionado' : 'Top ' + limiteRanking + ' por horas totales' }}
+    </span>
+
+  </footer>
+
+  <div class="methodology-note">
+    Horas registradas según las reglas de ocupabilidad del backend.
+    El selector de proyecto modifica solamente este gráfico.
+  </div>
+
+</article>

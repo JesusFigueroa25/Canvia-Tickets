@@ -12,7 +12,7 @@ export const navbarDataCanvia = [
   {
     routeLink: 'tickets-report-times',
     icon: 'query_stats',
-    label: 'Análisis de Tiempos'
+    label: 'Informes Mensuales'
   },
   {
     routeLink: 'incident-cause-analysis',
@@ -22,7 +22,12 @@ export const navbarDataCanvia = [
   {
     routeLink: 'tickets-parallel-analysis',
     icon: 'account_tree',
-    label: 'Análisis de Tickets en Paralelo'
+    label: 'Tickets en Paralelo'
+  },
+  {
+    routeLink: 'ocupability',
+    icon: 'timelapse',
+    label: 'Ocupabilidad'
   },
   {
     routeLink: 'incidentes-consolidados',
