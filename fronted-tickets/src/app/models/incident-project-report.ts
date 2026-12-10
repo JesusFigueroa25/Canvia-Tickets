@@ -1,3 +1,4 @@
+import type { IncidentReportNarrativeMetadata } from './incident-report-ai';
 import { IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedProyectoItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedVolumenItem } from './incident-consolidated';
 import { IncidentMonthlyReportData } from './incident-monthly-report';
 
@@ -36,6 +37,8 @@ export interface IncidentProjectReportData {
   readonly top: readonly IncidentProjectSeries[];
   readonly subtotalTop: number;
   readonly dona: readonly IncidentProjectDonutSegment[];
+  /** Ausente en reportes locales anteriores: se interpreta como reglas. */
+  readonly narrativa?: IncidentReportNarrativeMetadata;
   readonly hallazgos: readonly string[];
   readonly conclusion: string;
   readonly recomendaciones: readonly string[];

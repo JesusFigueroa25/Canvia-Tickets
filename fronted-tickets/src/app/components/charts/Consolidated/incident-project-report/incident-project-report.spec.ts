@@ -67,7 +67,7 @@ describe('R02: documento ejecutivo, gráficos y render versionado', () => {
     expect(new Set(claves).size).toBe(140);
     expect(fixture.componentInstance.graficoTop!.grupos.every(p => p.lineas.length > 0)).toBe(true);
     expect(fixture.componentInstance.tendencia!.meses.map(m => m.valor)).toEqual(d.mensual.meses.map(m => m.tickets));
-    expect(el.querySelector('.dense-label-note')?.textContent).toContain('máximo mensual');
+    expect(el.querySelector('.dense-label-note')?.textContent).toContain('amplía el PNG');
     await pintar(); fixture.destroy();
   });
   it('mantiene una sola composición en rangos densos sin omitir puntos ni extremos del eje', async () => {
@@ -96,6 +96,57 @@ describe('R02: documento ejecutivo, gráficos y render versionado', () => {
     expect(fixture.nativeElement.querySelector('.project-donut').textContent).toContain(d.total.toLocaleString('es-PE'));
     await pintar(); fixture.destroy();
   });
+  it('identifica narrativa IA y conserva códigos de proyecto, cifras, texto y gráficos', async () => {
+    const fixture = TestBed.createComponent(IncidentProjectReport), base = datos();
+    const proyecto = base.lideres[0].proyecto;
+    const hallazgos = [`Proyecto líder: ${proyecto} registra 1,234 incidentes (43.43 %).`,
+      'Los 5 proyectos principales concentran 7,199 incidentes (86.88 %).',
+      'Evolución reciente: +37 incidentes (+4.19 %); referencia ABC-123 y 2026-01.'];
+    const d = { ...base, hallazgos, conclusion: 'Conclusión IA de prueba.', recomendaciones: ['Revisión A.', 'Revisión B.', 'Revisión C.'],
+      narrativa: { origen: 'ia' as const, modelo: 'modelo-prueba', advertencia: null } };
+    const original = structuredClone(d);
+    fixture.componentRef.setInput('datos', d); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis generado mediante IA · modelo-prueba');
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(true);
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    expect(Array.from(el.querySelectorAll('.project-finding p')).map(p => p.textContent)).toEqual(hallazgos);
+    expect(Array.from(el.querySelectorAll('.project-finding strong')).map(p => p.textContent)).toEqual(['1,234', '43.43 %', '5', '7,199', '86.88 %', '+37', '+4.19 %']);
+    expect(el.querySelector('.project-conclusion')?.textContent).toBe(d.conclusion);
+    expect(Array.from(el.querySelectorAll('.project-recommendations li')).map(p => p.textContent)).toEqual(d.recomendaciones);
+    expect(el.querySelectorAll('.project-month-bar')).toHaveLength(30);
+    expect(d).toEqual(original); await pintar(); fixture.destroy();
+  });
+
+  it('identifica reglas heredadas y fallback con advertencia, sin atribuirlas a IA', async () => {
+    const fixture = TestBed.createComponent(IncidentProjectReport), base = datos();
+    fixture.componentRef.setInput('datos', base); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis descriptivo mediante reglas verificables.');
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    const advertencia = 'IA no disponible. Análisis generado mediante reglas TypeScript.';
+    fixture.componentRef.setInput('datos', { ...base, version: 2,
+      narrativa: { origen: 'reglas', modelo: null, advertencia, motivoFallback: 'REPORTE_IA_NO_DISPONIBLE' } });
+    fixture.detectChanges();
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis descriptivo mediante reglas verificables.');
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(false);
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe(advertencia);
+    expect(Array.from(el.querySelectorAll('.project-finding p')).map(p => p.textContent)).toEqual(base.hallazgos);
+    await pintar(); fixture.destroy();
+  });
+
+  it('usa icono informativo para cobertura insuficiente y centra las etiquetas sin omitir barras positivas', async () => {
+    const fixture = TestBed.createComponent(IncidentProjectReport), base = datos();
+    fixture.componentRef.setInput('datos', { ...base, hallazgos: ['No hay dos meses completos consecutivos con cobertura confirmada.'] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.project-finding')?.getAttribute('data-tipo')).toBe('informacion');
+    expect(fixture.nativeElement.querySelector('.project-finding-icon')?.classList.contains('neutral')).toBe(true);
+    const barras = fixture.componentInstance.graficoTop!.grupos.flatMap(g => g.barras);
+    expect(barras.every(b => Math.abs(b.etiquetaX - (b.x + b.ancho / 2)) < 1e-9)).toBe(true);
+    expect(barras.every(b => b.etiquetar === (b.valor > 0) && b.fuenteEtiqueta >= 7 && b.fuenteEtiqueta <= 14)).toBe(true);
+    await pintar(); fixture.destroy();
+  });
+
   it('espera fuentes y pinturas, descarta renders obsoletos y respeta destrucción', async () => {
     let liberar!: () => void;
     const descriptor = Object.getOwnPropertyDescriptor(document, 'fonts');

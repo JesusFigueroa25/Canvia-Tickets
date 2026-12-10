@@ -410,8 +410,9 @@
 
         <p class="monthly-report-status" role="status" aria-live="polite"
             *ngIf="estadoReporteMensual === 'cargando' || estadoReporteMensual === 'preparando' || exportandoReporteMensual">
-            {{ exportandoReporteMensual ? 'Generando imagen PNG…' : estadoReporteMensual === 'cargando' ? 'Cargando
-            datos del reporte mensual…' : 'Preparando reporte mensual…' }}
+            {{ estadoReporteMensual === 'analizando' ? 'Generando análisis con IA de Reporte 1…' :
+            estadoReporteMensual === 'cargando' ? 'Cargando datos del reporte mensual…' :
+            estadoReporteMensual === 'preparando' ? 'Preparando reporte mensual…' : 'Generando imagen PNG…' }}
         </p>
         <p class="monthly-report-status" role="status" *ngIf="estadoReporteMensual === 'sin_datos'">Sin incidentes para
             generar el reporte mensual.</p>
@@ -421,10 +422,14 @@
                 (click)="errorReporteMensual ? reintentarReporteMensual() : descargarReporteMensual()">Reintentar</button>
         </div>
 
+        <p class="monthly-report-status" role="status" *ngIf="datosReporteMensual?.narrativa?.origen === 'reglas'">
+            IA no disponible: se utiliza el análisis mediante reglas TypeScript.
+        </p>
         <div #reporteMensualImagen class="monthly-report-export-stage" aria-hidden="true" inert
             *ngIf="datosReporteMensual as datos">
             <app-incident-monthly-report [datos]="datos" (renderizado)="confirmarRenderMensual($event)"
-                (errorRenderizado)="fallarRenderMensual($event)"></app-incident-monthly-report>
+                (errorRenderizado)="fallarRenderMensual($event)">
+            </app-incident-monthly-report>
         </div>
 
         <div class="charts-grid">
@@ -638,7 +643,7 @@
 
         <p class="project-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteProyectos">
-            {{ estadoReporteProyectos === 'cargando' ? 'Consultando datos de Reporte 2…' : estadoReporteProyectos ===
+            {{ estadoReporteProyectos === 'analizando' ? 'Generando análisis con IA de Reporte 2…' : estadoReporteProyectos === 'cargando' ? 'Consultando datos de Reporte 2…' : estadoReporteProyectos ===
             'preparando' ? 'Preparando documento de Reporte 2…' : 'Generando PNG de Reporte 2…' }}
         </p>
         <p class="project-report-status monthly-report-status" role="status"
@@ -649,6 +654,9 @@
             <button type="button" [disabled]="!puedeGenerarReporteProyectos"
                 (click)="reintentarReporteProyectos()">Reintentar</button>
         </div>
+        <p class="monthly-report-status" role="status" *ngIf="datosReporteProyectos?.narrativa?.origen === 'reglas'">
+            IA no disponible: se utiliza el análisis mediante reglas TypeScript.
+        </p>
         <div #reporteProyectosImagen class="project-report-export-stage monthly-report-export-stage" aria-hidden="true"
             inert *ngIf="datosReporteProyectos as datos">
             <app-incident-project-report [datos]="datos" (renderizado)="confirmarRenderProyectos($event)"
@@ -657,7 +665,7 @@
 
         <p class="selected-project-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteProyectoMensual">
-            {{ estadoReporteProyectoMensual === 'cargando' ? 'Consultando datos del proyecto para Reporte 3…' :
+            {{ estadoReporteProyectoMensual === 'analizando' ? 'Generando análisis con IA de Reporte 3…' : estadoReporteProyectoMensual === 'cargando' ? 'Consultando datos del proyecto para Reporte 3…' :
             estadoReporteProyectoMensual === 'preparando' ? 'Preparando Reporte 3…' : 'Generando PNG de Reporte 3…' }}
         </p>
         <p class="selected-project-report-status monthly-report-status" role="status"
@@ -669,6 +677,9 @@
             <button type="button" [disabled]="!puedeGenerarReporteProyectoMensual"
                 (click)="reintentarReporteProyectoMensual()">Reintentar</button>
         </div>
+        <p class="monthly-report-status" role="status" *ngIf="datosReporteProyectoMensual?.narrativa?.origen === 'reglas'">
+            IA no disponible: se utiliza el análisis mediante reglas TypeScript.
+        </p>
         <div #reporteProyectoMensualImagen class="selected-project-report-export-stage monthly-report-export-stage"
             aria-hidden="true" inert *ngIf="datosReporteProyectoMensual as datos">
             <app-incident-project-monthly-report [datos]="datos" (renderizado)="confirmarRenderProyectoMensual($event)"
@@ -878,7 +889,7 @@
 
         <p class="recurring-alerts-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteAlertas">
-            {{ estadoReporteAlertas === 'cargando' ? 'Consultando alertas de Reporte 4…' : estadoReporteAlertas ===
+            {{ estadoReporteAlertas === 'analizando' ? 'Generando análisis con IA de Reporte 4…' : estadoReporteAlertas === 'cargando' ? 'Consultando alertas de Reporte 4…' : estadoReporteAlertas ===
             'preparando' ? 'Preparando Reporte 4…' : 'Generando PNG de Reporte 4…' }}
         </p>
         <p class="recurring-alerts-report-status monthly-report-status" role="status"
@@ -889,6 +900,9 @@
             <button type="button" [disabled]="!puedeGenerarReporteAlertas"
                 (click)="reintentarReporteAlertas()">Reintentar</button>
         </div>
+        <p class="monthly-report-status" role="status" *ngIf="datosReporteAlertas?.narrativa?.origen === 'reglas'">
+            IA no disponible: se utiliza el análisis mediante reglas TypeScript.
+        </p>
         <div #reporteAlertasImagen class="recurring-alerts-export-stage monthly-report-export-stage" aria-hidden="true"
             inert *ngIf="datosReporteAlertas as datos">
             <app-incident-recurring-alerts-report [datos]="datos" (renderizado)="confirmarRenderAlertas($event)"
@@ -1171,8 +1185,10 @@
 
             <div class="canvia-ai-context-strip" role="note" aria-label="Período y alcance de la comparación">
                 <span><mat-icon aria-hidden="true">date_range</mat-icon>
-                    Comparación: <strong>{{ nombreMesIA(analisis.comparacion.periodo_anterior, analisis.comparacion.periodo_anterior_nombre) }}</strong>
-                    vs. <strong>{{ nombreMesIA(analisis.comparacion.periodo_actual, analisis.comparacion.periodo_actual_nombre) }}</strong>
+                    Comparación: <strong>{{ nombreMesIA(analisis.comparacion.periodo_anterior,
+                        analisis.comparacion.periodo_anterior_nombre) }}</strong>
+                    vs. <strong>{{ nombreMesIA(analisis.comparacion.periodo_actual,
+                        analisis.comparacion.periodo_actual_nombre) }}</strong>
                 </span>
                 <span><mat-icon aria-hidden="true">check_circle_outline</mat-icon>
                     Conteos de tickets únicos de SQL Server
@@ -1184,7 +1200,8 @@
                 <div>
                     <strong *ngIf="requiereRevisionFocoIA">Revisión de calidad técnica pendiente</strong>
                     <span>{{ advertencia }}</span>
-                    <small *ngIf="requiereRevisionFocoIA">El diagnóstico respondió correctamente, pero alguna acción debe contrastarse con el factor predominante antes de aplicarla.</small>
+                    <small *ngIf="requiereRevisionFocoIA">El diagnóstico respondió correctamente, pero alguna acción
+                        debe contrastarse con el factor predominante antes de aplicarla.</small>
                 </div>
             </div>
             <p class="canvia-ai-note" *ngIf="analisis.comparacion.comparacion_fuera_rango_original">
@@ -1264,16 +1281,19 @@
                                 ? '+' : '' }}{{ proyecto.delta | number }} incidentes</span>
                         </div>
                         <div class="canvia-ai-project-accounting">
-                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">fact_check</mat-icon> Variación contable · SQL Server</span>
+                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">fact_check</mat-icon>
+                                Variación contable · SQL Server</span>
                             <p>{{ interpretacionContableProyectoIA(proyecto) }}</p>
                         </div>
                         <div class="canvia-ai-project-reading" *ngIf="proyecto.diagnostico_tecnico">
-                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">psychology</mat-icon> Interpretación técnica · OpenAI</span>
+                            <span class="canvia-ai-project-label"><mat-icon aria-hidden="true">psychology</mat-icon>
+                                Interpretación técnica · OpenAI</span>
                             <p>{{ proyecto.diagnostico_tecnico }}</p>
                             <small>Hipótesis de trabajo, no causa raíz confirmada</small>
                         </div>
                         <div *ngIf="proyecto.factores.length" class="canvia-ai-project-factors">
-                            <p class="canvia-ai-factors-caption">Factores destacados · Tipos y descripciones son dimensiones distintas y no se suman entre sí</p>
+                            <p class="canvia-ai-factors-caption">Factores destacados · Tipos y descripciones son
+                                dimensiones distintas y no se suman entre sí</p>
                             <div *ngFor="let factor of proyecto.factores">
                                 <span class="canvia-ai-factor-label">{{ factor.dimension === 'descripcion' ? 'Alerta' :
                                     'Tipo' }}</span>
@@ -1288,12 +1308,17 @@
                         </div>
                         <details class="canvia-ai-details canvia-ai-project-plan"
                             *ngIf="proyecto.accion_recomendada || proyecto.accion_preventiva || proyecto.indicador_seguimiento">
-                            <summary><mat-icon aria-hidden="true">checklist</mat-icon><span>Plan técnico por proyecto</span>
-                                <mat-icon class="canvia-ai-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+                            <summary><mat-icon aria-hidden="true">checklist</mat-icon><span>Plan técnico por
+                                    proyecto</span>
+                                <mat-icon class="canvia-ai-chevron" aria-hidden="true">expand_more</mat-icon>
+                            </summary>
                             <div class="canvia-ai-project-plan-content">
-                                <p *ngIf="proyecto.accion_recomendada"><b>Acción:</b> {{ proyecto.accion_recomendada }}</p>
-                                <p *ngIf="proyecto.accion_preventiva"><b>Prevención condicionada:</b> {{ proyecto.accion_preventiva }}</p>
-                                <p *ngIf="proyecto.indicador_seguimiento"><b>Indicador:</b> {{ proyecto.indicador_seguimiento }}</p>
+                                <p *ngIf="proyecto.accion_recomendada"><b>Acción:</b> {{ proyecto.accion_recomendada }}
+                                </p>
+                                <p *ngIf="proyecto.accion_preventiva"><b>Prevención condicionada:</b> {{
+                                    proyecto.accion_preventiva }}</p>
+                                <p *ngIf="proyecto.indicador_seguimiento"><b>Indicador:</b> {{
+                                    proyecto.indicador_seguimiento }}</p>
                             </div>
                         </details>
                         <p class="canvia-ai-verification"><b>Cómo comprobar:</b> {{ proyecto.como_verificar }}</p>
@@ -1325,7 +1350,8 @@
                     <div class="canvia-ai-evidence" *ngFor="let hallazgo of analisis.hallazgos">
                         <span class="canvia-ai-code">{{ hallazgo.evidencia_id }}</span>
                         <div><strong>{{ hallazgo.hecho_verificado }}</strong>
-                            <p class="canvia-ai-fact-label"><mat-icon aria-hidden="true">database</mat-icon> Dato verificado en SQL Server</p>
+                            <p class="canvia-ai-fact-label"><mat-icon aria-hidden="true">database</mat-icon> Dato
+                                verificado en SQL Server</p>
                             <div class="canvia-ai-interpretation">
                                 <span><mat-icon aria-hidden="true">psychology</mat-icon> Interpretación de IA</span>
                                 <p>{{ hallazgo.interpretacion }}</p>
@@ -1371,7 +1397,8 @@
                             <div>
                                 <strong>{{ accion.accion }}</strong>
                                 <p class="canvia-ai-deliverable"><mat-icon aria-hidden="true">task_alt</mat-icon>
-                                    <span><b>Entregable verificable:</b> {{ accion.entregable_verificable }}</span></p>
+                                    <span><b>Entregable verificable:</b> {{ accion.entregable_verificable }}</span>
+                                </p>
                                 <span *ngIf="accion.requiere_aprobacion" class="canvia-ai-approval">
                                     <mat-icon aria-hidden="true">verified_user</mat-icon> Requiere aprobación técnica
                                 </span>
@@ -1451,7 +1478,8 @@
                     a <strong>{{ fechaCortaIA(mitigacion.filtros_efectivos.hasta) }}</strong>
                 </span>
                 <span *ngIf="mitigacion.filtros_efectivos.descripcion">
-                    <mat-icon aria-hidden="true">filter_alt</mat-icon> Alerta seleccionada: <strong>{{ mitigacion.filtros_efectivos.descripcion }}</strong>
+                    <mat-icon aria-hidden="true">filter_alt</mat-icon> Alerta seleccionada: <strong>{{
+                        mitigacion.filtros_efectivos.descripcion }}</strong>
                 </span>
             </div>
             <div class="canvia-ai-note" *ngIf="mitigacion.advertencia" role="status">
@@ -1463,7 +1491,7 @@
                 <span *ngIf="mitigacion.busqueda_aplicada">· Top del Explorador con búsqueda: «{{
                     mitigacion.busqueda_aplicada }}»</span>
             </div>
-          
+
             <p *ngIf="!mitigacion.alertas.length" class="canvia-ai-empty">No se encontraron alertas con los filtros
                 aplicados.</p>
             <div class="canvia-ai-alert-grid" *ngIf="mitigacion.alertas.length">
@@ -1477,7 +1505,8 @@
                         alerta.origen_recomendacion === 'ia' ? 'Recomendación IA' : 'Sin interpretación IA' }} ·
                         Requiere validación</p>
                     <div class="canvia-ai-profile" *ngIf="alerta.perfil_tecnico as perfil">
-                        <span><mat-icon aria-hidden="true">category</mat-icon>{{ etiquetaPerfilIA(perfil.categoria) }}</span>
+                        <span><mat-icon aria-hidden="true">category</mat-icon>{{ etiquetaPerfilIA(perfil.categoria)
+                            }}</span>
                         <small>Clasificación preliminar del título, no causa confirmada</small>
                     </div>
                     <div class="canvia-ai-alert-step"><span class="canvia-ai-step-icon is-orange"
@@ -1505,14 +1534,21 @@
                             <mat-icon class="canvia-ai-chevron" aria-hidden="true">expand_more</mat-icon>
                         </summary>
                         <p class="canvia-ai-followup-advice"><mat-icon aria-hidden="true">gpp_good</mat-icon>
-                            Las medidas operativas requieren evidencia confirmada, revisión del especialista y aprobación antes de ejecutarse.</p>
+                            Las medidas operativas requieren evidencia confirmada, revisión del especialista y
+                            aprobación antes de ejecutarse.</p>
                         <div class="canvia-ai-alert-step canvia-ai-preventive" *ngIf="alerta.accion_preventiva">
-                            <span class="canvia-ai-step-icon is-green" aria-hidden="true"><mat-icon>shield</mat-icon></span>
-                            <div><strong>Cómo reducir la recurrencia</strong><p>{{ alerta.accion_preventiva }}</p></div>
+                            <span class="canvia-ai-step-icon is-green"
+                                aria-hidden="true"><mat-icon>shield</mat-icon></span>
+                            <div><strong>Cómo reducir la recurrencia</strong>
+                                <p>{{ alerta.accion_preventiva }}</p>
+                            </div>
                         </div>
                         <div class="canvia-ai-alert-step" *ngIf="alerta.indicador_seguimiento">
-                            <span class="canvia-ai-step-icon is-orange" aria-hidden="true"><mat-icon>monitoring</mat-icon></span>
-                            <div><strong>Cómo medir la mejora</strong><p>{{ alerta.indicador_seguimiento }}</p></div>
+                            <span class="canvia-ai-step-icon is-orange"
+                                aria-hidden="true"><mat-icon>monitoring</mat-icon></span>
+                            <div><strong>Cómo medir la mejora</strong>
+                                <p>{{ alerta.indicador_seguimiento }}</p>
+                            </div>
                         </div>
                     </details>
                     <details class="canvia-ai-details">
@@ -1521,7 +1557,8 @@
                                 aria-hidden="true">expand_more</mat-icon></summary>
                         <p>Tickets de la descripción: <b>{{ alerta.total_tickets | number }}</b>.
                             Muestra examinada: <b>{{ alerta.examinados_patrones | number }}</b>
-                            ({{ alerta.cobertura_completa_patrones ? 'cobertura completa' : 'muestra parcial no aleatoria' }}).</p>
+                            ({{ alerta.cobertura_completa_patrones ? 'cobertura completa' : 'muestra parcial no
+                            aleatoria' }}).</p>
                         <div *ngIf="alerta.evidencia_documental as doc" class="canvia-ai-documentary">
                             <strong>Documentación de los tickets examinados</strong>
                             <span>Detalle: {{ doc.detalle_con_texto_actual | number }} ·
@@ -1672,4 +1709,3 @@
     </section>
 
 </div>
-

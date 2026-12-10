@@ -14,9 +14,11 @@ function cantidad(n: number): number {
 
 /** La selección explícita es la identidad; no se heredan filtros dinámicos. */
 export function filtrosReporteProyectoMensual(f: IncidentConsolidatedDashboardFilters, proyecto: string | null): IncidentProjectMonthlyFilters {
-  return { desde: f.desde, hasta: f.hasta, prioridad: f.prioridad, motivo_estado: f.motivo_estado,
+  return {
+    desde: f.desde, hasta: f.hasta, prioridad: f.prioridad, motivo_estado: f.motivo_estado,
     motivo_resolucion: f.motivo_resolucion, grupo_resolutor: f.grupo_resolutor,
-    proyectos_excluidos: f.proyectos_excluidos ? [...f.proyectos_excluidos] : undefined, proyecto: proyecto ?? '' };
+    proyectos_excluidos: f.proyectos_excluidos ? [...f.proyectos_excluidos] : undefined, proyecto: proyecto ?? ''
+  };
 }
 
 export function claveProyectoMensual(f: IncidentConsolidatedDashboardFilters, proyecto: string | null): string {
@@ -55,7 +57,7 @@ export function crearReporteProyectoMensual(r: IncidentProjectMonthlyResponses, 
       const iso = `${p.anio}-${String(p.mes).padStart(2, '0')}`;
       exigir(Number.isInteger(p.anio) && p.anio >= 1900 && p.anio <= 9999 && Number.isInteger(p.mes) && p.mes >= 1 && p.mes <= 12 &&
         typeof p.periodo === 'string' && !!p.periodo.trim() && !etiquetas.has(p.periodo) && !meses.has(iso) && conteos.has(p.periodo),
-      'Los períodos de R03 son inválidos, ambiguos o incompletos.');
+        'Los períodos de R03 son inválidos, ambiguos o incompletos.');
       etiquetas.add(p.periodo); meses.add(iso);
       registros.push({ anio: p.anio, mes: p.mes, periodo: p.periodo, tickets: conteos.get(p.periodo)! });
     }
@@ -70,8 +72,10 @@ export function crearReporteProyectoMensual(r: IncidentProjectMonthlyResponses, 
   const completos = mensual.meses.filter(m => m.estado === 'completo');
   const primero = completos[0], ultimo = completos.at(-1);
   const variacionPeriodo = completos.length >= 2 && mensual.variaciones.length === completos.length - 1
-    ? { desde: primero, hasta: ultimo!, diferencia: ultimo!.tickets - primero.tickets,
-      porcentaje: primero.tickets > 0 ? (ultimo!.tickets - primero.tickets) * 100 / primero.tickets : null } : null;
+    ? {
+      desde: primero, hasta: ultimo!, diferencia: ultimo!.tickets - primero.tickets,
+      porcentaje: primero.tickets > 0 ? (ultimo!.tickets - primero.tickets) * 100 / primero.tickets : null
+    } : null;
   const usados = new Set<string>();
   const clave = (v: IncidentMonthlyVariation) => `${v.desde.periodo}/${v.hasta.periodo}`;
   const hallazgos: string[] = [];

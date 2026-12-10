@@ -23,7 +23,7 @@ export class IncidentProjectMonthlyReport implements OnChanges, OnDestroy {
   readonly fracciones = [0, 0.25, 0.5, 0.75, 1];
   variacionesVisuales: VariacionMensualVisual[] = [];
   barras: BarraMensual[] = [];
-  hallazgos: { partes: { texto: string; destacado: boolean }[] }[] = [];
+  hallazgos: { texto: string; partes: { texto: string; destacado: boolean }[] }[] = [];
   filtros: string[] = [];
   periodo = '';
   maximo = 4;
@@ -61,8 +61,7 @@ export class IncidentProjectMonthlyReport implements OnChanges, OnDestroy {
       ...([['Prioridad', f.prioridad], ['Motivo de estado', f.motivo_estado], ['Motivo de resolución', f.motivo_resolucion],
         ['Proyectos excluidos', f.proyectos_excluidos?.join(', ')]] as const).filter(([, v]) => !!v).map(([k, v]) => `${k}: ${v}`),
     ];
-    this.hallazgos = d.hallazgos.map(texto => ({ partes: texto.split(/([+-]?\d[\d.,]*(?:\s*%)?)/g).filter(Boolean)
-      .map(parte => ({ texto: parte, destacado: /\d/.test(parte) })) }));
+    this.hallazgos = d.hallazgos.map(texto => ({ texto, partes: this.partesHallazgo(texto) }));
     this.maximo = Math.max(4, Math.ceil((d.mensual.maximos[0]?.tickets ?? 0) / 4) * 4);
     this.izquierda = Math.max(90, this.numero(this.maximo).length * 9 + 18);
     const espacio = (980 - this.izquierda) / Math.max(1, meses.length);
@@ -82,6 +81,60 @@ export class IncidentProjectMonthlyReport implements OnChanges, OnDestroy {
         mes: m.etiqueta.split(' ')[0], anio: m.periodo.slice(0, 4), estado: m.estado };
     }) : [];
     void this.esperarRender(revision, d.version);
+  }
+
+  get origenAnalisis(): string {
+    const narrativa = this.datos?.narrativa;
+    return narrativa?.origen === 'ia'
+      ? `Análisis generado mediante IA · ${narrativa.modelo}`
+      : 'Análisis descriptivo mediante reglas verificables.';
+  }
+
+  // La identidad del proyecto no es una métrica. Se conserva el texto recibido.
+  private partesHallazgo(texto: string): { texto: string; destacado: boolean }[] {
+    const partes: { texto: string; destacado: boolean }[] = [];
+    const proyecto = this.datos.proyecto;
+    const protegidos: { inicio: number; fin: number }[] = [];
+    if (proyecto) {
+      let desde = 0;
+      let indice: number;
+      while ((indice = texto.indexOf(proyecto, desde)) !== -1) {
+        protegidos.push({ inicio: indice, fin: indice + proyecto.length });
+        desde = indice + proyecto.length;
+      }
+    }
+    const patron = /(?<![\p{L}\p{N}_./+-])[+-]?\d+(?:[.,]\d+)*(?:[ \u00a0\u202f]*%)?(?![\p{L}\p{N}_/+%-]|[.,]\d)/gu;
+    let inicio = 0;
+    for (const coincidencia of texto.matchAll(patron)) {
+      const indice = coincidencia.index!;
+      const fin = indice + coincidencia[0].length;
+      if (protegidos.some(p => indice < p.fin && fin > p.inicio)) continue;
+      if (indice > inicio) partes.push({ texto: texto.slice(inicio, indice), destacado: false });
+      partes.push({ texto: coincidencia[0], destacado: true });
+      inicio = fin;
+    }
+    if (inicio < texto.length) partes.push({ texto: texto.slice(inicio), destacado: false });
+    return partes;
+  }
+
+  tipoHallazgo(texto: string): 'variacion' | 'crecimiento' | 'reduccion' | 'maximo' | 'informacion' {
+    const inicio = texto.trim().toLocaleLowerCase('es-PE');
+    if (/^(no hay|no existen|no se puede|cobertura|comparaci[oó]n no disponible|registro uniforme)/.test(inicio)) return 'informacion';
+    if (/^variaci[oó]n (del per[ií]odo|general)/.test(inicio)) return 'variacion';
+    if (/^mayor (incremento|crecimiento|aumento)/.test(inicio)) return 'crecimiento';
+    if (/^mayor (reducci[oó]n|descenso|disminuci[oó]n)/.test(inicio)) return 'reduccion';
+    if (/^mayor registro|^m[aá]ximo/.test(inicio)) return 'maximo';
+    return 'informacion';
+  }
+
+  iconoHallazgo(texto: string): string {
+    switch (this.tipoHallazgo(texto)) {
+      case 'variacion': return 'M4 8h19m-5-5 5 5-5 5M24 20H5m5-5-5 5 5 5';
+      case 'crecimiento': return 'M4 21l7-8 5 5 8-12M17 6h7v7';
+      case 'reduccion': return 'M4 7l7 8 5-5 8 12M17 22h7v-7';
+      case 'maximo': return 'M9 4h10v8a5 5 0 0 1-10 0V4Zm10 3h5v3a5 5 0 0 1-5 5M9 7H4v3a5 5 0 0 0 5 5m5 2v6m-5 0h10';
+      default: return 'M14 3a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 9v7m0-11h.01';
+    }
   }
 
   private async esperarRender(revision: number, version: number): Promise<void> {

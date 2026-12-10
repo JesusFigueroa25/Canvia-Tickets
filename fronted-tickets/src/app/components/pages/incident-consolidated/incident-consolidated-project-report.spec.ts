@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, throwError, TimeoutError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { vi } from 'vitest';
 import { toPng } from 'html-to-image';
 import { AppModule } from '../../../app-module';
@@ -14,6 +15,9 @@ vi.mock('html-to-image', () => ({ toPng: vi.fn() }));
 type Metodo = 'obtenerKpis' | 'obtenerProyectos' | 'obtenerTopProyectos' | 'obtenerVolumenMensual';
 
 describe('R02: consultas, filtros y captura independiente', () => {
+  const respuestaIA = { origen: 'ia' as const, modelo: 'modelo-prueba', reporte: 'R02' as const,
+    hallazgos: ['Hallazgo IA'], conclusion: 'Conclusión IA', recomendaciones: ['Acción A', 'Acción B', 'Acción C'], advertencia: null };
+  const ia = vi.fn();
   let pagina: IncidentConsolidated;
   let peticiones: { metodo: Metodo; filtros: unknown; respuesta: Subject<unknown> }[];
   let click: ReturnType<typeof vi.spyOn>;
@@ -23,6 +27,10 @@ describe('R02: consultas, filtros y captura independiente', () => {
     TestBed.configureTestingModule({ imports: [AppModule] }); peticiones = [];
     const servicio = Object.fromEntries((['obtenerKpis', 'obtenerProyectos', 'obtenerTopProyectos', 'obtenerVolumenMensual'] as Metodo[]).map(metodo =>
       [metodo, vi.fn((filtros: unknown) => { const respuesta = new Subject<unknown>(); peticiones.push({ metodo, filtros, respuesta }); return respuesta; })]));
+    ia.mockReset().mockImplementation(() => throwError(() => new HttpErrorResponse({
+      status: 503, error: { detail: { codigo: 'REPORTE_IA_NO_DISPONIBLE' } }
+    })));
+    Object.assign(servicio, { generarReporteProyectosIA: ia });
     pagina = new IncidentConsolidated(new FormBuilder(), servicio as unknown as IncidentConsolidatedService,
       { markForCheck: vi.fn() } as unknown as ChangeDetectorRef, new ElementRef(document.createElement('div')));
     pagina.crearFormularioFiltros();
@@ -149,4 +157,56 @@ describe('R02: consultas, filtros y captura independiente', () => {
     for (const p of peticiones) { p.respuesta.next(vacio.respuestas[claves[p.metodo]]); p.respuesta.complete(); }
     expect(pagina.estadoReporteProyectos).toBe('sin_datos'); expect(toPng).not.toHaveBeenCalled();
   });
+  it('integra narrativa IA solo después de completar los agregados y espera un render vigente', async () => {
+    const respuesta = new Subject<typeof respuestaIA>();
+    ia.mockReturnValue(respuesta);
+    expect(ia).not.toHaveBeenCalled();
+    pagina.generarReporteProyectos(); expect(ia).not.toHaveBeenCalled();
+    responder();
+    expect(ia).toHaveBeenCalledOnce();
+    expect(ia.mock.calls[0][0].reporte).toBe('R02');
+    expect(ia.mock.calls[0][0].datos).toEqual({ kpis: f.respuestas.kpis, proyectos: f.respuestas.proyectos, top: f.respuestas.top, volumen: f.respuestas.volumen, disponibilidad: f.disponibilidad });
+    expect(pagina.estadoReporteProyectos).toBe('analizando');
+    expect(pagina.datosReporteProyectos).toBeNull();
+    pagina.generarReporteProyectos(); expect(ia).toHaveBeenCalledOnce();
+    expect(toPng).not.toHaveBeenCalled();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteProyectos?.hallazgos).toEqual(respuestaIA.hallazgos);
+    expect(pagina.datosReporteProyectos?.narrativa?.origen).toBe('ia');
+    expect(pagina.datosReporteProyectos?.conclusion).toBe(respuestaIA.conclusion);
+    expect(pagina.datosReporteProyectos?.recomendaciones).toEqual(respuestaIA.recomendaciones);
+    expect(toPng).not.toHaveBeenCalled();
+    await capturar(); expect(toPng).toHaveBeenCalledOnce();
+  });
+  it('conserva la narrativa local cuando FastAPI devuelve 503 de IA', () => {
+    pagina.generarReporteProyectos(); responder();
+    expect(pagina.datosReporteProyectos?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_NO_DISPONIBLE' });
+    expect(pagina.estadoReporteProyectos).toBe('preparando');
+    expect(pagina.datosReporteProyectos?.hallazgos.length).toBeGreaterThan(0);
+  });
+  it.each([409, 422, 401, 403, 500])('bloquea PNG ante HTTP %s sin aplicar fallback', status => {
+    ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status })));
+    pagina.generarReporteProyectos(); responder();
+    expect(pagina.estadoReporteProyectos).toBe('error');
+    expect(pagina.datosReporteProyectos).toBeNull(); expect(toPng).not.toHaveBeenCalled();
+  });
+  it('descarta respuesta IA tras invalidar la página', () => {
+    const respuesta = new Subject<typeof respuestaIA>(); ia.mockReturnValue(respuesta);
+    pagina.generarReporteProyectos(); responder(); pagina.ngOnDestroy();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteProyectos).toBeNull(); expect(toPng).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 502, 504])('usa reglas para error de transporte HTTP %s', status => {
+    ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status })));
+    pagina.generarReporteProyectos(); responder();
+    expect(pagina.datosReporteProyectos?.narrativa?.origen).toBe('reglas');
+  });
+  it('usa reglas si expira el tiempo de IA', () => {
+    ia.mockImplementation(() => throwError(() => new TimeoutError()));
+    pagina.generarReporteProyectos(); responder();
+    expect(pagina.datosReporteProyectos?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_TIMEOUT' });
+  });
+
 });
+

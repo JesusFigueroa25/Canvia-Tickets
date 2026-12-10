@@ -11,6 +11,16 @@ from app.schemas.consolidated_import_schema import (
     IncidentConsolidatedAtribucionOut, IncidentConsolidatedTopServidoresOut, IncidentConsolidatedAnalisisCausasOut
 )
 
+from app.schemas.incident_report_ai_schema import (
+    ReporteEjecutivoIAIn,
+    ReporteEjecutivoIAOut,
+    SolicitudR02,
+    SolicitudR03,
+    SolicitudR04,
+)
+
+from app.services import incident_report_ai_service as reportes_ia
+
     
 router = APIRouter(prefix="/incident-consolidated", tags=["Incident Consolidated"])
 
@@ -464,3 +474,65 @@ def mitigacion_alertas_ia(
         ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+# IA - REPORTES DESCARGABLES DE INCIDENTES CONSOLIDADOS
+
+@router.post('/ia/reportes-ejecutivos/r01', response_model=ReporteEjecutivoIAOut, response_class=_UTF8JSONResponse)
+def generar_reporte_ejecutivo_ia(solicitud: ReporteEjecutivoIAIn, db: Session = Depends(get_sqlserver_db)):
+    try:
+        return reportes_ia.generar_reporte_ejecutivo_ia(db, solicitud)
+    except reportes_ia.ReporteInvalido as exc:
+        raise HTTPException(status_code=422, detail={'codigo': str(exc)}) from None
+    except reportes_ia.ReporteDesactualizado as exc:
+        raise HTTPException(status_code=409, detail={'codigo': str(exc)}) from None
+    except reportes_ia.ReporteIANoDisponible as exc:
+        raise HTTPException(status_code=503, detail={'codigo': 'REPORTE_IA_NO_DISPONIBLE',
+                                                   'motivo': str(exc)}) from None
+
+
+# R02 - Análisis de Tickets por Proyecto
+@router.post(
+    "/ia/reportes-ejecutivos/r02",
+    response_model=ReporteEjecutivoIAOut,
+    response_class=_UTF8JSONResponse,
+)
+def generar_reporte_proyectos_ia(
+    solicitud: SolicitudR02,
+    db: Session = Depends(get_sqlserver_db),
+):
+    return generar_reporte_ejecutivo_ia(
+        solicitud=solicitud,
+        db=db,
+    )
+
+
+# R03 - Tickets por Mes - Proyecto Seleccionado
+@router.post(
+    "/ia/reportes-ejecutivos/r03",
+    response_model=ReporteEjecutivoIAOut,
+    response_class=_UTF8JSONResponse,
+)
+def generar_reporte_proyecto_mensual_ia(
+    solicitud: SolicitudR03,
+    db: Session = Depends(get_sqlserver_db),
+):
+    return generar_reporte_ejecutivo_ia(
+        solicitud=solicitud,
+        db=db,
+    )
+
+
+# R04 - Análisis de las Alertas Recurrentes
+@router.post(
+    "/ia/reportes-ejecutivos/r04",
+    response_model=ReporteEjecutivoIAOut,
+    response_class=_UTF8JSONResponse,
+)
+def generar_reporte_alertas_recurrentes_ia(
+    solicitud: SolicitudR04,
+    db: Session = Depends(get_sqlserver_db),
+):
+    return generar_reporte_ejecutivo_ia(
+        solicitud=solicitud,
+        db=db,
+    )

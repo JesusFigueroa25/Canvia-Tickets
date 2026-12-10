@@ -1,3 +1,4 @@
+import type { IncidentReportNarrativeMetadata } from './incident-report-ai';
 import { IncidentConsolidatedDashboardFilters, IncidentConsolidatedIncidentesPorcentajeItem } from './incident-consolidated';
 
 export type IncidentRecurringAlertsFilters = Pick<IncidentConsolidatedDashboardFilters,
@@ -16,6 +17,8 @@ export interface IncidentRecurringAlertsReportData {
   readonly alertas: readonly Readonly<IncidentConsolidatedIncidentesPorcentajeItem>[];
   readonly lideresVisibles: readonly Readonly<IncidentConsolidatedIncidentesPorcentajeItem>[];
   readonly avisoSinEspecificar: string | null;
+  /** Ausente en reportes locales anteriores: se interpreta como reglas. */
+  readonly narrativa?: IncidentReportNarrativeMetadata;
   readonly hallazgos: readonly string[];
   readonly conclusion: string;
   readonly recomendaciones: readonly string[];

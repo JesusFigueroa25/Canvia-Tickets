@@ -1,13 +1,41 @@
-<dialog #dialogo class="detail-dialog canvia-table-v3" aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)"
-  (close)="solicitarCierre()">
+<dialog #dialogo class="detail-dialog canvia-table-v3" [class.fullscreen-mode]="pantallaCompleta"
+  aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)" (close)="solicitarCierre()">
+
   <header class="dialog-header">
     <div>
-      <h2 id="parallel-detail-title">Detalle de Tickets en Paralelo</h2>
-      <p><span class="ticket-id">{{ ticket.ticket_id }}</span> · {{ nombreTipo(ticket.ticket_type) }} · {{
-        ticket.resolutor }}</p>
+      <h2 id="parallel-detail-title">
+        Detalle de Tickets en Paralelo
+      </h2>
+
+      <p>
+        <span class="ticket-id">{{ ticket.ticket_id }}</span>
+        · {{ nombreTipo(ticket.ticket_type) }}
+        · {{ ticket.resolutor }}
+      </p>
     </div>
-    <button type="button" class="close-icon" aria-label="Cerrar detalle" (click)="solicitarCierre()"
-      autofocus><mat-icon>close</mat-icon></button>
+
+    <div class="dialog-actions">
+
+      <button type="button" class="fullscreen-icon" [attr.aria-label]="pantallaCompleta
+          ? 'Restaurar tamaño'
+          : 'Pantalla completa'" [attr.aria-pressed]="pantallaCompleta" [title]="pantallaCompleta
+          ? 'Restaurar tamaño'
+          : 'Pantalla completa'" (click)="alternarPantallaCompleta()">
+
+        <mat-icon>
+          {{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}
+        </mat-icon>
+
+      </button>
+
+      <button type="button" class="close-icon" aria-label="Cerrar detalle" title="Cerrar detalle"
+        (click)="solicitarCierre()" autofocus>
+
+        <mat-icon>close</mat-icon>
+
+      </button>
+
+    </div>
   </header>
   <div class="dialog-body" [attr.aria-busy]="cargando">
     <section class="detail-block" aria-label="Información del ticket seleccionado" *ngIf="ticketVisible as t">
@@ -103,7 +131,8 @@
                 <td>{{ nombreTipo(c.tipo_relacionado) }}</td>
                 <td class="wrap-cell">{{ c.proyecto_relacionado || 'Sin especificar' }}<small
                     *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small></td>
-                <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada || '—' }}</span></td>
+                <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada ||
+                    '—' }}</span></td>
                 <td class="wrap-cell">{{ c.resolutor }}</td>
                 <td class="date-cell">{{ formatearFecha(c.inicio_paralelo) }}</td>
                 <td class="date-cell">{{ formatearFecha(c.fin_paralelo) }}</td>

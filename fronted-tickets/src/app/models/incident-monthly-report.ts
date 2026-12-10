@@ -1,3 +1,4 @@
+import type { IncidentReportNarrativeMetadata } from './incident-report-ai';
 import { IncidentConsolidatedDashboardFilters } from './incident-consolidated';
 
 export type IncidentMonthlyReportFilters = Omit<IncidentConsolidatedDashboardFilters, 'periodo'>;
@@ -33,6 +34,8 @@ export interface IncidentMonthlyReportData {
   readonly maximos: readonly IncidentMonthlyMonth[];
   readonly minimos: readonly IncidentMonthlyMonth[];
   readonly variaciones: readonly IncidentMonthlyVariation[];
+  /** Ausente en reportes locales anteriores: se interpreta como reglas. */
+  readonly narrativa?: IncidentReportNarrativeMetadata;
   readonly hallazgos: readonly string[];
   readonly conclusion: string;
   readonly recomendacion: string;
