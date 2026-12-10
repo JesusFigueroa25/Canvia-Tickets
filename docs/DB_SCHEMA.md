@@ -4,7 +4,7 @@
 
 Este documento describe el DDL versionado en [`schema.sql`](../Gestión_tickets/app/database/schema.sql), contrastado con los modelos y repositorios de `Gestión_tickets/app/` y con [ARCHITECTURE.md](ARCHITECTURE.md). El archivo SQL describe la estructura prevista por el repositorio; no demuestra que una instancia productiva tenga las mismas tablas, restricciones o índices. No se ejecutaron consultas ni se inspeccionó una base de datos.
 
-Se documentan 19 tablas SQL Server. Las columnas se expresan como `nombre tipo [NULL|NOT NULL]`; tipos `NVARCHAR(MAX)` y `VARCHAR(n)` se conservan como aparecen en el DDL. Cuando el tipo aparece agrupado, cada nombre de columna incluido en ese grupo tiene ese mismo tipo y nulabilidad. Las restricciones e índices listados son los explícitos en el DDL revisado; una PK también crea su índice de soporte en SQL Server.
+Se distinguen 19 tablas declaradas en el DDL y 25 nombres persistentes identificados en DDL, ORM y SQL directo; ninguno se presenta como existencia física verificada. Las columnas se expresan como `nombre tipo [NULL|NOT NULL]`; tipos `NVARCHAR(MAX)` y `VARCHAR(n)` se conservan como aparecen en el DDL. Cuando el tipo aparece agrupado, cada nombre de columna incluido en ese grupo tiene ese mismo tipo y nulabilidad. Las restricciones e índices listados son los explícitos en el DDL revisado; una PK también crea su índice de soporte en SQL Server.
 
 ## Motores y responsabilidades
 
@@ -313,7 +313,7 @@ El contraste cubre los modelos presentes y los repositorios examinados; es una c
 | `ImportRun` no expresa los defaults del DDL como defaults del servidor | El modelo define `default=0` del lado cliente para contadores y `DateTime` genérico; SQL Server DDL tiene `DEFAULT (0)` y `DATETIME2(0)`. Inserts que omitan esos campos por SQL directo no reciben necesariamente los defaults declarados por ORM. |
 | Índices de auditoría divergentes | `requirement_categorization_audit_model.py` define índices `IX_rc_runs_group_created`, `IX_rc_runs_group_period`, `IX_rc_results_run_status` e `IX_rc_results_run_resolver`, que no aparecen en `schema.sql`. El DDL sí coincide para `UX_rc_catalog_route`, `UX_rc_results_run_ticket` y la unicidad de grupos. Si estos modelos se usan para crear tablas, la definición física resultante difiere del DDL versionado. |
 | Índices/constraints condicionales ORM | Los modelos de auditoría declaran CHECKs y FKs coincidentes, pero se debe evitar asumir que metadata fue aplicada a una instancia. Los modelos de categorías declaran los índices adicionales antes citados; los modelos SLA no reflejan el CHECK de `Condicion_dia` como constraint ORM. |
-| Tabla manual staging | El modelo declara PK compuesta en `(Lote_ID, Fila_Excel)` y tipos compatibles con DDL. El `schema="dbo"` está explícito en el mapeo; no se ve una diferencia de columnas. |
+| Tabla manual staging | El modelo declara PK compuesta en `(Lote_ID, Fila_Excel)` y tipos compatibles con DDL. El `schema="dbo"` está explícito en el mapeo; el ORM añade nueve columnas de eventos ausentes del DDL; véase el contraste vigente de manuales. |
 | Centro IA | Los modelos expresan FK, cascada, CHECKs e índice de mensajes presentes en DDL. El DDL usa `NVARCHAR(MAX)` y `DATETIME2(0)`, compatibles con tipos específicos del dialecto MSSQL de esos modelos. |
 | Orden físico de columnas incidente | El modelo `IncidentConsolidated` lista `Causa` antes de `Motivo_Resolucion`, mientras DDL lista `Motivo_Resolucion` antes de `Causa`; los nombres y tipos coinciden, por lo que es diferencia de orden, no de contrato nombrado. |
 | Modelos de dominio y esquema | Los modelos incidentes, requerimientos, tareas y SLA coinciden en nombres/tipos/nullable de sus columnas principales en lo inspeccionado; los modelos no son fuente suficiente para verificar que producción tenga constraints/índices del DDL. |
@@ -324,8 +324,8 @@ El contraste cubre los modelos presentes y los repositorios examinados; es una c
 
 - Las staging de incidentes, requerimientos, tareas y SLA aceptan `Ticket_ID NULL` y no tienen unicidad; pueden contener filas incompletas o repetidas si el proceso de carga no las valida. En tareas, la validación existe en el ETL observado.
 - No hay FKs para relaciones semánticas comunes (ticket padre, SLA ↔ ticket, actualización manual ↔ ticket). SQL Server no garantiza que esas referencias tengan destino ni que se mantengan sincronizadas.
-- `tickets_manual_updates` permite solo una fila por `Ticket_ID` por su índice único. Un flujo que intente guardar múltiples versiones/historial por ticket chocará con esa regla.
-- En auditoría, los CHECK de `ticket_lifecycle_status` y `solution_check_status` no aceptan NULL, pese a que ambas columnas están declaradas nullable. SQL Server CHECK acepta `UNKNOWN` (por ejemplo, NULL), de modo que NULL sí puede persistir; no equivalen a `NOT NULL`.
+- El DDL histórico de `tickets_manual_updates` permite solo una fila por `Ticket_ID` por su índice único; el repositorio actual, por eventos, no comparte esa granularidad. Un flujo que intente guardar múltiples versiones/historial por ticket chocará con esa regla.
+- En auditoría, los CHECK de `ticket_lifecycle_status` y `solution_check_status` restringen valores no nulos. Al ser columnas nullable, el resultado UNKNOWN permite NULL: no equivalen a NOT NULL.
 - Los índices de las tablas consolidadas se limitan a PK en el DDL. Filtros frecuentes por fecha, estado, proyecto o grupo pueden requerir escaneo a medida que crece el volumen; el impacto real depende de cardinalidad y planes, que no se midieron.
 - La comparación de cambios de tareas trabaja en memoria con DataFrames completos de staging/oficial coincidente; el costo de memoria y tiempo aumenta con el tamaño de cada importación.
 - En SQLite de prueba, `if_exists="replace"` reemplaza el contenido/definición de la tabla con cada carga; es comportamiento implementado y puede eliminar filas anteriores.
@@ -354,3 +354,164 @@ El contraste cubre los modelos presentes y los repositorios examinados; es una c
 - Modelos: `Gestión_tickets/app/models/`.
 - ETL y repositorios: `Gestión_tickets/app/etl/`, `Gestión_tickets/app/repositories/`.
 - [ARCHITECTURE.md](ARCHITECTURE.md): límites funcionales de SQL Server y SQLite.
+
+## Inventario consolidado de persistencia al 09/12/2026
+
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+Las 19 declaraciones CREATE TABLE no son una migración acreditada. Se identifican 25 nombres persistentes SQL Server: 19 en DDL, cinco adicionales mapeados y utilizados por repositorios y Usuarios consultada directamente. Los objetos temporales con prefijo # no se cuentan como tablas persistentes. Existencia física, índices reales y cambios aplicados fuera del repositorio: **[Por confirmar]**.
+
+| Tabla | schema.sql | Mapeo / consulta verificable |
+| --- | --- | --- |
+| `Usuarios` | Ausente | [consulta de login](../Gestión_tickets/app/repositories/user_repository.py) |
+| `ai_conversations` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/ai_conversation_model.py) |
+| `ai_messages` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/ai_message_model.py) |
+| `change_consolidated` | Ausente | [modelo](../Gestión_tickets/app/models/change_consolidated_model.py) |
+| `import_run` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/import_run_model.py) |
+| `incident_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/incident_consolidated_model.py) |
+| `incident_sla` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/incident_sla_model.py) |
+| `project_catalog` | Ausente | [modelo](../Gestión_tickets/app/models/project_catalog_model.py) |
+| `requirement_categorization_audit_groups` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_categorization_audit_model.py) |
+| `requirement_categorization_audit_results` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_categorization_audit_model.py) |
+| `requirement_categorization_audit_runs` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_categorization_audit_model.py) |
+| `requirement_category_catalog` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_categorization_audit_model.py) |
+| `requirement_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_consolidated_model.py) |
+| `requirement_sla` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_sla_model.py) |
+| `stg_change_consolidated` | Ausente | [modelo](../Gestión_tickets/app/models/change_consolidated_model.py) |
+| `stg_incident_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/incident_consolidated_model.py) |
+| `stg_incident_sla` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/incident_sla_model.py) |
+| `stg_requirement_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_consolidated_model.py) |
+| `stg_requirement_sla` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/requirement_sla_model.py) |
+| `stg_task_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/task_consolidated_model.py) |
+| `stg_tickets_manual_updates` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/tickets_manual_updates.py) |
+| `stg_tickets_report_times` | Ausente | [modelo](../Gestión_tickets/app/models/tickets_report_times_model.py) |
+| `task_consolidated` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/task_consolidated_model.py) |
+| `tickets_manual_updates` | CREATE TABLE | [modelo](../Gestión_tickets/app/models/tickets_manual_updates.py) |
+| `tickets_report_times` | Ausente | [modelo](../Gestión_tickets/app/models/tickets_report_times_model.py) |
+
+### Tablas adicionales con columnas ORM
+
+Los tipos siguientes son los declarados por el modelo; String/Unicode corresponden a VARCHAR/NVARCHAR para el dialecto MSSQL. Nulabilidad omitida en Column implica nullable salvo PK. No se generó DDL ni se inspeccionó SQL Server.
+
+#### change_consolidated
+
+Fuente: [change_consolidated_model.py](../Gestión_tickets/app/models/change_consolidated_model.py).
+
+| Columna | Tipo ORM / MSSQL | Nulabilidad y clave/default explícitos |
+| --- | --- | --- |
+| `Ticket_ID` | `VARCHAR(20)` | NOT NULL; PK |
+| `Fecha_Creacion` | `DATETIME2(0)` | NOT NULL |
+| `Fecha_Inicio_Propuesta` | `DATETIME2(0)` | NULL |
+| `Fecha_Fin_Propuesta` | `DATETIME2(0)` | NULL |
+| `Fecha_Inicio_Planificada` | `DATETIME2(0)` | NULL |
+| `Fecha_Fin_Planificada` | `DATETIME2(0)` | NULL |
+| `Fecha_Inicio_Real` | `DATETIME2(0)` | NULL |
+| `Fecha_Fin_Real` | `DATETIME2(0)` | NULL |
+| `Fecha_Ultimo_Worklog` | `DATETIME2(0)` | NULL |
+| `ALP` | `VARCHAR(30)` | NULL |
+| `Proyecto` | `NVARCHAR(200)` | NULL |
+| `BU` | `NVARCHAR(50)` | NULL |
+| `Grupo_Resolutor` | `NVARCHAR(150)` | NULL |
+| `Nombre_Resolutor` | `NVARCHAR(150)` | NULL |
+| `Categorizacion_Nivel_1` | `NVARCHAR(150)` | NULL |
+| `Categorizacion_Nivel_2` | `NVARCHAR(150)` | NULL |
+| `Categorizacion_Nivel_3` | `NVARCHAR(200)` | NULL |
+| `Prioridad` | `NVARCHAR(30)` | NULL |
+| `Urgencia` | `NVARCHAR(30)` | NULL |
+| `Impacto` | `NVARCHAR(30)` | NULL |
+| `Phase` | `NVARCHAR(100)` | NULL |
+| `Estado` | `NVARCHAR(50)` | NULL |
+| `Motivo` | `NVARCHAR(250)` | NULL |
+| `Tipo_Cambio` | `NVARCHAR(50)` | NULL |
+| `Descripcion` | `NVARCHAR(1000)` | NULL |
+| `Detalle` | `NVARCHAR(MAX)` | NULL |
+| `Fuente` | `NVARCHAR(100)` | NULL |
+| `Valor_Riesgo` | `TINYINT` | NULL |
+| `Autor_Creacion` | `NVARCHAR(200)` | NULL |
+| `Codigo_Cierre_Cambio` | `NVARCHAR(150)` | NULL |
+| `Motivo_Cancelacion_Cambio` | `NVARCHAR(250)` | NULL |
+
+#### tickets_report_times
+
+Fuente: [tickets_report_times_model.py](../Gestión_tickets/app/models/tickets_report_times_model.py).
+
+| Columna | Tipo ORM / MSSQL | Nulabilidad y clave/default explícitos |
+| --- | --- | --- |
+| `Report_Time_ID` | `BIGINT` | NOT NULL; PK; IDENTITY |
+| `Ticket_ID` | `VARCHAR(20)` | NOT NULL |
+| `Ticket_type` | `NVARCHAR(50)` | NULL |
+| `Fecha_Creacion` | `DATETIME2(0)` | NOT NULL |
+| `Proyecto` | `NVARCHAR(200)` | NULL |
+| `Categorizacion_Nivel_1` | `NVARCHAR(150)` | NULL |
+| `Categorizacion_Nivel_2` | `NVARCHAR(150)` | NULL |
+| `Categorizacion_Nivel_3` | `NVARCHAR(200)` | NULL |
+| `Autor_created` | `NVARCHAR(200)` | NULL |
+| `Grupo_Resolutor` | `NVARCHAR(150)` | NULL |
+| `Resolutor_Apellido` | `NVARCHAR(150)` | NULL |
+| `Resolutor_Nombre` | `NVARCHAR(150)` | NULL |
+| `Nombre_Resolutor` | `NVARCHAR(300)` | NULL |
+| `Prioridad` | `NVARCHAR(30)` | NULL |
+| `Descripcion` | `NVARCHAR(MAX)` | NULL |
+| `Estado` | `NVARCHAR(50)` | NULL |
+| `Motivo` | `NVARCHAR(250)` | NULL |
+| `Action_Start_Date` | `DATETIME2(0)` | NOT NULL |
+| `Action_End_Date` | `DATETIME2(0)` | NULL |
+| `Segundos` | `DECIMAL(18, 2)` | NULL |
+| `Minutos` | `DECIMAL(18, 2)` | NULL |
+| `Horas` | `DECIMAL(18, 4)` | NOT NULL |
+| `Evento_Clave` | `BINARY(32)` | NOT NULL |
+| `Contenido_Hash` | `BINARY(32)` | NOT NULL |
+| `Fecha_Importacion` | `DATETIME2(0)` | NOT NULL; default SYSUTCDATETIME() |
+
+#### project_catalog
+
+Fuente: [project_catalog_model.py](../Gestión_tickets/app/models/project_catalog_model.py).
+
+| Columna | Tipo ORM / MSSQL | Nulabilidad y clave/default explícitos |
+| --- | --- | --- |
+| `Cliente` | `NVARCHAR(200)` | NOT NULL; PK |
+| `Tipo_Cliente` | `NVARCHAR(30)` | NOT NULL |
+| `TipoPAM` | `NVARCHAR(20)` | NOT NULL |
+| `TipoVPN` | `NVARCHAR(30)` | NOT NULL |
+| `TipoMotor` | `NVARCHAR(100)` | NULL |
+
+`stg_change_consolidated` replica las 31 columnas del cambio como nullable, sin PK en el modelo; staging compartida. `stg_tickets_report_times` tiene PK compuesta `(Lote_ID UNIQUEIDENTIFIER, Fila_Excel INT)`, ambos NOT NULL; replica columnas de negocio/hashes de Report Times como nullable y excluye Report_Time_ID y Fecha_Importacion. No hay DDL de estas dos staging.
+
+En `tickets_report_times`, cada Report_Time_ID identifica una acción; Ticket_ID puede repetirse. Evento_Clave y Contenido_Hash son BINARY(32) NOT NULL, pero el modelo no declara índice único sobre Evento_Clave. El repositorio sincroniza por evento; su unicidad física queda [Por confirmar].
+
+`project_catalog`: PK Cliente; CHECKs ORM limitan Tipo_Cliente a Admitido/Excluido/Sin Alcance, TipoPAM a Con PAM/Sin PAM y TipoVPN a VPN Estándar/VPN Exclusiva. TipoMotor es nullable. La unión por proyecto/Cliente es semántica en la consulta DBA, sin FK declarada. No se copian filas del catálogo.
+
+### Usuarios: alcance de lo observado
+
+[obtener_por_correo](../Gestión_tickets/app/repositories/user_repository.py) ejecuta SELECT de Usu_Correo y Usu_Clave con WHERE parametrizado por correo. No se observan escrituras en ese repositorio. Tipos, PK, constraints, índices, schema efectivo y demás columnas: **[Por confirmar]**; no se inventa DDL. El servicio login hace comparación directa, sin hashing observable; no se inspeccionaron valores almacenados.
+
+### Contraste vigente de manuales
+
+Las tablas descritas arriba bajo Actualizaciones manuales reflejan el DDL histórico. El ORM actual añade las siguientes columnas tanto a oficial como staging:
+
+| Columnas añadidas | Tipo | Nulabilidad ORM |
+| --- | --- | --- |
+| Date_Work_Created | DATETIME2(0) | NULL |
+| work_type, work_by_first_name, work_by_last_name | NVARCHAR(150) | NULL |
+| work_description | NVARCHAR(MAX) | NULL |
+| work_time_spent_mins | DECIMAL(18,2) | NULL |
+| created_by_contact_id | BIGINT | NULL |
+| Evento_Clave, Contenido_Hash | BINARY(32) | NULL |
+
+Fuentes: [modelo manual](../Gestión_tickets/app/models/tickets_manual_updates.py), [ETL](../Gestión_tickets/app/etl/tickets_manual_updates_etl.py) y [sincronizar_registros](../Gestión_tickets/app/repositories/tickets_manual_updates_repository.py). Las PK existentes se mantienen en el mapeo: Actualizacion_ID en oficial y Lote_ID/Fila_Excel en staging.
+
+El ETL genera huella más número de ocurrencia y hash de contenido; conserva eventos legítimos con el mismo ticket, incluso filas idénticas. El repositorio actualiza por Evento_Clave/Contenido_Hash y recupera una fila legacy sin clave por ticket antes de insertar acciones adicionales. No representa una deduplicación global por Ticket_ID.
+
+El índice UNIQUE(Ticket_ID) del DDL es incompatible con múltiples eventos por ticket. El modelo tampoco acredita un índice único de evento; el comentario del repositorio sobre índice filtrado no demuestra su existencia. El bloqueo configura SET y sp_getapplock, sin validar/migrar columnas ni índices. Si la base conserva el DDL histórico, puede faltar estructura o fallar la segunda acción; impacto desplegado **[Por confirmar]**. No se autoriza resolver la discrepancia mediante SQL en esta actualización.
+
+### Relaciones, cargas y límites adicionales
+
+- Cambio → tarea por Ticket_Padre; tarea → acción por Ticket_ID; DBA → catálogo por proyecto/Cliente son relaciones de consultas, sin FK física acreditada. Horas de cambios descuentan intervalos por actor; no sumar acciones crudas como tickets.
+- Report Times importa con staging por lote, sp_getapplock transaccional, comparación por clave/hash, UPDATE+INSERT y conciliación final; limpia solo el lote. En errores hace rollback y registra error en otra transacción. import_run registra conteos de filas/eventos según el flujo; su nombre de contador no lo convierte en tickets únicos.
+- Consolidados/SLA usan staging compartida y comparación por ticket; no generalizar aislamiento de lote ni bloqueo de Report Times. Tareas y Cambios incorporan su propio bloqueo de importación.
+- Los índices adicionales de auditoría definidos solo en ORM siguen siendo discrepancia, no índices productivos confirmados. Los CHECK nullable no impiden NULL.
+- schema.sql referencia requirement_categorization_audit_groups desde la FK de runs antes de crear groups. En una base vacía esa dependencia debe resolverse antes de aplicar la FK; el script no está acreditado como bootstrap ejecutable.
+- No se identificó un sistema de migraciones que cubra estas transiciones. Cotejo DBA, esquema real, unicidad y orden de aplicación quedan **[Por confirmar]**.
+- SQLite de prueba usa cuatro tablas derivadas de DataFrames (SLA/consolidados), reemplazadas por carga. No se suman al inventario SQL Server ni fijan el DDL productivo.
+
+Reglas de agregación y unidades: [ARCHITECTURE](ARCHITECTURE.md#motores-y-reglas-vigentes). Compatibilidad previa a despliegue: [DEPLOYMENT](DEPLOYMENT.md).

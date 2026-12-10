@@ -4,19 +4,90 @@
 
 Este inventario refleja archivos, rutas y dependencias presentes en el repositorio. No implica que cada función esté desplegada, tenga datos productivos o haya sido validada en ejecución. No se ejecutaron la aplicación, las pruebas ni conexiones a bases de datos durante esta revisión.
 
-## Funcionalidades identificadas en el código
+## Estado vigente al 09/12/2026
 
-| Área | Evidencia comprobable | Límite de lo comprobado |
-|---|---|---|
-| Navegación y acceso | Angular declara páginas/rutas para portada, login y panel. Backend incluye `POST /auth/login`. | No se verificó el comportamiento en navegador ni el nivel de protección de las demás rutas. |
-| Panel y reportes | El frontend incluye home, componentes de KPI y gráficos. Backend ofrece `/home/resumen` y `/daily-report` con filtros, resumen, KPI, serie diaria y proyectos. | Datos disponibles, exactitud de indicadores y aceptación funcional deben confirmarse con usuarios. |
-| SLA | Vistas de SLA de incidentes y requerimientos; routers `/incident-sla` y `/requirement-sla` con importación, filtros, KPI, tendencias, desgloses y tickets. | No se validaron archivos reales, reglas de cálculo, resultados ni tablas productivas. |
-| Datos consolidados | Vistas para incidentes, requerimientos y tareas; routers `/incident-consolidated`, `/requirement-consolidated` y `/task-consolidated` incluyen importaciones, filtros, métricas y consultas de tickets. | No se confirmó si todos los datos o rutas están habilitados en cada entorno. |
-| Productividad y cambios manuales | La vista consolidada de requerimientos tiene componentes de productividad, atención paralela y actualizaciones manuales. Backend incluye endpoints de productividad/atención/actualizaciones y un router de importación manual. | Reglas de negocio, fuentes y reconciliación de cambios necesitan validación. |
-| Categorización | Existe una página de auditoría y gráficos asociados. El backend define corridas, resúmenes, tickets, resolutores, categorías y grupos de auditoría. Hay preprocesamiento y motor semántico con sentence-transformers. | No se evaluaron precisión, umbrales, modelo descargado, rendimiento ni aprobación de categorías sugeridas. |
-| Análisis de causas | Angular registra `incident-cause-analysis`; backend de incidentes consolidados expone análisis, hallazgos y generación de análisis ejecutivo IA. | No se validó el resultado analítico ni la disponibilidad del servicio IA. |
-| Chat analítico IA | Página y componentes de chat; API para enviar mensajes, listar/obtener conversaciones e historial. Hay servicios de contexto, consulta, herramientas y chat. | No se probó la conexión con proveedor IA, controles de consulta, persistencia, límites ni calidad de respuestas. |
-| ETL de prueba SQLite | `/etl-test/upload/{tipo}` procesa tipos SLA/consolidados y guarda tablas SQLite reemplazándolas; `/etl-test/data/{tipo}` consulta sus datos. | Está separado de las cargas SQL Server y no debe confundirse con ETL productivo. No se ejecutaron cargas. |
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+Línea base: rama `docs/reorganizacion-documentacion`, HEAD `34a99445c351f2c2348630d7035ad2840e2c41fc`. Se conserva el renombramiento previo de ocho originales a `docs/proposals/`; los once PRD de `docs/requirements/` son históricos protegidos. Los resultados fechados de las secciones siguientes son antecedentes y no ejecuciones de esta actualización.
+
+### Significado de los estados
+
+- **Implementado en código:** existe lógica de producción identificada.
+- **Integrado estáticamente:** hay registro de ruta, consumidor o montaje conectado en fuente; no acredita ejecución.
+- **Validado históricamente:** existe evidencia fechada y acotada en [TEST_PLAN.md](TEST_PLAN.md).
+- **Validado actualmente:** requiere ejecución de la versión actual. No realizada en esta tarea.
+- **Desplegado:** exige evidencia del entorno operativo; **[Por confirmar]** para los módulos inventariados.
+- **Propuesto:** alcance previsto sin implementación acreditada. **Parcial:** falta parte del comportamiento o integración.
+- **Obsoleto:** material sustituido o fuera del flujo activo acreditado; una fecha antigua no basta para clasificarlo así.
+- **Pendiente:** falta una decisión, regla, integración o verificación expresamente identificada.
+
+### Inventario funcional completo
+
+En las filas siguientes, I significa implementado y E integrado estáticamente. Validación actual y despliegue permanecen **[Por confirmar]** en todos los casos. Los ocho PNG tienen antecedentes de validación de alcance desigual; véanse las fechas, resultados y límites conservados más abajo y en el plan de pruebas.
+
+| Módulo | Ruta Angular o ubicación | Estado y evidencia de fuente |
+| --- | --- | --- |
+| Home | `home`, `Home` | I/E; `home_service.obtener_resumen` consulta SLA y consolidados. |
+| Incidentes Consolidados | `incidentes-consolidados` | I/E; `IncidentConsolidated`, router de incidentes; R01–R04 y diagnóstico/mitigación. |
+| Análisis de Incidentes | `incident-cause-analysis` | I/E; `IncidentCauseAnalysis`; causas, atribución, servidores, análisis ejecutivo y dos reportes. |
+| Incidentes SLA | `incidentes-sla` | I/E; `IncidentSla`, router SLA y resolutores. |
+| Requerimientos Consolidados | `requerimientos-consolidados` | I/E; productividad, dotación, paralelismo potencial, manuales y DBA. |
+| Requerimientos SLA | `requerimientos-sla` | I/E; condiciones, horario, categorías, tipos, Pareto y resolutores. |
+| Tareas Consolidadas | `tareas-consolidados` | I/E; `TaskConsolidated`; ticket padre y resolutores. |
+| Cambios Consolidados | `cambios-consolidados` | I/E; `ChangeConsolidated`; tareas, actividades BD y tiempos sin solapamiento por actor. |
+| Reporte Diario | `report-diary` | I/E; `DailyReport`; conteos de tres consolidados por apertura. |
+| Report Times | `tickets-report-times` | I/E del dashboard; seis KPI. PNG implementado, integración normal parcial: botón comentado. |
+| Atención Paralela | `tickets-parallel-analysis` | I/E; `TicketsParallelAnalysis`, `tickets_parallel_engine` y siete GET bajo manuales. |
+| Ocupabilidad general | `ocupability` | I/E; `Ocupability`; Report Times + manuales, semanas/meses y columnas diarias. |
+| Ocupabilidad DBA tipos/clientes | Sección de Requerimientos | I/E; tres GET, reglas V3, PAM, catálogo, FTE y estimaciones económicas. Sin ruta propia. |
+| Importaciones | `importaciones` | I/E; ocho tipos en `ImportacionesComponent`, cola `concatMap`; SQL Server. |
+| Centro de IA | `centro-ia` | I/E; `AiChat`, conversaciones, herramientas, consulta y persistencia; protección backend pendiente. |
+| Auditoría de Categorización | `category` | I/E; corridas/grupos, runner semántico binario y PNG. Calidad real [Por confirmar]. |
+| Diagnóstico y mitigación IA | Incidentes Consolidados | I/E; dos POST en `incident_consolidated_controller`; inferencia obligatoria, errores 503. |
+| Reportes descargables PNG | Cuatro de incidentes + largo + resumen + categorización + Report Times | Ocho implementaciones; siete con disparador normal identificado y Report Times con disparador comentado. No se probó navegador. |
+| Modernización Aurora | Estilos globales, Material, layout y páginas | Adopción parcial en fuente; QA histórica de fases 2.4/2.5.1. Cumplimiento global [Por confirmar]. |
+| ETL de prueba | Sin consumidor Angular identificado | I/E de dos rutas `/etl-test`; reemplaza tablas SQLite. No es carga funcional SQL Server. |
+| Distribución ajustada de causas | Análisis de Incidentes | Contrato integrado, ajuste parcial/pendiente: cero reglas aprobadas, ajustes deshabilitados y copia del original. |
+
+Fuentes: [routing](../fronted-tickets/src/app/app-routing-module.ts), [AppModule](../fronted-tickets/src/app/app-module.ts), [registro FastAPI](../Gestión_tickets/app/main.py), [servicios](../Gestión_tickets/app/services/) y [contrato completo](API_CONTRACT.md). Inventario revalidado: 14 routers, 164 pares método/ruta, 15 rutas protegidas; persistencia: 25 nombres identificados y 19 CREATE TABLE, sin inspección de bases.
+
+### Trazabilidad de propuestas y PRD protegidos
+
+El flujo es propuesta personal → PRD con ChatGPT → planificación → implementación → validación → documentación. Las fuentes originales no son ADR. Se registran aquí las diferencias sin reescribirlas.
+
+| Fuente original / PRD | Estado técnico y evolución |
+| --- | --- |
+| `proposals/Categorizacion.md` | Alternativas LLM/estado dudoso frente a runner MiniLM binario CORRECT/INCORRECT; evaluación humana y precisión pendientes. |
+| `proposals/Reportes_time.md` → PRD01 | Exportación implementada; botón normal comentado. Fechas por creación, categoría mensual sin filtro exclusivo de tipo; proyectos afectan KPI/volumen. |
+| PRD03 / PRD04 | Promedios y segundos/formato min/h presentes; evidencia en `tickets_report_times_service.obtener_kpis` y `formatearTiempo`. |
+| `proposals/Reporte mensual descargable.md` → PRD05 | Propuesta de diez reportes formalizada en cuatro R01–R04; no se infieren seis pendientes adicionales. |
+| PRD02, apéndice PRD05 y PRD06 | Revisiones relacionadas de categorización; no son tres implementaciones independientes por construir. |
+| `proposals/ResolutoresDashboards.md` → archivo PRD07 | Título histórico PRD06/estado pendiente frente a diez GET en los cinco dashboards previstos. Cambios tiene otros dos GET. |
+| `proposals/Tickets Paralela.md` → PRD08 | Estado propuesto/no implementado histórico frente a página y siete GET actuales; distinguir intervalos reales de paralelismo potencial. |
+| `proposals/Analisis Alertas IA.md` → PRD09 | Ambos POST y suite de IA contextual presentes; configuración y calidad del proveedor [Por confirmar]. |
+| `proposals/Ocupabilidad.md` → PRD10 | Siete GET y página presentes pese al estado histórico no implementado. |
+| `proposals/Ocupabilidad Tipo Req y Cliente.md` | Reglas V3 y tres GET implementados; sin PRD propio identificado. No se genera uno en esta tarea. |
+| PRD NN modernización | Fase 2 no iniciada en el histórico; código y QA de 2.4/2.5.1 muestran evolución posterior. |
+
+Los nombres y enlaces de los ocho originales y once PRD están en [INDEX.md](INDEX.md). La errata interna `docs/desicions` del original de resolutores permanece protegida.
+
+### Antecedente de IA para R01–R04
+
+No se identificaron cuatro endpoints específicos de narrativa IA para R01–R04 en los routers registrados, schemas ni consumidores HTTP de la rama revisada. Las utilidades `incident-monthly-report`, `incident-project-report`, `incident-project-monthly-report` e `incident-recurring-alerts-report` generan textos determinísticos. Los GET de hallazgos/conclusiones y el POST de análisis ejecutivo pertenecen a Análisis de Incidentes; no acreditan ese antecedente de cuatro endpoints. Estado: **no identificado en la rama auditada; [Por confirmar] en otras versiones**.
+
+### Riesgos vigentes registrados sin corrección funcional
+
+| Riesgo estático | Evidencia y límite |
+| --- | --- |
+| Autorización API y conversaciones | Routers con dependencia de BD, sin dependencia JWT transversal; `ai/chat_auth.get_current_chat_subject` no conectado. Listado/historial sin aislamiento de propietario observado; gateway y exposición productiva [Por confirmar]. |
+| Credenciales y sesión | `auth_service.login` compara directamente con `Usu_Clave`, sin hashing observable; guard Angular valida estructura/expiración local, sin firma ni interceptor Authorization identificado. |
+| Compatibilidad de persistencia | Columnas y granularidad manuales difieren del DDL; faltan cinco tablas ORM y Usuarios en el SQL; migraciones aplicadas [Por confirmar]. Véase [DB_SCHEMA](DB_SCHEMA.md). |
+| Manejo de excepciones | Cuatro `importar` de incidentes/requerimientos consolidados/SLA usan `except Exception:` y `from error` sin ligar error. Defecto inspeccionado, no reproducido. |
+| Caché | Paralelos opcional, por proceso, TTL 1800 s/capacidad 5; sin invalidación desde imports identificada. Detalle puede detectar evidencia obsoleta. |
+| Universos distintos | Tickets, acciones, actor/ticket, meses con datos/calendario, fecha creación/apertura/acción y denominadores SLA difieren. Véase [arquitectura](ARCHITECTURE.md#motores-y-reglas-vigentes). |
+| Límites retrospectivos | Padrón activo fijo aplicado a todos los períodos; FTE/costo DBA son estimaciones por constantes, no nómina acreditada. |
+| IA | Análisis ejecutivo con respaldo por reglas; diagnóstico/mitigación con IA requerida y 503. Modelos efectivos [Por confirmar]. |
+| Operación | ODBC/cifrado, imagen Docker, fuentes externas, versiones Python libres y despliegue no verificados; [DEPLOYMENT](DEPLOYMENT.md). |
 
 ## Reporte PNG de Auditoría de Categorización
 
@@ -25,6 +96,8 @@ Rediseñado el 25/11/2026 como «Resumen Ejecutivo Auditoría de Categorización
 Se validaron 52 pruebas específicas, compilación Angular y PNG reales en Edge con datos ficticios generales y filtrados. La regresión con Reporte 1 y R01–R04 registra 256 aprobadas y tres fallos presentes antes del cambio, en specs de Reporte 1 y R02. Se verificó que backend, servicios, modelos compartidos y reportes de otros módulos permanecen intactos. No se consultaron bases de datos ni datos productivos. Consultar [PRD 02](requirements/02_reporte_png_auditoria_categorizacion_PRD.md), [arquitectura y límites](ARCHITECTURE.md#reporte-png-de-auditoría-de-categorización) y [resultados de pruebas](TEST_PLAN.md#reporte-png-de-auditoría-de-categorización).
 
 ## Reporte PNG de Tiempos de Informes Mensuales
+
+**Estado actual estático:** el botón normal está comentado en `tickets-report-times.html` (bloque 27–41); lógica, hijo y reintento siguen presentes. El antecedente de implementación y la validación del 18/11/2026 se conservan a continuación; no acreditan la disponibilidad actual del disparador.
 
 Implementado en la página `tickets-report-times`: botón «Descargar PNG», seis secciones, rankings Top 10 y matrices completas. Reutiliza las seis respuestas iniciales y carga solo las páginas faltantes del detalle mediante los endpoints existentes; no añade dependencias ni cambios backend. Conserva el componente y la declaración local preexistentes, los filtros globales y dinámicos y las vistas del dashboard.
 
@@ -70,9 +143,11 @@ El 25/11/2026 pasaron las **48 pruebas nuevas**; el conjunto relacionado registr
 - Hay pruebas frontend bajo `src/app` y un script de test configurado como `ng test` con el builder Angular de pruebas.
 - `Gestión_tickets/test/` contiene pruebas de análisis IA y otros scripts de pruebas/validación de chat, consultas SQL Server y categorización.
 - El frontend configura un proxy local hacia `127.0.0.1:8080`; CORS backend permite `http://localhost:4200`.
-- Hay un Dockerfile para backend; no se encontró en el conjunto revisado un proceso documentado para construir/publicar el frontend o promover despliegues.
+- Hay un Dockerfile para backend; DEPLOYMENT describe preparación/publicación candidata, sin proceso operativo ejecutado acreditado.
 
-### No comprobado
+### No comprobado en esta revisión documental
+
+Los registros fechados de pruebas y builds anteriores se conservan; esta lista describe lo no ejecutado ahora.
 
 - Instalación limpia, compilación Angular, ejecución FastAPI y resultado de cualquier prueba.
 - Conectividad, disponibilidad, esquema y datos de SQL Server o SQLite.

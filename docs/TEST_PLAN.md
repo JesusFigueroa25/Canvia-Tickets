@@ -443,3 +443,106 @@ Estas pruebas son propuestas, no funcionalidades ya presentes:
 - Pruebas para límites/rate-limit, timeout y fallback de OpenAI usando cliente simulado; reservar una prueba externa real controlada y separada.
 - Smoke tests de frontend para rutas, carga/error/vacío, filtros, tablas responsivas y accesibilidad.
 - Integrar en CI las pruebas unitarias deterministas; mantener las que requieren red, SQL Server o tokens en una etapa manual/aislada.
+
+
+## Catálogo vigente y auditoría documental del 09/12/2026
+
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+El contenido anterior se conserva íntegro como historia: fechas, comandos, cifras, fallos previos, builds, dimensiones PNG, hashes, decisiones, límites y ubicaciones no se reinterpretan como ejecuciones actuales. La introducción original describe aquella revisión; los resultados fechados posteriores tienen su propio alcance.
+
+### Backend: 20 archivos test_*.py identificados
+
+Son archivos existentes, no resultados aprobados. Mocks o nombres de archivo no garantizan ausencia de red, temporales, caché o efectos de imports. Revisar cada suite antes de autorizar una ejecución aislada.
+
+| Archivo | Área / clase de validación declarada |
+| --- | --- |
+| [test_ai_chat_api.py](../Gestión_tickets/test/Otros/test_ai_chat_api.py) | Pruebas de contrato HTTP del chat analítico; revisar aislamiento/imports |
+| [test_categorization_engine.py](../Gestión_tickets/test/Otros/test_categorization_engine.py) | Pruebas de motor de categorización; revisar aislamiento/imports |
+| [test_chat_orquestacion.py](../Gestión_tickets/test/Otros/test_chat_orquestacion.py) | Pruebas de orquestación del chat; revisar aislamiento/imports |
+| [test_chat_patch_temporal.py](../Gestión_tickets/test/Otros/test_chat_patch_temporal.py) | Pruebas de cambios temporales del contexto del chat; revisar aislamiento/imports |
+| [test_chat_redaccion.py](../Gestión_tickets/test/Otros/test_chat_redaccion.py) | Pruebas de redacción del chat; revisar aislamiento/imports |
+| [test_chat_router.py](../Gestión_tickets/test/Otros/test_chat_router.py) | Pruebas de enrutamiento del chat; revisar aislamiento/imports |
+| [test_chat_service.py](../Gestión_tickets/test/Otros/test_chat_service.py) | Pruebas de servicio de chat; revisar aislamiento/imports |
+| [test_context_service.py](../Gestión_tickets/test/Otros/test_context_service.py) | Pruebas de servicio de contexto; revisar aislamiento/imports |
+| [test_query_service.py](../Gestión_tickets/test/Otros/test_query_service.py) | Pruebas de servicio de consultas; revisar aislamiento/imports |
+| [test_requirement_categorization_audit.py](../Gestión_tickets/test/Otros/test_requirement_categorization_audit.py) | Pruebas de auditoría de categorización de requerimientos; revisar aislamiento/imports |
+| [test_tool_service.py](../Gestión_tickets/test/Otros/test_tool_service.py) | Pruebas de registro y validación de herramientas; revisar aislamiento/imports |
+| [test_incident_analysis_ai.py](../Gestión_tickets/test/test_incident_analysis_ai.py) | Análisis ejecutivo IA, conciliación, validación y respaldo |
+| [test_incident_analysis_ai_cross.py](../Gestión_tickets/test/test_incident_analysis_ai_cross.py) | Análisis ejecutivo IA, conciliación, validación y respaldo |
+| [test_incident_analysis_ai_decision.py](../Gestión_tickets/test/test_incident_analysis_ai_decision.py) | Análisis ejecutivo IA, conciliación, validación y respaldo |
+| [test_incident_consolidated_ia_fase1.py](../Gestión_tickets/test/test_incident_consolidated_ia_fase1.py) | IA contextual: diagnóstico/mitigación con dobles de prueba |
+| [test_ocupabilidad_fase22.py](../Gestión_tickets/test/test_ocupabilidad_fase22.py) | Ocupabilidad/regularizaciones; fixtures y contratos del flujo |
+| [test_ocupabilidad_fase23.py](../Gestión_tickets/test/test_ocupabilidad_fase23.py) | Ocupabilidad/regularizaciones; fixtures y contratos del flujo |
+| [test_ocupabilidad_regularizaciones.py](../Gestión_tickets/test/test_ocupabilidad_regularizaciones.py) | Ocupabilidad/regularizaciones; fixtures y contratos del flujo |
+| [test_resolutor_dashboard.py](../Gestión_tickets/test/test_resolutor_dashboard.py) | Agregación y contratos comunes de resolutores |
+| [test_tickets_ocupabilidad.py](../Gestión_tickets/test/test_tickets_ocupabilidad.py) | Ocupabilidad/regularizaciones; fixtures y contratos del flujo |
+
+### Frontend: 26 specs identificados
+
+Builder actual @angular/build:unit-test; Vitest declarado/resuelto en manifiestos. No se ejecutó ng test. Las suites de coordinación/utilidades no garantizan existencia de un botón visible ni aceptación en navegador.
+
+| Spec | Alcance identificable por archivo |
+| --- | --- |
+| [app.spec.ts](../fronted-tickets/src/app/app.spec.ts) | Configuración y presentación del componente; revisar aserciones específicas |
+| [category-distribution.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/category-distribution/category-distribution.spec.ts) | Configuración y presentación del componente; revisar aserciones específicas |
+| [incident-executive-summary-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-executive-summary-report/incident-executive-summary-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [incident-executive-summary-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-executive-summary-report/incident-executive-summary-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [incident-monthly-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-monthly-report/incident-monthly-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [incident-monthly-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-monthly-report/incident-monthly-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [incident-project-monthly-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-project-monthly-report/incident-project-monthly-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [incident-project-monthly-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-project-monthly-report/incident-project-monthly-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [incident-project-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-project-report/incident-project-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [incident-project-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-project-report/incident-project-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [incident-recurring-alerts-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-recurring-alerts-report/incident-recurring-alerts-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [incident-recurring-alerts-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/incident-recurring-alerts-report/incident-recurring-alerts-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [requirement-categorization-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/requirement-categorization-report/requirement-categorization-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [requirement-categorization-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/requirement-categorization-report/requirement-categorization-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [tickets-report-times-report.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/tickets-report-times-report/tickets-report-times-report.spec.ts) | Presentación, geometría y confirmación de render del reporte |
+| [tickets-report-times-report.utils.spec.ts](../fronted-tickets/src/app/components/charts/Consolidated/tickets-report-times-report/tickets-report-times-report.utils.spec.ts) | Validación y cálculo de instantáneas mediante utilidades |
+| [volume-month.spec.ts](../fronted-tickets/src/app/components/charts/volume-month/volume-month.spec.ts) | Configuración y presentación del componente; revisar aserciones específicas |
+| [incident-cause-analysis-summary-report.spec.ts](../fronted-tickets/src/app/components/pages/incident-cause-analysis/incident-cause-analysis-summary-report.spec.ts) | Coordinación de fuentes, versiones, preparación y captura del reporte |
+| [incident-consolidated-project-report.spec.ts](../fronted-tickets/src/app/components/pages/incident-consolidated/incident-consolidated-project-report.spec.ts) | Coordinación de fuentes, versiones, preparación y captura del reporte |
+| [incident-consolidated-recurring-alerts-report.spec.ts](../fronted-tickets/src/app/components/pages/incident-consolidated/incident-consolidated-recurring-alerts-report.spec.ts) | Coordinación de fuentes, versiones, preparación y captura del reporte |
+| [incident-consolidated-selected-project-report.spec.ts](../fronted-tickets/src/app/components/pages/incident-consolidated/incident-consolidated-selected-project-report.spec.ts) | Coordinación de fuentes, versiones, preparación y captura del reporte |
+| [incident-consolidated.spec.ts](../fronted-tickets/src/app/components/pages/incident-consolidated/incident-consolidated.spec.ts) | Filtros, versiones y coordinación del dashboard de incidentes |
+| [landing.spec.ts](../fronted-tickets/src/app/components/pages/landing/landing.spec.ts) | Configuración y presentación del componente; revisar aserciones específicas |
+| [login.spec.ts](../fronted-tickets/src/app/components/pages/login/login.spec.ts) | Configuración y presentación del componente; revisar aserciones específicas |
+| [requirement-categorization-audit.spec.ts](../fronted-tickets/src/app/components/pages/requirement-categorization-audit/requirement-categorization-audit.spec.ts) | Coordinación de agregados y reporte de categorización |
+| [tickets-report-times.spec.ts](../fronted-tickets/src/app/components/pages/tickets-report-times/tickets-report-times.spec.ts) | Coordinación de fuentes, versiones, preparación y captura del reporte |
+
+### Separación de procedimientos y efectos
+
+| Clase | Fuentes | Condición para futura ejecución |
+| --- | --- | --- |
+| Unitarias aisladas | Suites con dependencias simuladas; tablas anteriores | Inspeccionar imports, mocks y escrituras; entorno autorizado. No ejecutar colección global por defecto |
+| Integración HTTP | prueba_analisis_incidentes_ia_api.py | Requiere confirmación explícita live; puede consumir IA y consultar BD |
+| SQL de lectura | validar_filtros_analisis_ia.sql; validar_ocupabilidad_backend.sql | Inspeccionar contenido y destino; incluso SELECT requiere autorización de conexión/datos |
+| SQL sintético/regularizaciones | probar_regularizaciones_sinteticas.sql; probar_regularizaciones_fase22.sql | Tratar como potencial escritura y revisar transacciones; no inferir inocuidad del nombre |
+| Manuales externos | Otros/prueba_*.py y registrar_validaciones_*.py | Pueden acceder a SQL Server, proveedor, modelo/caché o escribir archivos; separar de unitarias |
+| QA sintética visual | Arnés/PNG y capturas de registros históricos | Build, navegador y archivos requieren autorización independiente; datos ficticios equivalentes |
+| Documental local | Lectura, hashes, inventarios, enlaces y diff | Única clase ejecutada en esta tarea; sin aplicación ni base |
+
+El comando histórico pytest test se conserva como antecedente, no se recomienda como procedimiento seguro de aislamiento. Importar app.main puede crear assets e inicializar configuración. No generar OpenAPI ejecutando la aplicación en una revisión sin efectos.
+
+### Evidencias históricas no disponibles localmente
+
+El destino relativo output/playwright/fase-2.4.1 enlazado anteriormente no está disponible en el árbol revisado: **[Por confirmar]** ubicación y recuperación. Las carpetas .angular y las ubicaciones externas de QA conservan procedencia; disponibilidad, integridad y reproducción actual **[Por confirmar]** sin ejecutar sus arneses ni inspeccionar datos privados. No borrar enlaces/hashes históricos por ausencia local.
+
+### Escenarios pendientes específicos
+
+- Verificar disparador normal PNG de Report Times: la plantilla actual lo comenta aunque exista método y spec de descarga. La auditoría no corrige HTML.
+- Probar contratos nuevos, filtros/PAM, segundos y denominadores independientes; no sumar agrupaciones como únicos.
+- Compatibilidad de columnas/eventos e índices manuales/Report Times en BD aislada autorizada; migraciones fuera de esta tarea.
+- Caché de paralelos después de imports, aislamiento por scope y evidencia modificada; posibles snapshots hasta TTL.
+- Diferenciar fallback ejecutivo de 503 obligatorio de diagnóstico/mitigación; fixtures sin proveedor real.
+- Seguridad JWT, hashing, autorización y propiedad de conversaciones: revisión estática no reproduce vulnerabilidad productiva.
+- Antecedente de cuatro endpoints IA para R01–R04: no identificado en esta rama; no añadir casos de una API inexistente como cobertura realizada.
+
+### Registro de esta actualización
+
+Rama docs/reorganizacion-documentacion, HEAD 34a99445c351f2c2348630d7035ad2840e2c41fc. Se revalidaron estáticamente 14 routers, 164 operaciones explícitas, 25 nombres persistentes SQL Server, 19 CREATE TABLE, 15 rutas protegidas y ocho documentos PNG. Se preservaron los cambios preexistentes de propuestas. No se ejecutaron pruebas, compilaciones, aplicaciones, consultas SQL, importaciones ni llamadas IA. Las comprobaciones documentales finales y sus resultados se entregan con el diff, sin atribuirlos a validación funcional.
+
+### Comprobaciones documentales realizadas
+
+Se contrastaron 164 filas de operaciones sin duplicados ni rutas ajenas al registro estático y 25 filas de tablas persistentes. Se comprobaron 286 enlaces/referencias locales y sus anchors: permanece únicamente el destino histórico no disponible de fase-2.4.1, conservado y señalado arriba. No se accedió a los cuatro enlaces externos. Los hashes SHA-256 de los ocho originales y once PRD coincidieron con la captura inicial; el contenido anterior completo de TEST_PLAN se conservó como prefijo idéntico. Se revisó el diff documental; estos controles no son tests del sistema ni validación visual.

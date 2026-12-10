@@ -96,3 +96,51 @@ No revertir cambios de esquema con restauración de archivos solamente. Cualquie
 4. Confirmar tratamiento y respaldo de `.env`, `.venv`, `assets` y cachés de modelos; establecer qué vive en disco persistente y qué se reconstruye.
 5. Probar en staging la build `/canvia/` y el rewrite entre `/canvia/api/...` y las rutas backend, ya que el proxy solo está configurado para desarrollo.
 6. Definir evidencia de aceptación, ventana de mantenimiento, responsable de aprobación y runbook de base de datos.
+
+## Requisitos y compatibilidad revisados al 09/12/2026
+
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+### Versiones y procedimientos disponibles
+
+| Capa | Declaración/resolución de archivo | Límite |
+| --- | --- | --- |
+| Frontend | Angular core/Material/CLI 22.2.1; TypeScript 6.0.3; Chart.js 4.5.1; ng2-charts 11.0.0; RxJS 7.8.2; html-to-image 1.11.13 | Lockfile, no ejecución instalada; Node no fijado |
+| Herramientas | npm declarado 11.17.0; Vitest 5.0.3; jsdom 30.1.2 | No se ejecutaron instalación ni pruebas |
+| Backend | Imagen Python 3.11-slim; sentence-transformers 6.2.0; NumPy >=1.26,<3; resto mayormente libre | Imagen y dependencias efectivas [Por confirmar] |
+| Datos | SQL Server vía pyodbc/ODBC Driver 18; SQLite ETL de prueba separado | Esquema, driver del host/imagen y datos [Por confirmar] |
+
+Fuente: [package.json](../fronted-tickets/package.json), [lockfile](../fronted-tickets/package-lock.json), [requirements](../Gestión_tickets/requirements.txt), [Dockerfile](../Gestión_tickets/Dockerfile). Procedimientos candidatos ya descritos de instalación/build se conservan, pero no se ejecutaron ahora. Scripts reales frontend: ng, start, build, watch y test. angular.json usa builder application, hashing de producción y presupuestos actuales 6/8 MB para initial y 32/64 kB para estilos de componente; presupuestos anteriores de TEST_PLAN son históricos, no deben reescribirse.
+
+El Dockerfile copia el backend e instala pip requirements, pero no incluye instalación explícita de ODBC Driver 18 ni acredita una imagen ejecutable correctamente. No hay evidencia de build/arranque Docker en esta actualización. COPY . . exige revisar exclusión de secretos/entornos en el empaquetado; no se inspeccionaron archivos de entorno.
+
+### Configuración identificada: nombres únicamente
+
+| Nombre / mecanismo | Uso y precaución |
+| --- | --- |
+| DB_SERVER, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Configuración SQL; módulo valida presencia. Nunca publicar valores/cadena de conexión |
+| JWT_SECRET_KEY | Emisión JWT; no acredita validación transversal de las rutas |
+| OPENAI_API_KEY | Credencial de proveedor, solo servidor |
+| OPENAI_MODEL | Chat/análisis según motor; análisis ejecutivo requiere configuración propia |
+| OPENAI_MODEL_INCIDENTES | Prevalece sobre OPENAI_MODEL en proveedor contextual; default de código y políticas en API_CONTRACT |
+| CANVIA_PARALLEL_SHARED_CACHE | Flag opt-in de caché compartida por proceso; scope confiable de sesión puede controlar aislamiento |
+| AI_CHAT_LOCAL_MODE | Helper local existente, no integrado en rutas actuales; no sirve como control operativo de acceso |
+| PORT | Declarado en Dockerfile; CMD actual usa puerto explícito 8080 |
+
+La configuración instalada, valores efectivos, disponibilidad de modelos/cuota y políticas de infraestructura permanecen **[Por confirmar]**. Ningún modelo configurado debe presentarse como efectivamente utilizado sin evidencia de ejecución. El runner MiniLM puede requerir descarga/caché local; no ejecutar auditorías para preparar documentación.
+
+### Condiciones previas de persistencia y seguridad
+
+[DB_SCHEMA](DB_SCHEMA.md#inventario-consolidado-de-persistencia-al-09122026) diferencia DDL, ORM y SQL directo. Antes de declarar compatibilidad operacional, cotejar en entorno autorizado las cinco tablas adicionales (Cambios/Report Times/staging/catálogo), Usuarios y las nueve columnas nuevas de manuales. El índice antiguo UNIQUE Ticket_ID no admite múltiples eventos; el índice de Evento_Clave requerido por sincronización no está acreditado físicamente. No hay migración versionada confirmada para estas transiciones.
+
+DBA necesita project_catalog (Cliente, Tipo_Cliente y PAM, además de sus campos ORM); correspondencia de clientes y calidad del catálogo [Por confirmar], sin copiar filas. Los modelos sobre Base del módulo SQLite no fijan motor: las sesiones funcionales son SQL Server. Preservar assets de SQLite sin convertirlo en destino funcional.
+
+Conexión SQL configura cifrado desactivado y confianza de certificado en fuente; adecuación por entorno [Por confirmar]. Login compara directamente sin hashing observable, routers sin dependencia JWT transversal y chat sin aislamiento de propietario observado. Gateway, TLS, alcance real y controles externos no se verificaron. Registrar estos riesgos no autoriza correcciones funcionales.
+
+### Cachés, fuentes y topología
+
+Paralelos: caché por proceso TTL 1800 s/cinco snapshots, sin invalidación por import identificada; workers no comparten estado. Documentar scopes y expectativa de frescura antes de activar. Los imports y detalle pueden cambiar la evidencia disponible.
+
+styles.css/index.html referencian Google Fonts, iconos y CSS remoto; build/red pueden depender de disponibilidad externa. Las capturas de reportes con fuentes locales y skipFonts son otro ámbito. No se descargaron recursos para esta actualización.
+
+Producción (Nginx, dominio, servicio Linux, releases, artefactos oficiales, logs, backups y rollback) sigue **[Por confirmar]**. Proxy Angular solo acredita /api en desarrollo; no prueba rewrite /canvia/api. SSR y target e2e no acreditados. Los ocho reportes tienen evidencia histórica separada; Report Times conserva botón normal comentado. Los pasos anteriores del runbook siguen propuestos o reportados, sin convertirse en operaciones ejecutadas.

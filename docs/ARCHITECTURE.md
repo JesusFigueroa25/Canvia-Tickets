@@ -21,6 +21,8 @@ El proxy `/api` solo está configurado en el servidor de desarrollo Angular. `fr
 
 ## Frontend
 
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA. El contrato mantiene los 164 pares explícitos y PROJECT_STATE distingue integración y validación histórica.
+
 La aplicación usa Angular con `AppModule` y `AppRoutingModule`; los componentes se declaran en el módulo raíz. Las rutas de `src/app/app-routing-module.ts` conectan páginas con vistas de inicio, login, SLA, consolidados, importaciones, chat IA, auditoría de categorización, análisis de causa, reporte diario y tareas.
 
 - `components/pages/`: páginas y sus vistas.
@@ -49,9 +51,11 @@ Los agregados son consultas independientes: versión y conciliación de conteos 
 
 ### Reporte PNG de Tiempos de Informes Mensuales
 
+**Integración actual:** el botón principal está comentado en tickets-report-times.html; preparación, hijo, método y reintento permanecen. No se ejecutó la descarga actual.
+
 `TicketsReportTimes` prepara una instantánea `TicketsReportTimesReportData` con las seis respuestas del dashboard: KPI, volumen mensual, tabla y ranking por resolutor, tabla y ranking por proyecto. El componente `app-tickets-report-times-report`, declarado una sola vez en `AppModule`, es presentacional y no utiliza servicios HTTP. Se reutilizan `TicketsReportTimesService`, sus modelos y `html-to-image`; no se modifican endpoints ni backend.
 
-- El PNG contiene exactamente seis secciones: KPIs de Análisis de Tiempos, Resumen Ejecutivo Mensual, Horas Registradas por Resolutor, Detalle de Tiempos por Resolutor, Horas Registradas por Proyecto y Mes y Detalle de Tiempos por Proyecto. Conserva los cuatro KPIs visibles: tickets, horas, proyectos y resolutores. Los gráficos mantienen el Top 10 existente; las matrices incluyen todas las entidades.
+- El PNG contiene exactamente seis secciones: KPIs de Análisis de Tiempos, Resumen Ejecutivo Mensual, Horas Registradas por Resolutor, Detalle de Tiempos por Resolutor, Horas Registradas por Proyecto y Mes y Detalle de Tiempos por Proyecto. Conserva los seis KPI visibles actuales: tickets, horas, proyectos, resolutores, promedio mensual de horas y promedio mensual de tickets; los contratos incorporan segundos. Los gráficos mantienen el Top 10 existente; las matrices incluyen todas las entidades.
 - Las tablas del dashboard reciben páginas de hasta 100 registros mensuales. El padre conserva la primera respuesta y completa únicamente las páginas faltantes mediante los dos endpoints existentes, con una cola compartida de dos solicitudes simultáneas y 30 segundos de espera por petición adicional. Las páginas correctas se conservan para reintentos de la misma versión. La colección del reporte no sustituye la página visible ni modifica sus controles.
 - Se comprueban metadatos y cantidad final de registros, claves duplicadas entre páginas, números válidos, igualdad de resúmenes y coherencia de acciones y horas. El margen para sumar cantidades redondeadas es `0.005 × (cantidad de sumandos + 1)` más una tolerancia numérica mínima. Los tickets únicos se toman del KPI/resumen; no se reconstruyen sumando resolutores, proyectos o meses.
 - Los filtros del snapshot son fechas, grupo, proyectos y mes efectivamente aplicados. Las búsquedas, indicadores y selecciones locales del dashboard no se exportan. El resumen ejecutivo conserva todo el rango y resalta el mes seleccionado; los KPIs y el detalle sí usan ese mes. El backend actual aplica los proyectos también al KPI y al volumen, aunque la nota del dashboard describe un alcance menor; no se altera esa regla en este cambio.
@@ -140,7 +144,7 @@ Alcance y validación: [PRD 05.1](requirements/05_reportes_descargables_incident
 
 `app/main.py` crea la aplicación FastAPI, instala CORS e incluye los routers. Los controladores reciben solicitudes y dependencias de sesión; los schemas Pydantic describen las entradas y respuestas; los servicios implementan analítica, ETL y lógica de negocio; los repositorios centralizan consultas; los modelos SQLAlchemy representan entidades.
 
-Los routers incluidos cubren autenticación, home, SLA de incidentes/requerimientos, datos consolidados de incidentes/requerimientos/tareas, chat IA, auditoría de categorización, reporte diario, actualizaciones manuales y ETL de prueba. Las rutas detalladas y sus schemas corresponden a `app/controllers/` y `app/schemas/`; el contrato completo aún requiere documentación específica.
+Los 14 routers incluidos cubren autenticación, home, SLA de incidentes/requerimientos, consolidados de incidentes/requerimientos/tareas/cambios, Report Times/Ocupabilidad, chat IA, categorización, reporte diario, manuales/Atención Paralela y ETL de prueba. Las rutas detalladas y sus schemas corresponden a `app/controllers/` y `app/schemas/`; el contrato completo se mantiene en [API_CONTRACT](API_CONTRACT.md).
 
 El backend también contiene `security/` para crear JWT y `core/` para configuración y CORS. `auth_controller` recibe credenciales y delega el login al servicio de autenticación. El código consultado emite tokens, pero no acredita que el resto de endpoints aplique una dependencia general de autorización; el alcance de protección debe verificarse antes de describirlo como autenticación integral.
 
@@ -354,3 +358,110 @@ Para mantener consistencia en el desarrollo y la documentación de CANVIA, se ut
 - **Filtro local (`Component-level Filter`):** modifica únicamente la visualización del componente que lo contiene.
 
 Esta clasificación debe utilizarse en nuevos requerimientos, documentación técnica y revisiones de componentes Angular.
+
+## Mapa de módulos y dependencias actuales
+
+[Routing](../fronted-tickets/src/app/app-routing-module.ts): landing/login con guestGuard, padre Body con authGuard/canActivateChild y 15 rutas hijas. Wildcard redirige a portada. [AppModule](../fronted-tickets/src/app/app-module.ts) registra páginas/hijos no standalone y HttpClientModule. provideClientHydration por sí solo no acredita SSR operativo.
+
+| Ruta protegida | Página / servicio HTTP | Dependencias |
+| --- | --- | --- |
+| home | Home / HomeService | SLA, incidentes, requerimientos y tareas |
+| incidentes-consolidados | IncidentConsolidated / IncidentConsolidatedService | Incidentes, R01–R04 y dos flujos IA contextuales |
+| incident-cause-analysis | IncidentCauseAnalysis / IncidentConsolidatedService | Causas, atribución, servidores, IA ejecutiva y dos reportes |
+| incidentes-sla | IncidentSla / IncidentSlaService | SLA y resolutores |
+| requerimientos-consolidados | RequirementConsolidated / RequirementConsolidatedService | Productividad, dotación, paralelismo potencial, manuales y DBA |
+| requerimientos-sla | RequirementSla / RequirementSlaService | Cumplimiento por dimensiones y resolutores |
+| tareas-consolidados | TaskConsolidated / TaskConsolidatedService | Tareas y vínculo semántico padre |
+| cambios-consolidados | ChangeConsolidated / ChangeConsolidatedService | Cambios, tareas y acciones |
+| report-diary | DailyReport / DailyReportService | Resumen conjunto de tres consolidados |
+| tickets-report-times | TicketsReportTimes / TicketsReportTimesService | Seis recursos iniciales y páginas faltantes del PNG |
+| tickets-parallel-analysis | TicketsParallelAnalysis / TicketsManualUpdatesService | Intervalos reales y tareas/padres |
+| ocupability | Ocupability / TicketsReportTimesService | Fuentes automáticas y manuales |
+| importaciones | ImportacionesComponent / ocho clientes | Cola secuencial concatMap; no usa ETL-test SQLite |
+| centro-ia | AiChat / AiChatService | Conversaciones, historial y consulta analítica |
+| category | RequirementCategorizationAudit / RequirementCategorizationAuditService | Runs, grupos, agregados y PNG |
+
+Padres coordinan filtros/carga/errores/concurrencia; hijos de charts reciben datos y eventos. No asumir HTTP por cada gráfico. Servicios y modelos en src/app/services y src/app/models mantienen contratos manuales. DBA está embebido en Requerimientos y consume tres recursos con PAM. Lectura de un componente no acredita ejecución.
+
+## Motores y reglas vigentes
+
+### KPI, SLA, Home y Reporte Diario
+
+Alta criticidad en los KPI revisados corresponde a prioridad 1-Critical; porcentaje = críticos/total × 100, cero sin total. Incidentes SLA: cumplidos/medibles, donde medibles son Cumplido y No cumplido; cero sin medibles. Requerimientos expone cumplidos/medibles y cumplidos/todos, con denominadores distintos. Fuentes: servicios/repositories de SLA y consolidados.
+
+resolutor_dashboard_repository.consultar_rendimiento_resolutores agrupa por actor y mes de apertura/creación, sin joins multiplicadores. construir_rendimiento_resolutores pagina entidades, conservando totales de todo el universo filtrado. Home compone lecturas independientes, usa objetivo 95 % y compara dos meses cerrados consecutivos evitando base cero. daily_report_repository une conteos por Fecha_Apertura de tres consolidados; el servicio completa días vacíos y calcula KPI desde esa serie. El padre consume resumen y proyectos/ranking separados. No son acciones ni tablas SLA.
+
+### Report Times
+
+[Repositorio](../Gestión_tickets/app/repositories/tickets_report_times_repository.py), _base_informes/_aplicar_filtros: categoría mensual; condición exclusiva Service Request comentada; fechas/mes por Fecha_Creacion. Proyectos también filtran KPI/volumen y tienen selección predeterminada si no se solicitan todos. No se reproducen listas corporativas.
+
+[obtener_kpis](../Gestión_tickets/app/services/tickets_report_times_service.py): seis tarjetas visibles de tickets, horas, proyectos, resolutores y dos promedios. Promedio horas = horas/meses con datos. Promedio tickets = suma de tickets distintos mensuales/meses con datos, diferente de únicos del período/meses calendario. Horas agrega Horas; segundos usa COALESCE(Segundos,Horas×3600,0). formatearTiempo presenta minutos por debajo de 3600 segundos y horas desde ese umbral, dos decimales, conservando horas backend cuando se proporcionan.
+
+### Ocupabilidad general y regularizaciones
+
+[tickets_ocupabilidad_sql.py](../Gestión_tickets/app/repositories/tickets_ocupabilidad_sql.py) no usa _base_informes: selecciona semillas por rango, recupera historia de tickets/actores y combina acciones con manuales positivos. Normaliza ticket/autor y prioriza candidato por intervalo, proximidad, día y acción anterior. Sustituye cada acción automática candidata una vez y suma todos los manuales positivos, incluso si comparten candidato.
+
+La fecha efectiva conserva el día original ante evidencia temporal única o regularización tardía con candidatos del mismo día; en incertidumbre mantiene fecha manual. Hashes/ocurrencias preservan eventos legítimos; no se eliminan tickets repetidos globalmente. El padrón fijo de activos se aplica retrospectivamente, sin acreditar vigencia histórica. No copiar nombres.
+
+KPI usa meses con datos. Mensual completa meses vacíos si el rango lo permite; semanal usa lunes y siete columnas diarias. Fechas/proyectos/mes globales, búsqueda/página local y granularidad tienen alcances diferentes. Fuentes adicionales: funciones de ocupabilidad en tickets_report_times_service y schemas.
+
+### Ocupabilidad DBA
+
+[SQL DBA](../Gestión_tickets/app/repositories/requirement_ocupabilidad_sql.py) y [servicio](../Gestión_tickets/app/services/requirement_consolidated_service.py), bloque _OCUP_: tickets por Fecha_Apertura y horas Service Request por Action_Start_Date. Base incluye abiertos en rango o con acciones en rango; conserva filtros no temporales.
+
+V3 clasifica descripción/detalle/solución con colación CI_AI: exclusión prevalece y deriva a revisión; inclusión a candidatos; regla sin coincidencia a sin_evidencia; tipo sin regla a sin_regla. Se agregan candidatos/sin_regla. Alias Checklist se expanden al filtrar y agrupan analíticamente sin cambiar categorías persistentes.
+
+Default Top 5 tipos (_OCUP_TOP_TIPOS), aunque comentarios dicen Top 10. Clientes exige Tipo_Cliente admitido, PAM y límite 5 predeterminado. Porcentaje_bloque usa ranking mostrado; cobertura usa total de categorías. Promedios por meses calendario. FTE = promedio mensual horas/189; costo anual = FTE × salario base constante × 12. Son estimaciones, no nómina real. Vigencia del catálogo y operación [Por confirmar].
+
+### Atención Paralela y caché
+
+```mermaid
+flowchart LR
+    A[Acciones Report Times] --> S[SQL: recorte y padres]
+    T[Tareas y consolidados] --> S
+    S --> I[Intervalos por actor y padre]
+    I --> E[Motor de intersecciones]
+    E --> V[KPI y agrupaciones]
+    V --> D[Detalle: recuperar evidencia original]
+```
+
+El flujo legado de Requerimientos mide paralelismo potencial por apertura/resolución. El motor independiente usa intervalos de acciones Report Times y tareas/padres; no infiere intervalos desde manuales ni apertura/cierre.
+
+SQL recorta al rango, exige duración positiva, normaliza actores, resuelve padres/ambigüedades y fusiona intervalos solapados o contiguos por actor/padre/tipo. tickets_parallel_engine.detect_relations exige intersección positiva y excluye mismo ID; fin igual a inicio no se solapa. KPI cuenta únicos (Ticket_ID,tipo); tablas por actor pueden repetir tickets. Máximo simultáneo incluye el ticket base.
+
+[tickets_manual_updates_service](../Gestión_tickets/app/services/tickets_manual_updates_service.py) mantiene caché por proceso TTL 1800 s/capacidad 5, opt-in con scope confiable db.info o CANVIA_PARALLEL_SHARED_CACHE; sin scope carga sin caché. Clave incluye bind/scope/fechas/grupo. No se halló invalidación desde imports; snapshot puede durar hasta TTL. El detalle recupera Report_Time_ID y valida límites, invalidando y solicitando reintento ante cambios. No es snapshot transaccional de la BD.
+
+### Cambios y actividades BD
+
+[Repositorio de Cambios](../Gestión_tickets/app/repositories/change_consolidated_repository.py), _SQL_CAMBIOS_ACTIVIDADES: cambios/tareas por Ticket_Padre; evidencia técnica en descripción/detalle, exclusiones propias y participación principal/secundaria. incluir_solo_validacion controla validaciones operativas. No se copian las listas corporativas de exclusión.
+
+_SQL_INTERVALOS_CAMBIOS une tareas realizadas y acciones cerradas; máximo fin anterior por resolutor sobre el conjunto filtrado, descuento de segundos cubiertos y división por 3600. No deduplica aislando cada cambio/tarea. Sin actor, separa por Report_Time_ID. Meses se atribuyen a Fecha_Creacion del cambio, no al día de acción.
+
+### ETL y persistencia
+
+Consolidados/SLA comparan Ticket_ID con staging compartida y change_detector. Tareas/Cambios tienen bloqueo propio. Report Times usa staging por lote, identidad de ticket/inicio/actor, hash de contenido y rechazo de identidades duplicadas del Excel. Manuales conserva ocurrencias por huella, sincroniza eventos y recupera legacy. No generalizar aislamiento/bloqueo a todos los imports. Auditoría y discrepancias: [DB_SCHEMA](DB_SCHEMA.md#relaciones-cargas-y-límites-adicionales).
+
+## Motores IA y categorización
+
+- Centro IA: controlador → chat_service → contexto/herramientas/query_service → consultas y persistencia. Validar planes no equivale a autorizar usuario; helper chat_auth no conectado a rutas.
+- Análisis ejecutivo: incident_analysis_ai_service delega a incident_analysis_ai_decision; concilia cifras, anonimiza referencias, valida narrativa, reintenta y permite respaldo por reglas. Cruces con muestra/denominador explícitos; menciones no prueban causalidad ni ejecución efectiva.
+- Diagnóstico/mitigación: incident_consolidated_ai_service y provider; schemas separados, IA requerida y 503 IA_OBLIGATORIA_NO_DISPONIBLE. Modelos/timeouts y errores en [API_CONTRACT](API_CONTRACT.md#políticas-ia-independientes-y-antecedente-r01r04).
+- MiniLM: AuditRunner fuerza binario 0.35/margen 0.07; estados PENDING/RUNNING/COMPLETED/PARTIAL/FAILED, commits por lote, versión y hash catálogo. Dashboard usa último resultado por ticket en runs COMPLETED; no sumar runs como tickets.
+- R01–R04: textos por reglas TypeScript; cuatro endpoints IA específicos no identificados en rama. Largo/resumen de Análisis reutilizan narrativa ejecutiva vigente; descargar no implica inferencia nueva.
+
+## Inventario de los ocho documentos PNG
+
+| Documento | Coordinador / componente | Fuentes y filtros |
+| --- | --- | --- |
+| R01 volumen | IncidentConsolidated / IncidentMonthlyReport | Una serie mensual; filtros efectivos sin periodo y disponibilidad general |
+| R02 empresa | IncidentConsolidated / IncidentProjectReport | KPI, proyectos, Top y volumen; lista positiva de globales |
+| R03 proyecto | IncidentConsolidated / IncidentProjectMonthlyReport | KPI y ranking del proyecto explícito, independiente del Top general |
+| R04 recurrencias | IncidentConsolidated / IncidentRecurringAlertsReport | Porcentajes límite 5, proyecto opcional y globales |
+| Análisis largo | IncidentCauseAnalysis / plantilla propia #reporteImagen | Atribución, causas, servidores y narrativa ejecutiva vigente |
+| Resumen ejecutivo | IncidentCauseAnalysis / IncidentExecutiveSummaryReport | Snapshot; carga import() y createComponent standalone al descargar |
+| Categorización | RequirementCategorizationAudit / RequirementCategorizationReport | Cuatro agregados; filtros aplicados, sin búsqueda/página local |
+| Informes mensuales | TicketsReportTimes / TicketsReportTimesReport | Seis respuestas, páginas faltantes con concurrencia 2; botón normal comentado |
+
+Snapshots versionados descartan datos/renders/capturas antiguos y requieren fuentes válidas, conciliación y render confirmado. Hijos presentacionales esperan fuentes/pinturas y verifican geometría; reintentos dependen del coordinador. R01–R04, categorización y Report Times limitan captura a 16384 px/lado y 32 millones de píxeles; escalas/timeouts particulares se conservan en sus secciones. El largo tiene captura propia en descargarReporte; resumen carga diferida. No extrapolar opciones sin revisar el coordinador.
+
+html-to-image/toPng captura el documento preparado. Fuentes locales/skipFonts de reportes son distintos de fuentes externas del shell. Varias respuestas conciliadas y snapshots frontend no constituyen una transacción SQL Server: cambios concurrentes con mismos agregados pueden pasar inadvertidos. La integración estática no acredita disponibilidad operativa.
