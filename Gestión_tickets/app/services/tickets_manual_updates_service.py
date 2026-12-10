@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 from app.database.sqlserver import verificar_conexion_sqlserver
 from app.etl.tickets_manual_updates_etl import (procesar_tickets_manual_updates,)
 from app.repositories import (import_run_repository, tickets_manual_updates_repository as repository,)
+from collections import defaultdict
+from time import monotonic
 
+from app.schemas.tickets_manual_updates_schema import TicketsParallelFilters
+from app.services.tickets_parallel_engine import ParallelSnapshot
+from app.services.tickets_parallel_cache import get_parallel_snapshot
+from app.core.cache import dashboard_cache
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +147,7 @@ def importar(
         )
 
         db.commit()
+        invalidate_sources_safely_after_commit("tickets_manual_updates")
 
         logger.info(
             "Tickets manuales importados: "
@@ -214,50 +222,10 @@ def importar(
         raise
 
 
-# PASO 3: SERVICIO ANALITICO (NO CAMBIA LA IMPORTACION MANUAL)
-from collections import OrderedDict, defaultdict
-from os import getenv
-from threading import RLock
-from time import monotonic
-
-from app.schemas.tickets_manual_updates_schema import TicketsParallelFilters
-from app.services.tickets_parallel_engine import ParallelSnapshot
-
-# Una caché por proceso, opt-in si todos los usuarios autorizados comparten
-# exactamente la misma visibilidad de SQL. Alternativamente un middleware
-# de autorización puede fijar db.info['parallel_cache_scope'] (valor confiable).
-_CACHE_TTL = 1800  # 30 minutos
-_CACHE_MAX = 5
-_cache = OrderedDict()
-_cache_lock = RLock()
-
-_CACHE_STATS = {
-    "hits": 0,
-    "misses": 0,
-    "expired": 0,
-    "evictions": 0,
-    "invalidations": 0,
-}
-
-
+# PASO 3: SERVICIO ANALITICO
+# La caché centralizada conserva el contrato y la invalidación del detalle.
 def invalidar_cache_paralelos() -> None:
-    """Invalidar después del commit de las tablas de origen."""
-
-    with _cache_lock:
-
-        cantidad = len(_cache)
-
-        _cache.clear()
-
-        _CACHE_STATS["invalidations"] += 1
-
-        logger.info(
-            "[PARALLEL CACHE] INVALIDATED | "
-            "snapshots_eliminados=%s | "
-            "invalidaciones=%s",
-            cantidad,
-            _CACHE_STATS["invalidations"]
-        )
+    dashboard_cache.invalidate({"tickets_manual_updates"})
 
 
 def _rango(db: Session, filtros: TicketsParallelFilters):
@@ -293,9 +261,7 @@ def _snapshot(
     if desde is None or hasta is None:
         return ParallelSnapshot(desde, hasta, [], [], [])
 
-    # ========================================================
     # CONSTRUCCION DEL SNAPSHOT
-    # ========================================================
 
     def cargar():
 
@@ -347,149 +313,12 @@ def _snapshot(
 
         return snapshot
 
-    # ========================================================
-    # ALCANCE DE SEGURIDAD
-    # ========================================================
-
-    scope = db.info.get("parallel_cache_scope")
-
-    if (
-        scope is None
-        and getenv("CANVIA_PARALLEL_SHARED_CACHE", "0") == "1"
-    ):
-        scope = "shared-authorized-db"
-
-    if scope is None:
-
-        logger.warning(
-            "[PARALLEL CACHE] DISABLED | "
-            "No existe un alcance de cache autorizado."
-        )
-
-        return cargar()
-
-    # ========================================================
-    # IDENTIDAD DEL SNAPSHOT
-    # ========================================================
-
-    key = (
-        db.get_bind(),
-        scope,
-        desde,
-        hasta,
-        filtros.grupo_resolutor
+    snapshot = get_parallel_snapshot(
+        db, desde, hasta, filtros.grupo_resolutor, cargar
     )
+    logger.info("[PARALLEL SNAPSHOT] TOTAL | tiempo=%.4fs", monotonic() - inicio_total)
+    return snapshot
 
-    # ========================================================
-    # MONITOREAR BLOQUEO
-    # ========================================================
-
-    inicio_lock = monotonic()
-
-    with _cache_lock:
-
-        tiempo_lock = monotonic() - inicio_lock
-
-        now = monotonic()
-
-        # Eliminar snapshots expirados.
-        for old_key, (expires, _) in list(_cache.items()):
-
-            if expires <= now:
-
-                _cache.pop(old_key, None)
-
-                _CACHE_STATS["expired"] += 1
-
-                logger.info(
-                    "[PARALLEL CACHE] EXPIRED | "
-                    "snapshots_restantes=%s",
-                    len(_cache)
-                )
-
-        # ====================================================
-        # CACHE HIT
-        # ====================================================
-
-        if key in _cache:
-
-            expires, snapshot = _cache[key]
-
-            _cache.move_to_end(key)
-
-            _CACHE_STATS["hits"] += 1
-
-            logger.info(
-                "[PARALLEL CACHE] HIT | "
-                "desde=%s | hasta=%s | "
-                "grupo=%s | ttl_restante=%.1fs | "
-                "lock=%.4fs | total=%.4fs | "
-                "snapshots=%s/%s | hits=%s | misses=%s",
-                desde,
-                hasta,
-                filtros.grupo_resolutor,
-                max(0, expires - monotonic()),
-                tiempo_lock,
-                monotonic() - inicio_total,
-                len(_cache),
-                _CACHE_MAX,
-                _CACHE_STATS["hits"],
-                _CACHE_STATS["misses"]
-            )
-
-            return snapshot
-
-        # ====================================================
-        # CACHE MISS
-        # ====================================================
-
-        _CACHE_STATS["misses"] += 1
-
-        logger.info(
-            "[PARALLEL CACHE] MISS | "
-            "desde=%s | hasta=%s | grupo=%s | "
-            "lock=%.4fs | snapshots=%s/%s",
-            desde,
-            hasta,
-            filtros.grupo_resolutor,
-            tiempo_lock,
-            len(_cache),
-            _CACHE_MAX
-        )
-
-        snapshot = cargar()
-
-        _cache[key] = (
-            monotonic() + _CACHE_TTL,
-            snapshot
-        )
-
-        # Eliminar snapshots menos utilizados recientemente.
-        while len(_cache) > _CACHE_MAX:
-
-            _cache.popitem(last=False)
-
-            _CACHE_STATS["evictions"] += 1
-
-            logger.info(
-                "[PARALLEL CACHE] EVICTED | "
-                "expulsiones=%s",
-                _CACHE_STATS["evictions"]
-            )
-
-        logger.info(
-            "[PARALLEL CACHE] STORED | "
-            "total=%.4fs | ttl=%ss | "
-            "snapshots=%s/%s | hits=%s | misses=%s",
-            monotonic() - inicio_total,
-            _CACHE_TTL,
-            len(_cache),
-            _CACHE_MAX,
-            _CACHE_STATS["hits"],
-            _CACHE_STATS["misses"]
-        )
-
-        return snapshot
 
 def obtener_opciones_filtros(
     db: Session,
@@ -500,7 +329,6 @@ def obtener_opciones_filtros(
 
     # 1. Rango de fechas
     inicio = monotonic()
-
     fecha_min, fecha_max = (
         repository.obtener_rango_paralelos(
             db,
@@ -512,9 +340,7 @@ def obtener_opciones_filtros(
 
     # 2. Grupos resolutores
     inicio = monotonic()
-
     grupos = repository.obtener_grupos_paralelos(db)
-
     tiempo_grupos = monotonic() - inicio
 
     # 3. Preparar rango
@@ -828,3 +654,5 @@ def obtener_paralelos_proyectos(db: Session, filtros: TicketsParallelFilters,
                                pagina: int | None = None, tamano: int | None = None):
     s = _snapshot(db, filtros)
     return _paginar_grupos(s.grouped(s.eligible(filtros), by_project=True), "proyecto", pagina, tamano)
+
+

@@ -24,6 +24,7 @@ from app.schemas.requirement_categorization_audit_schema import (
     AuditGroupFilterOptionsOut,
 )
 from app.services import requirement_categorization_audit_service as servicio
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.services.requirement_categorization_audit_service import (AuditoriaEnCursoError,AuditoriaNoEncontradaError,)
 from pydantic import ValidationError
 
@@ -274,11 +275,14 @@ def obtener_resumen_agrupado(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return _ejecutar_operacion(
+    return cached_consolidated_read(
+        db, 'requirement_categorization_audit', 'group-summary', filtros, {'group_id': group_id},
+        lambda: _ejecutar_operacion(
         servicio.obtener_resumen_grupo,
         db,
         group_id=group_id,
         filtros=filtros,
+    ).model_dump(mode='python'),
     )
 
 
@@ -322,11 +326,14 @@ def obtener_resolutores_agrupados(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return _ejecutar_operacion(
+    return cached_consolidated_read(
+        db, 'requirement_categorization_audit', 'group-resolvers', filtros, {'group_id': group_id},
+        lambda: _ejecutar_operacion(
         servicio.obtener_resolutores_grupo,
         db,
         group_id=group_id,
         filtros=filtros,
+    ).model_dump(mode='python'),
     )
 
 
@@ -342,11 +349,14 @@ def obtener_estadisticas_mensuales_agrupadas(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return _ejecutar_operacion(
+    return cached_consolidated_read(
+        db, 'requirement_categorization_audit', 'group-monthly-stats', filtros, {'group_id': group_id},
+        lambda: _ejecutar_operacion(
         servicio.obtener_estadisticas_mensuales_grupo,
         db,
         group_id=group_id,
         filtros=filtros,
+    ).model_dump(mode='python'),
     )
 
 
@@ -362,11 +372,14 @@ def obtener_motivos_resolucion_agrupados(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return _ejecutar_operacion(
+    return cached_consolidated_read(
+        db, 'requirement_categorization_audit', 'group-resolution-reasons', filtros, {'group_id': group_id},
+        lambda: _ejecutar_operacion(
         servicio.obtener_distribucion_motivo_resolucion_grupo,
         db,
         group_id=group_id,
         filtros=filtros,
+    ).model_dump(mode='python'),
     )
  
 

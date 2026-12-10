@@ -1,3 +1,5 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 from app.services.resolutor_dashboard_service import (
     construir_rendimiento_resolutores,
     construir_tickets_por_resolutor,
@@ -84,6 +86,7 @@ def importar(db: Session,archivo,nombre_archivo=None):
         
         # 9. CONFIRMAR TRANSACCIÓN
         db.commit()
+        invalidate_sources_safely_after_commit('incident_sla')
 
     except Exception as error:
         
@@ -660,8 +663,16 @@ def obtener_rendimiento_resolutores(
     filtros: IncidentSLADashboardFilters,
     pagina: int = 1,
     tamano: int = 20,
+    *,
+    cache_dashboard: bool = False,
 ) -> dict:
-    filas = incident_sla_repository.obtener_rendimiento_resolutores(db, filtros)
+    if cache_dashboard:
+        filas = cached_consolidated_read(
+            db, 'incident_sla', 'resolutores_agregado', filtros, {},
+            lambda: [dict(row) for row in incident_sla_repository.obtener_rendimiento_resolutores(db, filtros)],
+        )
+    else:
+        filas = incident_sla_repository.obtener_rendimiento_resolutores(db, filtros)
     return construir_rendimiento_resolutores(filas, pagina=pagina, tamano=tamano)
 
 
@@ -669,6 +680,9 @@ def obtener_tickets_por_resolutor(
     db: Session,
     filtros: IncidentSLADashboardFilters,
     limite: int = 5,
+    *,
+    cache_dashboard: bool = False,
 ) -> dict:
-    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite)
+    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+

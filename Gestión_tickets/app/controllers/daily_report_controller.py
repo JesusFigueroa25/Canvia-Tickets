@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database.sqlserver import get_sqlserver_db
 from app.services import daily_report_service
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 router = APIRouter(prefix="/daily-report", tags=["Daily Report"])
 
@@ -91,12 +92,15 @@ def _obtener_filtros_dashboard(
 
 
 def _consultar_resumen(db: Session, filtros: DailyReportDashboardFilters) -> dict:
-    return daily_report_service.obtener_resumen(
+    return cached_consolidated_read(
+        db, 'daily_report', 'resumen', filtros, {},
+        lambda: daily_report_service.obtener_resumen(
         db,
         desde=filtros.desde,
         hasta=filtros.hasta,
         grupo_resolutor=filtros.grupo_resolutor,
         proyecto=filtros.proyecto,
+    ),
     )
 
 
@@ -106,7 +110,10 @@ def _consultar_resumen(db: Session, filtros: DailyReportDashboardFilters) -> dic
 
 @router.get("/filters", response_model=DailyReportFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return daily_report_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'daily_report', 'filters', None, {},
+        lambda: daily_report_service.obtener_opciones_filtros(db),
+    )
 
 
 @router.get("/resumen", response_model=DailyReportSummaryOut)
@@ -141,12 +148,15 @@ def obtener_proyectos(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return daily_report_service.obtener_proyectos(
+    return cached_consolidated_read(
+        db, 'daily_report', 'proyectos', filtros, {},
+        lambda: daily_report_service.obtener_proyectos(
         db,
         desde=filtros.desde,
         hasta=filtros.hasta,
         grupo_resolutor=filtros.grupo_resolutor,
         proyecto=filtros.proyecto,
+    ),
     )
 
 
@@ -157,10 +167,13 @@ def obtener_top_proyectos(
     ),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return daily_report_service.obtener_top_proyectos(
+    return cached_consolidated_read(
+        db, 'daily_report', 'top-proyectos', filtros, {},
+        lambda: daily_report_service.obtener_top_proyectos(
         db,
         desde=filtros.desde,
         hasta=filtros.hasta,
         grupo_resolutor=filtros.grupo_resolutor,
         proyecto=filtros.proyecto,
+    ),
     )

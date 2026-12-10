@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 from fastapi import (APIRouter,Depends,File,HTTPException, Query,UploadFile,)
 from sqlalchemy.orm import Session
@@ -24,7 +25,10 @@ def importar_requirement_sla(archivo: UploadFile = File(...), db: Session = Depe
 
 @router.get("/filters", response_model=RequirementSLAFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db),):
-    return requirement_sla_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'filters', None, {},
+        lambda: requirement_sla_service.obtener_opciones_filtros(db),
+    )
 
 
 #Schema de Filtros del Dashboard
@@ -71,9 +75,9 @@ def obtener_kpis(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_kpis(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'kpis', filtros, {},
+        lambda: requirement_sla_service.obtener_kpis(db, filtros),
     )
 
 
@@ -83,9 +87,9 @@ def obtener_sla_solucion_tendencia(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_sla_solucion_tendencia(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'sla-solucion-tendencia', filtros, {},
+        lambda: requirement_sla_service.obtener_sla_solucion_tendencia(db, filtros),
     )
 
 
@@ -95,9 +99,9 @@ def obtener_volumen_requerimientos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_volumen_requerimientos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'volumen-requerimientos', filtros, {},
+        lambda: requirement_sla_service.obtener_volumen_requerimientos(db, filtros),
     )
 
 
@@ -107,9 +111,9 @@ def obtener_proyectos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_proyectos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'proyectos', filtros, {},
+        lambda: requirement_sla_service.obtener_proyectos(db, filtros),
     )
 
 
@@ -119,9 +123,9 @@ def obtener_pareto_requerimientos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_pareto_requerimientos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'pareto-requerimientos', filtros, {},
+        lambda: requirement_sla_service.obtener_pareto_requerimientos(db, filtros),
     )
 
 
@@ -133,11 +137,9 @@ def obtener_tendencia_requerimientos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_sla_service.obtener_tendencia_requerimientos(
-        db,
-        filtros,
-        ranking_desde=ranking_desde,
-        ranking_hasta=ranking_hasta
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'tendencia-requerimientos', filtros, {'ranking_desde': ranking_desde, 'ranking_hasta': ranking_hasta},
+        lambda: requirement_sla_service.obtener_tendencia_requerimientos(db, filtros, ranking_desde=ranking_desde, ranking_hasta=ranking_hasta),
     )
 
 
@@ -147,9 +149,9 @@ def obtener_resolutores(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_resolutores(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'resolutores', filtros, {},
+        lambda: requirement_sla_service.obtener_resolutores(db, filtros),
     )
 
 
@@ -159,9 +161,9 @@ def obtener_participacion_proyectos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_participacion_proyectos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'participacion-proyectos', filtros, {},
+        lambda: requirement_sla_service.obtener_participacion_proyectos(db, filtros),
     )
 
 
@@ -171,9 +173,9 @@ def obtener_explorador_tipos(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_explorador_tipos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'explorador-tipos', filtros, {},
+        lambda: requirement_sla_service.obtener_explorador_tipos(db, filtros),
     )
     
     
@@ -183,9 +185,9 @@ def obtener_distribucion_condicion_dia(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_distribucion_condicion_dia(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'distribucion-condicion-dia', filtros, {},
+        lambda: requirement_sla_service.obtener_distribucion_condicion_dia(db, filtros),
     )
 
 
@@ -195,9 +197,9 @@ def obtener_porcentaje_cumplimiento_sla(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_porcentaje_cumplimiento_sla(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'porcentaje-cumplimiento-sla', filtros, {},
+        lambda: requirement_sla_service.obtener_porcentaje_cumplimiento_sla(db, filtros),
     )
 
 
@@ -207,9 +209,9 @@ def obtener_cumplimiento_sla_horario(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_cumplimiento_sla_horario(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'cumplimiento-sla-horario', filtros, {},
+        lambda: requirement_sla_service.obtener_cumplimiento_sla_horario(db, filtros),
     )
     
 
@@ -219,10 +221,10 @@ def obtener_cumplimiento_sla_prioridad(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_cumplimiento_sla_prioridad(
-        db,
-        filtros
-    )    
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'cumplimiento-sla-prioridad', filtros, {},
+        lambda: requirement_sla_service.obtener_cumplimiento_sla_prioridad(db, filtros),
+    )
 
 
 #Top 10 - Cumplimiento de SLA por Categoría
@@ -231,9 +233,9 @@ def obtener_top10_cumplimiento_sla_categoria(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_top10_cumplimiento_sla_categoria(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'top10-cumplimiento-sla-categoria', filtros, {},
+        lambda: requirement_sla_service.obtener_top10_cumplimiento_sla_categoria(db, filtros),
     )
     
 
@@ -248,10 +250,9 @@ def obtener_cumplimiento_sla_tipo(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_cumplimiento_sla_tipo(
-        db,
-        filtros,
-        limite=limite
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'cumplimiento-sla-tipo', filtros, {'limite': limite},
+        lambda: requirement_sla_service.obtener_cumplimiento_sla_tipo(db, filtros, limite=limite),
     )
 
 
@@ -261,9 +262,9 @@ def obtener_pareto_sla_categorias(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_pareto_sla_categorias(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'pareto-sla-categorias', filtros, {},
+        lambda: requirement_sla_service.obtener_pareto_sla_categorias(db, filtros),
     )
     
 
@@ -273,9 +274,9 @@ def obtener_pareto_sla_categorias_grafico(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_sla_service.obtener_pareto_sla_categorias_grafico(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_sla', 'pareto-sla-categorias-grafico', filtros, {},
+        lambda: requirement_sla_service.obtener_pareto_sla_categorias_grafico(db, filtros),
     )
 
 
@@ -308,9 +309,7 @@ def obtener_rendimiento_resolutores(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_sla_service.obtener_rendimiento_resolutores(
-        db, filtros, pagina=pagina, tamano=tamano
-    )
+    return requirement_sla_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 @router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
@@ -319,6 +318,5 @@ def obtener_tickets_por_resolutor(
     filtros: RequirementSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_sla_service.obtener_tickets_por_resolutor(
-        db, filtros, limite=tamano
-    )
+    return requirement_sla_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+
