@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 import logging
 from datetime import date
 
@@ -60,7 +61,10 @@ def importar_change_consolidated(
 
 @router.get("/filters", response_model=ChangeConsolidatedFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return change_consolidated_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'filters', None, {},
+        lambda: change_consolidated_service.obtener_opciones_filtros(db),
+    )
 
 
 def _obtener_filtros_dashboard(
@@ -106,7 +110,10 @@ def obtener_kpis(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_kpis(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'kpis', filtros, {},
+        lambda: change_consolidated_service.obtener_kpis(db, filtros),
+    )
 
 
 # VOLUMEN MENSUAL DE TICKETS DE CAMBIOS
@@ -115,7 +122,10 @@ def obtener_volumen_mensual(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_volumen_mensual(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'volumen-mensual', filtros, {},
+        lambda: change_consolidated_service.obtener_volumen_mensual(db, filtros),
+    )
 
 
 # EXPLORADOR POR PROYECTOS
@@ -124,7 +134,10 @@ def obtener_proyectos(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_proyectos(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'proyectos', filtros, {},
+        lambda: change_consolidated_service.obtener_proyectos(db, filtros),
+    )
 
 
 # DISTRIBUCION POR TIPO DE CAMBIO (Tipo_Cambio, no categorización nivel 3)
@@ -134,7 +147,10 @@ def obtener_tipos(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_tipos(db, filtros, limite=limite)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'tipos', filtros, {'limite': limite},
+        lambda: change_consolidated_service.obtener_tipos(db, filtros, limite=limite),
+    )
 
 
 # DISTRIBUCION POR CATEGORIA (Categorizacion_Nivel_3)
@@ -144,8 +160,9 @@ def obtener_categorias(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_categorias(
-        db, filtros, limite=limite
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'categorias', filtros, {'limite': limite},
+        lambda: change_consolidated_service.obtener_categorias(db, filtros, limite=limite),
     )
 
 # DISTRIBUCION POR PRIORIDAD
@@ -154,7 +171,10 @@ def obtener_prioridades(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_prioridades(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'prioridades', filtros, {},
+        lambda: change_consolidated_service.obtener_prioridades(db, filtros),
+    )
 
 
 # TOP 10 PROYECTOS POR MES
@@ -163,7 +183,10 @@ def obtener_top_proyectos(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_top_proyectos(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'top-proyectos', filtros, {},
+        lambda: change_consolidated_service.obtener_top_proyectos(db, filtros),
+    )
 
 
 # NUMERO DE CAMBIOS POR PRIORIDAD Y MES
@@ -175,7 +198,10 @@ def obtener_prioridad_mensual(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_prioridad_mensual(db, filtros)
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'prioridad-mensual', filtros, {},
+        lambda: change_consolidated_service.obtener_prioridad_mensual(db, filtros),
+    )
 
 
 # EXPLORADOR PAGINADO DE TICKETS
@@ -229,8 +255,9 @@ def obtener_horas_por_resolutor(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_horas_por_resolutor(
-        db, filtros, incluir_solo_validacion
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'horas-por-resolutor', filtros, {'incluir_solo_validacion': incluir_solo_validacion},
+        lambda: change_consolidated_service.obtener_horas_por_resolutor(db, filtros, incluir_solo_validacion),
     )
 
 
@@ -243,8 +270,9 @@ def obtener_horas_mensuales(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_horas_mensuales(
-        db, filtros, incluir_solo_validacion
+    return cached_consolidated_read(
+        db, 'change_consolidated', 'horas-mensuales', filtros, {'incluir_solo_validacion': incluir_solo_validacion},
+        lambda: change_consolidated_service.obtener_horas_mensuales(db, filtros, incluir_solo_validacion),
     )
 
 
@@ -257,9 +285,7 @@ def obtener_rendimiento_resolutores(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_rendimiento_resolutores(
-        db, filtros, pagina=pagina, tamano=tamano
-    )
+    return change_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 @router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
@@ -268,6 +294,5 @@ def obtener_tickets_por_resolutor(
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return change_consolidated_service.obtener_tickets_por_resolutor(
-        db, filtros, limite=tamano
-    )
+    return change_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+

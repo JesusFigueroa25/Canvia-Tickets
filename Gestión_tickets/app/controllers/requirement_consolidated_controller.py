@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 from datetime import date
 
@@ -33,7 +34,11 @@ def importar_requirement_consolidated(archivo: UploadFile = File(...), db: Sessi
 
 @router.get("/filters",response_model=RequirementConsolidatedFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return requirement_consolidated_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_opciones_filtros', None,
+        {},
+        lambda: requirement_consolidated_service.obtener_opciones_filtros(db),
+    )
 
 
 #-------------------------------------------------------------
@@ -82,9 +87,10 @@ def obtener_kpis(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_kpis(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_kpis', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_kpis(db, filtros),
     )
 
 
@@ -94,9 +100,10 @@ def obtener_volumen_mensual(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_volumen_mensual(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_volumen_mensual', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_volumen_mensual(db, filtros),
     )
 
 
@@ -106,9 +113,10 @@ def obtener_proyectos(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_proyectos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_proyectos', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_proyectos(db, filtros),
     )
 
 
@@ -119,10 +127,10 @@ def obtener_tipos(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_tipos(
-        db,
-        filtros,
-        limite=limite
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_tipos', filtros,
+        {'limite': limite},
+        lambda: requirement_consolidated_service.obtener_tipos(db, filtros, limite=limite),
     )
 
 
@@ -132,9 +140,10 @@ def obtener_prioridades(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_prioridades(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_prioridades', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_prioridades(db, filtros),
     )
 
 
@@ -144,9 +153,10 @@ def obtener_top_proyectos(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_top_proyectos(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_top_proyectos', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_top_proyectos(db, filtros),
     )
 
 
@@ -156,9 +166,10 @@ def obtener_prioridad_mensual(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return requirement_consolidated_service.obtener_prioridad_mensual(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_prioridad_mensual', filtros,
+        {},
+        lambda: requirement_consolidated_service.obtener_prioridad_mensual(db, filtros),
     )
 
 
@@ -191,8 +202,10 @@ def obtener_productividad_proyectos(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_consolidated_service.obtener_productividad_proyectos(
-        db, filtros, granularidad, limite_grafico, pagina, tamano
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_productividad_proyectos', filtros,
+        {'granularidad': granularidad, 'limite_grafico': limite_grafico, 'pagina': pagina, 'tamano': tamano},
+        lambda: requirement_consolidated_service.obtener_productividad_proyectos(db, filtros, granularidad, limite_grafico, pagina, tamano),
     )
 
  
@@ -204,8 +217,10 @@ def obtener_dotacion_resolutores(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_consolidated_service.obtener_dotacion_resolutores(
-        db, filtros, pagina, tamano, limite_grafico
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_dotacion_resolutores', filtros,
+        {'pagina': pagina, 'tamano': tamano, 'limite_grafico': limite_grafico},
+        lambda: requirement_consolidated_service.obtener_dotacion_resolutores(db, filtros, pagina, tamano, limite_grafico),
     )
 
 
@@ -226,8 +241,10 @@ def obtener_atencion_paralela(
 ):
     if filtros.desde and filtros.hasta and filtros.desde > filtros.hasta:
         raise HTTPException(status_code=422, detail="La fecha Desde no puede superar Hasta.")
-    return requirement_consolidated_service.obtener_atencion_paralela(
-        db, filtros, pagina, tamano, limite_grafico, resolutor
+    return cached_consolidated_read(
+        db, 'requirement_consolidated', 'obtener_atencion_paralela', filtros,
+        {'pagina': pagina, 'tamano': tamano, 'limite_grafico': limite_grafico, 'resolutor': resolutor},
+        lambda: requirement_consolidated_service.obtener_atencion_paralela(db, filtros, pagina, tamano, limite_grafico, resolutor),
     )
 
 
@@ -260,16 +277,10 @@ def obtener_actualizaciones_manuales(
             )
         )
 
-    return (
-        requirement_consolidated_service
-        .obtener_actualizaciones_manuales(
-            db=db,
-            filtros=filtros,
-            pagina=pagina,
-            tamano=tamano,
-            limite_grafico=limite_grafico,
-            resolutor=resolutor
-        )
+    return cached_consolidated_read(
+        db, 'requirement_manual_updates', 'obtener_actualizaciones_manuales', filtros,
+        {'pagina': pagina, 'tamano': tamano, 'limite_grafico': limite_grafico, 'resolutor': resolutor},
+        lambda: requirement_consolidated_service.obtener_actualizaciones_manuales(db=db, filtros=filtros, pagina=pagina, tamano=tamano, limite_grafico=limite_grafico, resolutor=resolutor),
     )
 
 
@@ -282,9 +293,7 @@ def obtener_rendimiento_resolutores(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_consolidated_service.obtener_rendimiento_resolutores(
-        db, filtros, pagina=pagina, tamano=tamano
-    )
+    return requirement_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 @router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
@@ -293,9 +302,7 @@ def obtener_tickets_por_resolutor(
     filtros: RequirementConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return requirement_consolidated_service.obtener_tickets_por_resolutor(
-        db, filtros, limite=tamano
-    )
+    return requirement_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
 
 # OCUPABILIDAD DBA 
 from app.schemas.consolidated_import_schema import (
@@ -320,7 +327,11 @@ def obtener_volumen_mensual_tipos(
     db: Session = Depends(get_sqlserver_db),
 ):
     _validar_filtros_ocupabilidad(filtros)
-    return requirement_consolidated_service.obtener_volumen_mensual_tipos(db, filtros, filtro_pam)
+    return cached_consolidated_read(
+        db, 'requirement_ocupabilidad', 'obtener_volumen_mensual_tipos', filtros,
+        {'filtro_pam': filtro_pam},
+        lambda: requirement_consolidated_service.obtener_volumen_mensual_tipos(db, filtros, filtro_pam),
+    )
 
 
 @router.get("/horas-por-tipo", response_model=RequirementOcupabilidadHorasTipoOut)
@@ -330,7 +341,11 @@ def obtener_horas_por_tipo(
     db: Session = Depends(get_sqlserver_db),
 ):
     _validar_filtros_ocupabilidad(filtros)
-    return requirement_consolidated_service.obtener_horas_por_tipo(db, filtros, filtro_pam)
+    return cached_consolidated_read(
+        db, 'requirement_ocupabilidad', 'obtener_horas_por_tipo', filtros,
+        {'filtro_pam': filtro_pam},
+        lambda: requirement_consolidated_service.obtener_horas_por_tipo(db, filtros, filtro_pam),
+    )
 
 
 @router.get("/horas-clientes-tipos", response_model=RequirementOcupabilidadClientesOut)
@@ -341,5 +356,9 @@ def obtener_horas_clientes_tipos(
     db: Session = Depends(get_sqlserver_db),
 ):
     _validar_filtros_ocupabilidad(filtros)
-    return requirement_consolidated_service.obtener_horas_clientes_tipos(db, filtros, filtro_pam, limite)
+    return cached_consolidated_read(
+        db, 'requirement_ocupabilidad', 'obtener_horas_clientes_tipos', filtros,
+        {'filtro_pam': filtro_pam, 'limite': limite},
+        lambda: requirement_consolidated_service.obtener_horas_clientes_tipos(db, filtros, filtro_pam, limite),
+    )
 

@@ -1,4 +1,6 @@
 from __future__ import annotations
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 from decimal import Decimal
 from app.schemas.tickets_report_times_schema import TicketsReportTimesDashboardFilters
 import logging
@@ -63,6 +65,7 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None):
             sqlserver_status="SUCCESS",
         )
         db.commit()
+        invalidate_sources_safely_after_commit("tickets_report_times")
 
         logger.info(
             "Importación de tiempos completada: lote=%s nuevos=%d "
@@ -466,9 +469,8 @@ def _ocup_orden(mapa):
     return sorted(mapa, key=lambda nombre: (-sum(mapa[nombre].values(), Decimal(0)), _ocup_busqueda(nombre), nombre))
 
 
-def obtener_tabla_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros, dimension: str,
-                                granularidad: str, semana_desde: date | None, pagina: int,
-                                tamano: int, buscar: str = ""):
+def _cargar_dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde):
+    """Solo agregados de SQL; conserva resolución de semana y columnas originales."""
     if granularidad == "semanal":
         if semana_desde is None:
             _, ultima = _ocup_rango_datos(repository.obtener_opciones_ocupabilidad(db, filtros))
@@ -482,6 +484,24 @@ def obtener_tabla_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros,
         semana_desde = None
         filas = repository.obtener_dimension_ocupabilidad(db, filtros, dimension, granularidad)
         columnas = _ocup_columnas_mensuales(filtros, filas)
+    return semana_desde, columnas, filas
+
+
+def _dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde, *, cache_dashboard=False):
+    if not cache_dashboard:
+        return _cargar_dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde)
+    return cached_consolidated_read(
+        db, 'tickets_ocupabilidad', 'dimension_agregada', filtros,
+        {'dimension': dimension, 'granularidad': granularidad, 'semana_desde': semana_desde},
+        lambda: _cargar_dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde),
+    )
+
+
+def obtener_tabla_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros, dimension: str,
+                                granularidad: str, semana_desde: date | None, pagina: int,
+                                tamano: int, buscar: str = "", *, cache_dashboard: bool = False):
+    semana_desde, columnas, filas = _dimension_ocupabilidad(
+        db, filtros, dimension, granularidad, semana_desde, cache_dashboard=cache_dashboard)
     mapa, totales = _ocup_matriz(filas, columnas, buscar)
     nombres = _ocup_orden(mapa)
     items = []
@@ -501,9 +521,9 @@ def obtener_tabla_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros,
 
 
 def obtener_grafico_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros, dimension: str,
-                                  limite: int | None = None):
-    filas = repository.obtener_dimension_ocupabilidad(db, filtros, dimension)
-    periodos = _ocup_columnas_mensuales(filtros, filas)
+                                  limite: int | None = None, *, cache_dashboard: bool = False):
+    _, periodos, filas = _dimension_ocupabilidad(
+        db, filtros, dimension, 'mensual', None, cache_dashboard=cache_dashboard)
     mapa, totales = _ocup_matriz(filas, periodos)
     nombres = _ocup_orden(mapa)
     series = []
@@ -516,4 +536,6 @@ def obtener_grafico_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltro
     total = sum(totales.values(), Decimal(0))
     return {"periodos": periodos, "series": series, "limite": limite, "total_entidades": len(nombres),
             "horas_total_filtrado": _ocup_horas(total), "segundos_total_filtrado": _ocup_segundos(total)}
+
+
 

@@ -5,24 +5,51 @@ y se contabiliza en el mes de su fecha de apertura/creación.
 """
 from typing import Callable
 
-from sqlalchemy import func, select
+from sqlalchemy import cast, func, select
+from sqlalchemy.dialects.mssql import VARBINARY
 from sqlalchemy.orm import Session
 
 
 def normalizar_resolutor(columna):
     """Unifica nombres nulos y en blanco con el contrato de Incidentes."""
-    return func.coalesce(func.nullif(func.trim(columna), ""), "Sin especificar")
+    return func.coalesce(
+        func.nullif(func.trim(columna), ""),
+        "Sin especificar"
+    )
 
 
 def obtener_nombres_resolutores(db: Session, columna) -> list[str]:
-    # Usar el alias evita el error 145 de SQL Server
-    # al combinar SELECT DISTINCT con ORDER BY.
-    resolutor = normalizar_resolutor(columna).label("nombre_resolutor")
+    """Devuelve nombres únicos con representación textual determinista.
+
+    Conserva la agrupación según la colación original de SQL Server.
+    Utiliza la representación binaria únicamente para seleccionar
+    de manera reproducible una variante dentro de cada grupo.
+    """
+
+    base = select(
+        normalizar_resolutor(columna).label("nombre_resolutor")
+    ).subquery()
+
+    nombre = base.c.nombre_resolutor
+
+    ranking = (
+        select(
+            nombre,
+            func.row_number().over(
+                partition_by=nombre,
+                order_by=(
+                    cast(nombre, VARBINARY(None)).asc(),
+                    func.datalength(nombre).asc(),
+                ),
+            ).label("rn"),
+        )
+        .subquery()
+    )
 
     consulta = (
-        select(resolutor)
-        .distinct()
-        .order_by("nombre_resolutor")
+        select(ranking.c.nombre_resolutor)
+        .where(ranking.c.rn == 1)
+        .order_by(ranking.c.nombre_resolutor)
     )
 
     return list(db.execute(consulta).scalars().all())
@@ -55,7 +82,9 @@ def consultar_rendimiento_resolutores(
         .select_from(modelo)
         .where(fecha.isnot(None))
     )
+
     datos = aplicar_filtros(base, filtros).subquery()
+
     consulta = (
         select(
             datos.c.nombre_resolutor,
@@ -64,7 +93,16 @@ def consultar_rendimiento_resolutores(
             func.count().label("tickets"),
         )
         .select_from(datos)
-        .group_by(datos.c.nombre_resolutor, datos.c.anio, datos.c.mes)
-        .order_by(datos.c.anio, datos.c.mes, datos.c.nombre_resolutor)
+        .group_by(
+            datos.c.nombre_resolutor,
+            datos.c.anio,
+            datos.c.mes
+        )
+        .order_by(
+            datos.c.anio,
+            datos.c.mes,
+            datos.c.nombre_resolutor
+        )
     )
+
     return db.execute(consulta).mappings().all()

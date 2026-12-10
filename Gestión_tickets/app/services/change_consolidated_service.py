@@ -1,3 +1,5 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 """Orquestación de importación y dashboard inicial de Cambios Consolidados."""
 
 from app.services.resolutor_dashboard_service import (
@@ -142,6 +144,7 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None) -> dict:
             sin_cambios=sin_cambios,
         )
         db.commit()
+        invalidate_sources_safely_after_commit('change_consolidated')
     except Exception as error:
         db.rollback()
         logger.exception("Falló la importación de Cambios Consolidados")
@@ -471,8 +474,16 @@ def obtener_rendimiento_resolutores(
     filtros: ChangeConsolidatedDashboardFilters,
     pagina: int = 1,
     tamano: int = 20,
+    *,
+    cache_dashboard: bool = False,
 ) -> dict:
-    filas = change_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)
+    if cache_dashboard:
+        filas = cached_consolidated_read(
+            db, 'change_consolidated', 'resolutores_agregado', filtros, {},
+            lambda: [dict(row) for row in change_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)],
+        )
+    else:
+        filas = change_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)
     return construir_rendimiento_resolutores(filas, pagina=pagina, tamano=tamano)
 
 
@@ -480,6 +491,9 @@ def obtener_tickets_por_resolutor(
     db: Session,
     filtros: ChangeConsolidatedDashboardFilters,
     limite: int = 5,
+    *,
+    cache_dashboard: bool = False,
 ) -> dict:
-    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite)
+    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+

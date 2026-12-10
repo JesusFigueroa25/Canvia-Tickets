@@ -1,3 +1,5 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 from app.services.resolutor_dashboard_service import (construir_rendimiento_resolutores, construir_tickets_por_resolutor,)
 from datetime import datetime
 from sqlalchemy.orm import Session
@@ -130,6 +132,7 @@ def importar(db: Session,archivo,nombre_archivo=None):
 
         # 9. CONFIRMAR TRANSACCIÓN
         db.commit()
+        invalidate_sources_safely_after_commit("requirement_consolidated")
 
     except Exception as error:
 
@@ -1258,22 +1261,19 @@ def obtener_actualizaciones_manuales(
 
 
 # PRD 06 - SERVICIO COMPARTIDO DE RESOLUTORES.
-def obtener_rendimiento_resolutores(
-    db: Session,
-    filtros: RequirementConsolidatedDashboardFilters,
-    pagina: int = 1,
-    tamano: int = 20,
-) -> dict:
-    filas = requirement_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)
+def obtener_rendimiento_resolutores(db: Session, filtros: RequirementConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False) -> dict:
+    if cache_dashboard:
+        filas = cached_consolidated_read(
+            db, 'requirement_consolidated', 'resolutores_agregado', filtros, {},
+            lambda: [dict(row) for row in requirement_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)],
+        )
+    else:
+        filas = requirement_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)
     return construir_rendimiento_resolutores(filas, pagina=pagina, tamano=tamano)
 
 
-def obtener_tickets_por_resolutor(
-    db: Session,
-    filtros: RequirementConsolidatedDashboardFilters,
-    limite: int = 5,
-) -> dict:
-    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite)
+def obtener_tickets_por_resolutor(db: Session, filtros: RequirementConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False) -> dict:
+    rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
 
 # OCUPABILIDAD DBA - DISTRIBUCIÓN MENSUAL, HORAS Y ALCANCE

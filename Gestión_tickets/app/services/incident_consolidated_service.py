@@ -1,3 +1,5 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -79,6 +81,7 @@ def importar(db: Session,archivo,nombre_archivo=None):
         
         # 9. CONFIRMAR TRANSACCIÓN
         db.commit()
+        invalidate_sources_safely_after_commit("incident_consolidated")
 
     except Exception as error:
         
@@ -502,18 +505,14 @@ def obtener_prioridad_mensual(
 
 
 # 8. RENDIMIENTO POR RESOLUTOR
-def obtener_rendimiento_resolutores(
-    db: Session,
-    filtros: IncidentConsolidatedDashboardFilters,
-    pagina: int = 1,
-    tamano: int = 20
-):
-    resultados = (
-        incident_consolidated_repository.obtener_rendimiento_resolutores(
-            db,
-            filtros
+def obtener_rendimiento_resolutores(db: Session, filtros: IncidentConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False):
+    if cache_dashboard:
+        resultados = cached_consolidated_read(
+            db, 'incident_consolidated', 'resolutores_agregado', filtros, {},
+            lambda: [dict(row) for row in incident_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)],
         )
-    )
+    else:
+        resultados = incident_consolidated_repository.obtener_rendimiento_resolutores(db, filtros)
 
     meses = {
         1: "ENE",
@@ -875,18 +874,8 @@ def obtener_top_detalles(
 
 
 # 14. NÚMERO DE TICKETS POR RESOLUTOR
-def obtener_tickets_por_resolutor(
-    db: Session,
-    filtros: IncidentConsolidatedDashboardFilters,
-    limite: int = 5
-):
-    # Reutilizar el servicio de rendimiento por resolutor
-    resultado = obtener_rendimiento_resolutores(
-        db,
-        filtros,
-        pagina=1,
-        tamano=limite
-    )
+def obtener_tickets_por_resolutor(db: Session, filtros: IncidentConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False):
+    resultado = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
 
     return {
         "total_general": resultado["total_general"],

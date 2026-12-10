@@ -1,4 +1,5 @@
 """API para importar el reporte de acciones de ocupabilidad."""
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 import logging
 from pathlib import Path
 
@@ -99,7 +100,10 @@ def obtener_filtros(
     grupo_resolutor: str | None = Query(default="BASE DE DATOS Y EBS", max_length=150),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_opciones_filtros(db, grupo_resolutor)
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_filtros', None, {'grupo_resolutor': grupo_resolutor},
+        lambda: tickets_report_times_service.obtener_opciones_filtros(db, grupo_resolutor),
+    )
 
 
 @router.get("/kpis", response_model=TicketsReportTimesKPIOut)
@@ -107,7 +111,10 @@ def obtener_kpis(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_kpis(db, filtros)
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_kpis', filtros, {},
+        lambda: tickets_report_times_service.obtener_kpis(db, filtros),
+    )
 
 
 @router.get("/volumen-mensual", response_model=list[TicketsReportTimesVolumenItem])
@@ -115,7 +122,10 @@ def obtener_volumen_mensual(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_volumen_mensual(db, filtros)
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_volumen_mensual', filtros, {},
+        lambda: tickets_report_times_service.obtener_volumen_mensual(db, filtros),
+    )
 
 
 @router.get("/tiempos-resolutores", response_model=TicketsReportTimesResolverTablaOut)
@@ -125,8 +135,9 @@ def obtener_tiempos_resolutores(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tiempos_resolutores(
-        db, filtros, pagina, tamano
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_resolutores', filtros, {'pagina': pagina, 'tamano': tamano},
+        lambda: tickets_report_times_service.obtener_tiempos_resolutores(db, filtros, pagina, tamano),
     )
 
 
@@ -136,8 +147,9 @@ def obtener_tiempos_resolutores_grafico(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tiempos_resolutores_grafico(
-        db, filtros, limite
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_resolutores_grafico', filtros, {'limite': limite},
+        lambda: tickets_report_times_service.obtener_tiempos_resolutores_grafico(db, filtros, limite),
     )
 
 
@@ -148,8 +160,9 @@ def obtener_tiempos_proyectos(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tiempos_proyectos(
-        db, filtros, pagina, tamano
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_proyectos', filtros, {'pagina': pagina, 'tamano': tamano},
+        lambda: tickets_report_times_service.obtener_tiempos_proyectos(db, filtros, pagina, tamano),
     )
 
 
@@ -159,8 +172,9 @@ def obtener_tiempos_proyectos_grafico(
     filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tiempos_proyectos_grafico(
-        db, filtros, limite
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_proyectos_grafico', filtros, {'limite': limite},
+        lambda: tickets_report_times_service.obtener_tiempos_proyectos_grafico(db, filtros, limite),
     )
 
 
@@ -204,7 +218,10 @@ def obtener_filtros_ocupabilidad(
     grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS",
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_opciones_ocupabilidad(db)
+    return cached_consolidated_read(
+        db, 'tickets_ocupabilidad', 'obtener_filtros_ocupabilidad', None, {'grupo_resolutor': grupo_resolutor},
+        lambda: tickets_report_times_service.obtener_opciones_ocupabilidad(db),
+    )
 
 
 @router.get("/ocupabilidad/kpis-ocupabilidad", response_model=TicketsOcupabilidadKPIOut)
@@ -212,7 +229,10 @@ def obtener_kpis_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros)
+    return cached_consolidated_read(
+        db, 'tickets_ocupabilidad', 'obtener_kpis_ocupabilidad', filtros, {},
+        lambda: tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros),
+    )
 
 
 @router.get("/ocupabilidad/volumen-mensual", response_model=list[TicketsReportTimesVolumenItem])
@@ -220,7 +240,10 @@ def obtener_volumen_mensual_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros)
+    return cached_consolidated_read(
+        db, 'tickets_ocupabilidad', 'obtener_volumen_mensual_ocupabilidad', filtros, {},
+        lambda: tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros),
+    )
 
 
 @router.get("/ocupabilidad/ocupabilidad-resolutores", response_model=TicketsOcupabilidadTablaOut)
@@ -233,8 +256,7 @@ def obtener_ocupabilidad_resolutores(
     db: Session = Depends(get_sqlserver_db),
 ):
     _validar_semana(granularidad, semana_desde)
-    return tickets_report_times_service.obtener_tabla_ocupabilidad(
-        db, filtros, "resolutor", granularidad, semana_desde, pagina, tamano, buscar)
+    return tickets_report_times_service.obtener_tabla_ocupabilidad(db, filtros, 'resolutor', granularidad, semana_desde, pagina, tamano, buscar, cache_dashboard=True)
 
 
 @router.get("/ocupabilidad/ocupabilidad-proyectos", response_model=TicketsOcupabilidadTablaOut)
@@ -247,8 +269,7 @@ def obtener_ocupabilidad_proyectos(
     db: Session = Depends(get_sqlserver_db),
 ):
     _validar_semana(granularidad, semana_desde)
-    return tickets_report_times_service.obtener_tabla_ocupabilidad(
-        db, filtros, "proyecto", granularidad, semana_desde, pagina, tamano, buscar)
+    return tickets_report_times_service.obtener_tabla_ocupabilidad(db, filtros, 'proyecto', granularidad, semana_desde, pagina, tamano, buscar, cache_dashboard=True)
 
 
 @router.get("/ocupabilidad/ocupabilidad-resolutores-grafico", response_model=TicketsOcupabilidadGraficoOut)
@@ -257,7 +278,7 @@ def obtener_ocupabilidad_resolutores_grafico(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, "resolutor", limite)
+    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, 'resolutor', limite, cache_dashboard=True)
 
 
 @router.get("/ocupabilidad/ocupabilidad-proyectos-grafico", response_model=TicketsOcupabilidadGraficoOut)
@@ -266,4 +287,5 @@ def obtener_ocupabilidad_proyectos_grafico(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, "proyecto", limite)
+    return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, 'proyecto', limite, cache_dashboard=True)
+

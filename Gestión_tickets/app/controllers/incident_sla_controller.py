@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 from fastapi import (APIRouter,Depends,File,HTTPException,UploadFile,)
 from sqlalchemy.orm import Session
@@ -25,7 +26,10 @@ def importar_incident_sla(archivo: UploadFile = File(...), db: Session = Depends
     
 @router.get("/filters", response_model=IncidentSLAFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return incident_sla_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'incident_sla', 'filters', None, {},
+        lambda: incident_sla_service.obtener_opciones_filtros(db),
+    )
 
 
 #--------------------------------------------------------------------
@@ -67,9 +71,9 @@ def obtener_kpis(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_kpis(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'kpis', filtros, {},
+        lambda: incident_sla_service.obtener_kpis(db=db, filtros=filtros),
     )
 
 
@@ -79,9 +83,9 @@ def obtener_insights(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_insights(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'insights', filtros, {},
+        lambda: incident_sla_service.obtener_insights(db=db, filtros=filtros),
     )
 
 
@@ -95,9 +99,9 @@ def obtener_sla_solucion_tendencia(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_sla_solucion_tendencia(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'sla-solucion-tendencia', filtros, {},
+        lambda: incident_sla_service.obtener_sla_solucion_tendencia(db=db, filtros=filtros),
     )
 
 
@@ -107,9 +111,9 @@ def obtener_volumen_incidentes(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_volumen_incidentes(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'volumen-incidentes', filtros, {},
+        lambda: incident_sla_service.obtener_volumen_incidentes(db=db, filtros=filtros),
     )
 
 
@@ -123,9 +127,9 @@ def obtener_explorador_proyectos(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_explorador_proyectos(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'proyectos', filtros, {},
+        lambda: incident_sla_service.obtener_explorador_proyectos(db=db, filtros=filtros),
     )
 
 
@@ -139,9 +143,9 @@ def obtener_pareto_tipos(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_pareto_tipos(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'pareto-tipos', filtros, {},
+        lambda: incident_sla_service.obtener_pareto_tipos(db=db, filtros=filtros),
     )
 
 
@@ -151,9 +155,9 @@ def obtener_tendencia_incidentes(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_tendencia_incidentes(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'tendencia-incidentes', filtros, {},
+        lambda: incident_sla_service.obtener_tendencia_incidentes(db=db, filtros=filtros),
     )
 
 
@@ -167,9 +171,9 @@ def obtener_desempeno_resolutores(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_sla_service.obtener_desempeno_resolutores(
-        db=db,
-        filtros=filtros
+    return cached_consolidated_read(
+        db, 'incident_sla', 'resolutores', filtros, {},
+        lambda: incident_sla_service.obtener_desempeno_resolutores(db=db, filtros=filtros),
     )
 
 
@@ -202,9 +206,7 @@ def obtener_rendimiento_resolutores(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return incident_sla_service.obtener_rendimiento_resolutores(
-        db, filtros, pagina=pagina, tamano=tamano
-    )
+    return incident_sla_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 @router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
@@ -213,6 +215,5 @@ def obtener_tickets_por_resolutor(
     filtros: IncidentSLADashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return incident_sla_service.obtener_tickets_por_resolutor(
-        db, filtros, limite=tamano
-    )
+    return incident_sla_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+

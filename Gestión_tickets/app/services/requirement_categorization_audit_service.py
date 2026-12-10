@@ -1,5 +1,6 @@
 
 from __future__ import annotations
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 from collections.abc import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -266,6 +267,7 @@ def crear_ejecucion(
         )
 
         db.commit()
+        invalidate_sources_safely_after_commit("requirement_categorization_audit")
         db.refresh(ejecucion)
 
         return AuditRunOut.model_validate(ejecucion)
@@ -407,6 +409,7 @@ def crear_grupo(
         )
 
         db.commit()
+        invalidate_sources_safely_after_commit("requirement_categorization_audit")
         db.refresh(registro)
 
         return AuditGroupOut.model_validate(registro)
@@ -606,5 +609,3 @@ def obtener_opciones_filtros_grupo(
     )
 
     return AuditGroupFilterOptionsOut.model_validate(datos)
-
-

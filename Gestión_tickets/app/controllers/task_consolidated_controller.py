@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 import logging
 from datetime import date
 
@@ -55,7 +56,10 @@ def importar_task_consolidated(
 
 @router.get("/filters", response_model=TaskConsolidatedFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return task_consolidated_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'filters', None, {},
+        lambda: task_consolidated_service.obtener_opciones_filtros(db),
+    )
 
 
 def _obtener_filtros_dashboard(
@@ -97,7 +101,10 @@ def obtener_kpis(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_kpis(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'kpis', filtros, {},
+        lambda: task_consolidated_service.obtener_kpis(db, filtros),
+    )
 
 # Volumen Mensual de Tickets Tareas 
 @router.get("/volumen-mensual", response_model=list[TaskConsolidatedVolumenItem])
@@ -105,7 +112,10 @@ def obtener_volumen_mensual(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_volumen_mensual(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'volumen-mensual', filtros, {},
+        lambda: task_consolidated_service.obtener_volumen_mensual(db, filtros),
+    )
 
 # Explorador por Proyectos
 @router.get("/proyectos", response_model=list[TaskConsolidatedProyectoItem])
@@ -113,7 +123,10 @@ def obtener_proyectos(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_proyectos(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'proyectos', filtros, {},
+        lambda: task_consolidated_service.obtener_proyectos(db, filtros),
+    )
 
 # Distribución por Tipo de Tareas
 @router.get("/tipos", response_model=list[TaskConsolidatedTipoItem])
@@ -122,7 +135,10 @@ def obtener_tipos(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_tipos(db, filtros, limite=limite)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'tipos', filtros, {'limite': limite},
+        lambda: task_consolidated_service.obtener_tipos(db, filtros, limite=limite),
+    )
 
 # Distribución por Prioridad
 @router.get("/prioridades", response_model=list[TaskConsolidatedPrioridadItem])
@@ -130,7 +146,10 @@ def obtener_prioridades(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_prioridades(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'prioridades', filtros, {},
+        lambda: task_consolidated_service.obtener_prioridades(db, filtros),
+    )
 
 # Top 10: Tickets por Proyecto y Mes
 @router.get("/top-proyectos", response_model=TaskConsolidatedTopProyectosOut)
@@ -138,7 +157,10 @@ def obtener_top_proyectos(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_top_proyectos(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'top-proyectos', filtros, {},
+        lambda: task_consolidated_service.obtener_top_proyectos(db, filtros),
+    )
 
 # N.º de Tareas por Prioridad
 @router.get("/prioridad-mensual", response_model=list[TaskConsolidatedPrioridadMensualItem])
@@ -146,7 +168,10 @@ def obtener_prioridad_mensual(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_prioridad_mensual(db, filtros)
+    return cached_consolidated_read(
+        db, 'task_consolidated', 'prioridad-mensual', filtros, {},
+        lambda: task_consolidated_service.obtener_prioridad_mensual(db, filtros),
+    )
 
 # Tabla Tickets
 @router.get("/tickets", response_model=TaskConsolidatedTicketsOut)
@@ -170,9 +195,7 @@ def obtener_rendimiento_resolutores(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_rendimiento_resolutores(
-        db, filtros, pagina=pagina, tamano=tamano
-    )
+    return task_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 @router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
@@ -181,6 +204,5 @@ def obtener_tickets_por_resolutor(
     filtros: TaskConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return task_consolidated_service.obtener_tickets_por_resolutor(
-        db, filtros, limite=tamano
-    )
+    return task_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+

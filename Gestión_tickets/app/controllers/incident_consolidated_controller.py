@@ -1,3 +1,4 @@
+from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from datetime import date
 from fastapi import (APIRouter,Depends,File,HTTPException, Query,UploadFile,)
 from sqlalchemy.orm import Session
@@ -37,7 +38,11 @@ def importar_incident_consolidated(archivo: UploadFile = File(...), db: Session 
 
 @router.get("/filters",response_model=IncidentConsolidatedFiltersOut)
 def obtener_opciones_filtros(db: Session = Depends(get_sqlserver_db)):
-    return incident_consolidated_service.obtener_opciones_filtros(db)
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_opciones_filtros', None,
+        {},
+        lambda: incident_consolidated_service.obtener_opciones_filtros(db),
+    )
 
 
 #--------------------------------------------------------------------
@@ -87,8 +92,10 @@ def obtener_kpis(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_kpis(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_kpis', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_kpis(db, filtros),
     )
 
 
@@ -102,8 +109,10 @@ def obtener_volumen_mensual(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_volumen_mensual(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_volumen_mensual', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_volumen_mensual(db, filtros),
     )
 
 
@@ -114,8 +123,10 @@ def obtener_tipos(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_tipos(
-        db,filtros,limite=limite
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_tipos', filtros,
+        {'limite': limite},
+        lambda: incident_consolidated_service.obtener_tipos(db, filtros, limite=limite),
     )
 
 
@@ -131,9 +142,7 @@ def obtener_rendimiento_resolutores(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_rendimiento_resolutores(
-        db,filtros,pagina=pagina,tamano=tamano
-    ) 
+    return incident_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 #Número de Tickets por Resolutor
@@ -143,9 +152,7 @@ def obtener_tickets_por_resolutor(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_tickets_por_resolutor(
-        db,filtros,limite=tamano
-    )
+    return incident_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
 
 
 #--------------------------------------------------------------------
@@ -158,8 +165,10 @@ def obtener_proyectos(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_proyectos(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_proyectos', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_proyectos(db, filtros),
     )
 
 
@@ -169,8 +178,10 @@ def obtener_top_proyectos(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_top_proyectos(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_top_proyectos', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_top_proyectos(db, filtros),
     )
 
 
@@ -180,8 +191,10 @@ def obtener_prioridad_mensual(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_prioridad_mensual(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_prioridad_mensual', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_prioridad_mensual(db, filtros),
     )
 
 
@@ -198,8 +211,10 @@ def obtener_explorador_descripciones(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_explorador_descripciones(
-        db,filtros,pagina=pagina,tamano=tamano,buscar=buscar
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_explorador_descripciones', filtros,
+        {'buscar': buscar, 'pagina': pagina, 'tamano': tamano},
+        lambda: incident_consolidated_service.obtener_explorador_descripciones(db, filtros, pagina=pagina, tamano=tamano, buscar=buscar),
     )
 
 
@@ -212,8 +227,10 @@ def obtener_detalle_eventos_tecnicos(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_detalle_eventos_tecnicos(
-        db,filtros,pagina=pagina,tamano=tamano,buscar=buscar
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_detalle_eventos_tecnicos', filtros,
+        {'buscar': buscar, 'pagina': pagina, 'tamano': tamano},
+        lambda: incident_consolidated_service.obtener_detalle_eventos_tecnicos(db, filtros, pagina=pagina, tamano=tamano, buscar=buscar),
     )
 
 
@@ -224,8 +241,10 @@ def obtener_incidentes_porcentajes(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_incidentes_porcentajes(
-        db,filtros,limite=limite
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_incidentes_porcentajes', filtros,
+        {'limite': limite},
+        lambda: incident_consolidated_service.obtener_incidentes_porcentajes(db, filtros, limite=limite),
     )
 
 
@@ -239,8 +258,10 @@ def obtener_prioridades(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_prioridades(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_prioridades', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_prioridades(db, filtros),
     )
 
 
@@ -250,8 +271,10 @@ def obtener_top_descripciones_proyectos(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_top_descripciones_proyectos(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_top_descripciones_proyectos', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_top_descripciones_proyectos(db, filtros),
     )
 
 
@@ -261,8 +284,10 @@ def obtener_top_detalles(
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_top_detalles(
-        db,filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_top_detalles', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_top_detalles(db, filtros),
     )
 
 
@@ -293,9 +318,10 @@ def obtener_atribucion_incidentes(
     ),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_atribucion_incidentes(
-        db,
-        filtros
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_atribucion_incidentes', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_atribucion_incidentes(db, filtros),
     )
 
 
@@ -344,12 +370,10 @@ def obtener_distribucion_ajustada_causas(
     ),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return (
-        incident_consolidated_service
-        .obtener_distribucion_ajustada_causas(
-            db=db,
-            filtros=filtros
-        )
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_distribucion_ajustada_causas', filtros,
+        {},
+        lambda: incident_consolidated_service.obtener_distribucion_ajustada_causas(db=db, filtros=filtros),
     )
 
 
@@ -363,13 +387,10 @@ def obtener_principales_hallazgos(
     ),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return (
-        incident_consolidated_service
-        .obtener_principales_hallazgos(
-            db=db,
-            filtros=filtros,
-            incluir_servidores=incluir_servidores
-        )
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_principales_hallazgos', filtros,
+        {'incluir_servidores': incluir_servidores},
+        lambda: incident_consolidated_service.obtener_principales_hallazgos(db=db, filtros=filtros, incluir_servidores=incluir_servidores),
     )
 
 
@@ -386,10 +407,10 @@ def obtener_conclusiones(
     ),
     db: Session = Depends(get_sqlserver_db)
 ):
-    return incident_consolidated_service.obtener_conclusiones(
-        db=db,
-        filtros=filtros,
-        incluir_servidores=incluir_servidores
+    return cached_consolidated_read(
+        db, 'incident_consolidated', 'obtener_conclusiones', filtros,
+        {'incluir_servidores': incluir_servidores},
+        lambda: incident_consolidated_service.obtener_conclusiones(db=db, filtros=filtros, incluir_servidores=incluir_servidores),
     )
 
 

@@ -1,5 +1,6 @@
 
 from __future__ import annotations
+from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 import logging
 from collections import Counter
 from dataclasses import dataclass
@@ -156,6 +157,7 @@ class AuditRunner:
                 raise ValueError("La ejecución ya fue iniciada o no está pendiente")
 
             db.commit()
+            invalidate_sources_safely_after_commit("requirement_categorization_audit")
             return grupo,desde,hasta
 
 
@@ -408,6 +410,7 @@ class AuditRunner:
             )
 
             db.commit()
+            invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
 
 
@@ -436,6 +439,7 @@ class AuditRunner:
             }
 
             db.commit()
+            invalidate_sources_safely_after_commit("requirement_categorization_audit")
             return resumen
 
     def _registrar_fallo(self,run_id: int) -> None:
@@ -452,6 +456,7 @@ class AuditRunner:
                         error_message="Error técnico en el procesamiento. Revisar los registros del backend.",
                     )
                     db.commit()
+                    invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
         except Exception:
             logger.exception("No fue posible registrar el fallo de la ejecución %s",run_id)
@@ -479,6 +484,7 @@ class AuditRunner:
                     engine_version="2.3.2-dba-hybrid-candidates",
                 )
                 db.commit()
+                invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
             cursor = None
 
@@ -500,6 +506,3 @@ class AuditRunner:
             logger.exception("Error durante la auditoría %s",run_id)
             self._registrar_fallo(run_id)
             raise
-
-
-
