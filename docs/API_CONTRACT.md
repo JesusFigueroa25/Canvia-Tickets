@@ -8,6 +8,31 @@ Las rutas aquí se expresan tal como las publica FastAPI, sin prefijo `/api`. En
 
 En las tablas, los parámetros de una clase `*DashboardFilters` inyectada mediante `Depends` son query parameters. Las listas se tipan como repetibles/lista en FastAPI; el formato concreto de serialización de varios valores debe confirmarse con cada `HttpParams` consumidor.
 
+## Registro consolidado al 09/12/2026
+
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+14 routers incluidos desde [main.py](../Gestión_tickets/app/main.py), 163 operaciones de router y GET raíz: **164 pares únicos**. La edición amplía 112 pares documentados con 52 faltantes; excluye rutas automáticas OpenAPI/docs. No se importó la aplicación.
+
+| Router | Prefijo | Operaciones | Uso / consumidor |
+| --- | --- | ---: | --- |
+| [ai_chat_controller.py](../Gestión_tickets/app/controllers/ai_chat_controller.py) | `/ai-chat` | 4 | ai-chat.service.ts |
+| [auth_controller.py](../Gestión_tickets/app/controllers/auth_controller.py) | `/auth` | 1 | Autenticación; user.service.ts |
+| [change_consolidated_controller.py](../Gestión_tickets/app/controllers/change_consolidated_controller.py) | `/change-consolidated` | 17 | change-consolidated.service.ts |
+| [daily_report_controller.py](../Gestión_tickets/app/controllers/daily_report_controller.py) | `/daily-report` | 6 | daily-report.service.ts |
+| [etl_test_controller.py](../Gestión_tickets/app/controllers/etl_test_controller.py) | `/etl-test` | 2 | Prueba SQLite; sin consumidor Angular identificado |
+| [home_controller.py](../Gestión_tickets/app/controllers/home_controller.py) | `/home` | 1 | home.service.ts |
+| [incident_consolidated_controller.py](../Gestión_tickets/app/controllers/incident_consolidated_controller.py) | `/incident-consolidated` | 26 | incident-consolidated.service.ts |
+| [incident_sla_controller.py](../Gestión_tickets/app/controllers/incident_sla_controller.py) | `/incident-sla` | 13 | incident-sla.service.ts |
+| [requirement_categorization_audit_controller.py](../Gestión_tickets/app/controllers/requirement_categorization_audit_controller.py) | `/requirement-categorization-audit` | 17 | requirement-categorization-audit.service.ts |
+| [requirement_consolidated_controller.py](../Gestión_tickets/app/controllers/requirement_consolidated_controller.py) | `/requirement-consolidated` | 19 | requirement-consolidated.service.ts |
+| [requirement_sla_controller.py](../Gestión_tickets/app/controllers/requirement_sla_controller.py) | `/requirement-sla` | 22 | requirement-sla.service.ts |
+| [task_consolidated_controller.py](../Gestión_tickets/app/controllers/task_consolidated_controller.py) | `/task-consolidated` | 12 | task-consolidated.service.ts |
+| [tickets_manual_updates_controller.py](../Gestión_tickets/app/controllers/tickets_manual_updates_controller.py) | `/tickets-manual-updates` | 8 | Importación y Atención Paralela; tickets-manual-updates.service.ts |
+| [tickets_report_times_controller.py](../Gestión_tickets/app/controllers/tickets_report_times_controller.py) | `/tickets-report-times` | 15 | tickets-report-times.service.ts |
+
+GET raíz es auxiliar de estado, sin cliente Angular identificado, y no verifica BD ni IA. Los demás routers funcionales incluyen lectura y operaciones de escritura: POST de importación, chat y auditorías pueden producir efectos.
+
 ## Inventario de endpoints
 
 ### Base, autenticación y panel
@@ -112,7 +137,7 @@ Las consultas reciben `RequirementConsolidatedDashboardFilters`, salvo cuando se
 | `GET /requirement-consolidated/top-proyectos` | filtros consolidados | `RequirementConsolidatedTopProyectosOut` | Ídem |
 | `GET /requirement-consolidated/prioridad-mensual` | filtros consolidados | `list[RequirementConsolidatedPrioridadMensualItem]` | Ídem |
 | `GET /requirement-consolidated/tickets` | filtros; `pagina` ≥ 1 (default 1); `tamano` 1–100 (default 10) | `RequirementConsolidatedTicketsOut` | Ídem |
-| `GET /requirement-consolidated/productividad-proyectos` | filtros; `granularidad` ∈ `dia|semana|mes` (default `mes`); `limite_grafico` 1–20 (default 10); `pagina` ≥ 1; `tamano` 1–100 (default 25) | `RequirementProductividadOut` | Ídem |
+| `GET /requirement-consolidated/productividad-proyectos` | filtros; `granularidad` ∈ `dia\|semana\|mes` (default `mes`); `limite_grafico` 1–20 (default 10); `pagina` ≥ 1; `tamano` 1–100 (default 25) | `RequirementProductividadOut` | Ídem |
 | `GET /requirement-consolidated/dotacion-resolutores` | filtros; `pagina` ≥ 1; `tamano` 1–100 (default 25); `limite_grafico` 1–20 (default 10) | `RequirementDotacionOut` | Ídem |
 | `GET /requirement-consolidated/atencion-paralela` | filtros; `pagina`, `tamano` 1–100 (default 25), `limite_grafico` 1–30 (default 10), `resolutor` opcional (máx. 150) | `RequirementAtencionParalelaOut` | Ídem |
 | `GET /requirement-consolidated/actualizaciones-manuales` | filtros; paginación como atención paralela; `resolutor` opcional (máx. 150) | `RequirementActualizacionesManualesOut` | Ídem |
@@ -192,19 +217,150 @@ El envío de mensaje se procesa en `app/services/ai/chat_service.py`. Ese flujo 
 
 El ETL de prueba acepta los tipos `incident_sla`, `requirement_sla`, `incident_consolidated` y `requirement_consolidated`. No es el endpoint de importación productiva de SQL Server.
 
+## Operaciones incorporadas al inventario
+
+Las siguientes tablas completan las 52 operaciones ausentes de la edición anterior. Las expresiones de parámetros conservan tipos, defaults y límites declarados; `query filtros: Modelo` remite al constructor de filtros del mismo controlador. Los objetos de sesión quedan excluidos.
+
+### Cambios Consolidados
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/change_consolidated_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `POST /change-consolidated/import` | `multipart archivo: UploadFile requerido` | `ConsolidatedImportOut` |
+| `GET /change-consolidated/filters` | — | `ChangeConsolidatedFiltersOut` |
+| `GET /change-consolidated/kpis` | `query filtros: ChangeConsolidatedDashboardFilters` | `ChangeConsolidatedKPIOut` |
+| `GET /change-consolidated/volumen-mensual` | `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedVolumenItem]` |
+| `GET /change-consolidated/proyectos` | `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedProyectoItem]` |
+| `GET /change-consolidated/tipos` | `limite: int = Query(10, ge=1, le=100)`; `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedTipoItem]` |
+| `GET /change-consolidated/categorias` | `limite: int = Query(10, ge=1, le=100)`; `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedCategoriaItem]` |
+| `GET /change-consolidated/prioridades` | `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedPrioridadItem]` |
+| `GET /change-consolidated/top-proyectos` | `query filtros: ChangeConsolidatedDashboardFilters` | `ChangeConsolidatedTopProyectosOut` |
+| `GET /change-consolidated/prioridad-mensual` | `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedPrioridadMensualItem]` |
+| `GET /change-consolidated/tickets` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(10, ge=1, le=100)`; `query filtros: ChangeConsolidatedDashboardFilters` | `ChangeConsolidatedTicketsOut` |
+| `GET /change-consolidated/actividades-bd` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(10, ge=1, le=100)`; `incluir_solo_validacion: bool = Query(True)`; `query filtros: ChangeConsolidatedDashboardFilters` | `ChangeConsolidatedActividadesBDOut` |
+| `GET /change-consolidated/horas-por-cambio` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(10, ge=1, le=100)`; `incluir_solo_validacion: bool = Query(True)`; `query filtros: ChangeConsolidatedDashboardFilters` | `ChangeConsolidatedHorasCambioOut` |
+| `GET /change-consolidated/horas-por-resolutor` | `incluir_solo_validacion: bool = Query(True)`; `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedHorasResolutorItem]` |
+| `GET /change-consolidated/horas-mensuales` | `incluir_solo_validacion: bool = Query(True)`; `query filtros: ChangeConsolidatedDashboardFilters` | `list[ChangeConsolidatedHorasMensualesItem]` |
+| `GET /change-consolidated/rendimiento-resolutores` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(20, ge=1, le=100)`; `query filtros: ChangeConsolidatedDashboardFilters` | `ResolverRendimientoOut` |
+| `GET /change-consolidated/tickets-por-resolutor` | `tamano: int = Query(5, ge=1, le=20)`; `query filtros: ChangeConsolidatedDashboardFilters` | `ResolverTicketsPorResolutorOut` |
+
+### IA contextual de Incidentes Consolidados
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/incident_consolidated_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `POST /incident-consolidated/ia/diagnostico-tendencias` | `body JSON DiagnosticoTendenciasIAIn` | `DiagnosticoTendenciasIAOut` |
+| `POST /incident-consolidated/ia/mitigacion-alertas` | `body JSON MitigacionAlertasIAIn` | `MitigacionAlertasIAOut` |
+
+### Resolutores de Incidentes SLA
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/incident_sla_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `GET /incident-sla/rendimiento-resolutores` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(20, ge=1, le=100)`; `query filtros: IncidentSLADashboardFilters` | `ResolverRendimientoOut` |
+| `GET /incident-sla/tickets-por-resolutor` | `tamano: int = Query(5, ge=1, le=20)`; `query filtros: IncidentSLADashboardFilters` | `ResolverTicketsPorResolutorOut` |
+
+### Resolutores y Ocupabilidad DBA de Requerimientos
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/requirement_consolidated_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `GET /requirement-consolidated/rendimiento-resolutores` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(20, ge=1, le=100)`; `query filtros: RequirementConsolidatedDashboardFilters` | `ResolverRendimientoOut` |
+| `GET /requirement-consolidated/tickets-por-resolutor` | `tamano: int = Query(5, ge=1, le=20)`; `query filtros: RequirementConsolidatedDashboardFilters` | `ResolverTicketsPorResolutorOut` |
+| `GET /requirement-consolidated/volumen-mensual-tipos` | `filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos")`; `query filtros: RequirementConsolidatedDashboardFilters` | `RequirementOcupabilidadMensualOut` |
+| `GET /requirement-consolidated/horas-por-tipo` | `filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos")`; `query filtros: RequirementConsolidatedDashboardFilters` | `RequirementOcupabilidadHorasTipoOut` |
+| `GET /requirement-consolidated/horas-clientes-tipos` | `filtro_pam: Literal["todos", "con_pam", "sin_pam"] = Query("todos")`; `limite: int = Query(5, ge=1, le=100)`; `query filtros: RequirementConsolidatedDashboardFilters` | `RequirementOcupabilidadClientesOut` |
+
+### Resolutores de Requerimientos SLA
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/requirement_sla_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `GET /requirement-sla/rendimiento-resolutores` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(20, ge=1, le=100)`; `query filtros: RequirementSLADashboardFilters` | `ResolverRendimientoOut` |
+| `GET /requirement-sla/tickets-por-resolutor` | `tamano: int = Query(5, ge=1, le=20)`; `query filtros: RequirementSLADashboardFilters` | `ResolverTicketsPorResolutorOut` |
+
+### Resolutores de Tareas Consolidadas
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/task_consolidated_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `GET /task-consolidated/rendimiento-resolutores` | `pagina: int = Query(1, ge=1)`; `tamano: int = Query(20, ge=1, le=100)`; `query filtros: TaskConsolidatedDashboardFilters` | `ResolverRendimientoOut` |
+| `GET /task-consolidated/tickets-por-resolutor` | `tamano: int = Query(5, ge=1, le=20)`; `query filtros: TaskConsolidatedDashboardFilters` | `ResolverTicketsPorResolutorOut` |
+
+### Atención Paralela
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/tickets_manual_updates_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `GET /tickets-manual-updates/filters` | `query filtros: TicketsParallelFilters` | `TicketsParallelFiltersOut` |
+| `GET /tickets-manual-updates/kpis` | `query filtros: TicketsParallelFilters` | `TicketsParallelKPIOut` |
+| `GET /tickets-manual-updates/resumen-ejecutivo-mensual` | `query filtros: TicketsParallelFilters` | `list[TicketsParallelMonthlyItem]` |
+| `GET /tickets-manual-updates/paralelos-resolutores` | `pagina: int \| None = Query(default=None, ge=1, description="Página de entidades; si se omite con tamano, usa 1.")`; `tamano: int \| None = Query(default=None, ge=1, le=100, description="Entidades por página; si se omite con pagina, usa 10.")`; `query filtros: TicketsParallelFilters` | `list[TicketsParallelResolverItem] \| TicketsParallelResolverPage` |
+| `GET /tickets-manual-updates/paralelos-tickets` | `pagina: int = Query(default=1, ge=1)`; `tamano: int = Query(default=25, ge=1, le=100)`; `tipo_ticket_local: TipoTicketParalelo \| None = None`; `resolutor_busqueda: str \| None = Query( default=None, max_length=300 )`; `query filtros: TicketsParallelFilters` | `TicketsParallelTicketsOut` |
+| `GET /tickets-manual-updates/paralelos-tickets/{ticket_id}/detalle` | `ticket_id: str`; `resolutor: str = Query(..., min_length=1, max_length=300)`; `tipo_ticket: TipoTicketParalelo = Query(...)`; `query filtros: TicketsParallelFilters` | `TicketsParallelDetailOut` |
+| `GET /tickets-manual-updates/paralelos-proyectos` | `pagina: int \| None = Query(default=None, ge=1, description="Página de entidades; si se omite con tamano, usa 1.")`; `tamano: int \| None = Query(default=None, ge=1, le=100, description="Entidades por página; si se omite con pagina, usa 10.")`; `query filtros: TicketsParallelFilters` | `list[TicketsParallelProjectItem] \| TicketsParallelProjectPage` |
+
+### Report Times y Ocupabilidad general
+
+Fuente: [controlador](../Gestión_tickets/app/controllers/tickets_report_times_controller.py).
+
+| Método y ruta | Parámetros HTTP | Respuesta declarada |
+| --- | --- | --- |
+| `POST /tickets-report-times/import` | `multipart archivo: UploadFile requerido` | `TicketsReportTimesImportOut` |
+| `GET /tickets-report-times/filters` | `grupo_resolutor: str \| None = Query(default="BASE DE DATOS Y EBS", max_length=150)` | `TicketsReportTimesFiltersOut` |
+| `GET /tickets-report-times/kpis` | `query filtros: TicketsReportTimesDashboardFilters` | `TicketsReportTimesKPIOut` |
+| `GET /tickets-report-times/volumen-mensual` | `query filtros: TicketsReportTimesDashboardFilters` | `list[TicketsReportTimesVolumenItem]` |
+| `GET /tickets-report-times/tiempos-resolutores` | `pagina: int = Query(default=1, ge=1)`; `tamano: int = Query(default=25, ge=1, le=100)`; `query filtros: TicketsReportTimesDashboardFilters` | `TicketsReportTimesResolverTablaOut` |
+| `GET /tickets-report-times/tiempos-resolutores-grafico` | `limite: int = Query(default=10, ge=1, le=30)`; `query filtros: TicketsReportTimesDashboardFilters` | `TicketsReportTimesGraficoOut` |
+| `GET /tickets-report-times/tiempos-proyectos` | `pagina: int = Query(default=1, ge=1)`; `tamano: int = Query(default=25, ge=1, le=100)`; `query filtros: TicketsReportTimesDashboardFilters` | `TicketsReportTimesProjectTablaOut` |
+| `GET /tickets-report-times/tiempos-proyectos-grafico` | `limite: int = Query(default=10, ge=1, le=30)`; `query filtros: TicketsReportTimesDashboardFilters` | `TicketsReportTimesGraficoOut` |
+| `GET /tickets-report-times/ocupabilidad/filters-ocupabilidad` | `grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS"` | `TicketsOcupabilidadFiltrosOut` |
+| `GET /tickets-report-times/ocupabilidad/kpis-ocupabilidad` | `query filtros: TicketsOcupabilidadFiltros` | `TicketsOcupabilidadKPIOut` |
+| `GET /tickets-report-times/ocupabilidad/volumen-mensual` | `query filtros: TicketsOcupabilidadFiltros` | `list[TicketsReportTimesVolumenItem]` |
+| `GET /tickets-report-times/ocupabilidad/ocupabilidad-resolutores` | `granularidad: Literal["semanal", "mensual"] = "mensual"`; `semana_desde: date \| None = None`; `pagina: int = Query(default=1, ge=1)`; `tamano: int = Query(default=25, ge=1, le=100)`; `buscar: str = Query(default="", max_length=300)`; `query filtros: TicketsOcupabilidadFiltros` | `TicketsOcupabilidadTablaOut` |
+| `GET /tickets-report-times/ocupabilidad/ocupabilidad-proyectos` | `granularidad: Literal["semanal", "mensual"] = "mensual"`; `semana_desde: date \| None = None`; `pagina: int = Query(default=1, ge=1)`; `tamano: int = Query(default=25, ge=1, le=100)`; `buscar: str = Query(default="", max_length=300)`; `query filtros: TicketsOcupabilidadFiltros` | `TicketsOcupabilidadTablaOut` |
+| `GET /tickets-report-times/ocupabilidad/ocupabilidad-resolutores-grafico` | `limite: int \| None = Query(default=None, ge=1, le=1000)`; `query filtros: TicketsOcupabilidadFiltros` | `TicketsOcupabilidadGraficoOut` |
+| `GET /tickets-report-times/ocupabilidad/ocupabilidad-proyectos-grafico` | `limite: int \| None = Query(default=None, ge=1, le=1000)`; `query filtros: TicketsOcupabilidadFiltros` | `TicketsOcupabilidadGraficoOut` |
+
 ## Filtros de consulta compartidos
 
 Todos los filtros enumerados abajo son opcionales salvo que un tipo o validación lo restrinja. En endpoints que los reciben mediante `Depends`, los campos se exponen como query parameters, no como JSON body.
 
 | Modelo Pydantic | Query fields |
 |---|---|
-| `IncidentSLADashboardFilters` | `desde`, `hasta`, `grupo_resolutor`, `prioridad`, `proyecto`, `tipo_incidente` (lista), `periodo` (`YYYY-MM`), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
-| `RequirementSLADashboardFilters` | `desde`, `hasta`, `grupo_resolutor`, `prioridad`, `categoria`, `proyecto`, `tipo_requerimiento` (lista), `condicion_dia`, `sla_solucion_condicion`, `periodo` (`YYYY-MM`), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
+| `IncidentSLADashboardFilters` | `nombre_resolutor` (máx. 150), `desde`, `hasta`, `grupo_resolutor`, `prioridad`, `proyecto`, `tipo_incidente` (lista), `periodo` (`YYYY-MM`), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
+| `RequirementSLADashboardFilters` | `nombre_resolutor` (máx. 150), `desde`, `hasta`, `grupo_resolutor`, `prioridad`, `categoria`, `proyecto`, `tipo_requerimiento` (lista), `condicion_dia`, `sla_solucion_condicion`, `periodo` (`YYYY-MM`), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
 | `IncidentConsolidatedDashboardFilters` | `desde`, `hasta`, `prioridad`, `motivo_estado`, `motivo_resolucion`, `grupo_resolutor`, `proyecto`, `proyectos_excluidos` (lista), `nombre_resolutor`, `descripcion`, `periodo` (`YYYY-MM`), `tipo_incidente` (lista), `detalle_id`, `ticket_id` |
-| `RequirementConsolidatedDashboardFilters` | `desde`, `hasta`, `prioridad`, `motivo_estado`, `motivo_resolucion`, `grupo_resolutor`, `proyecto`, `periodo` (`YYYY-MM`), `tipo_requerimiento` (lista), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
-| `TaskConsolidatedDashboardFilters` | `desde`, `hasta`, `prioridad`, `motivo_estado`, `grupo_resolutor`, `proyecto`, `proyectos_excluidos` (lista), `periodo` (`YYYY-MM`), `tipo_tarea` (lista), `ticket_id` (máx. 20) |
+| `RequirementConsolidatedDashboardFilters` | `nombre_resolutor` (máx. 150), `desde`, `hasta`, `prioridad`, `motivo_estado`, `motivo_resolucion`, `grupo_resolutor`, `proyecto`, `periodo` (`YYYY-MM`), `tipo_requerimiento` (lista), `proyectos_excluidos` (lista), `ticket_id` (máx. 20) |
+| `TaskConsolidatedDashboardFilters` | `nombre_resolutor` (máx. 150), `desde`, `hasta`, `prioridad`, `motivo_estado`, `grupo_resolutor`, `proyecto`, `proyectos_excluidos` (lista), `periodo` (`YYYY-MM`), `tipo_tarea` (lista), `ticket_id` (máx. 20) |
 | `DailyReportDashboardFilters` | `desde`, `hasta`, `grupo_resolutor`, `proyecto` |
 | `AuditDashboardFilters` | `desde`, `hasta`, `grupo_resolutor`, `proyecto`, `resultado`, `motivo_resolucion`, `mes` (`YYYY-MM`), `nombre_resolutor`, `ticket_id` |
+
+
+### Constructores vigentes de query parameters
+
+La tabla siguiente precisa los tipos/defaults/restricciones de los filtros inyectados. `Query` y `Field` son declaraciones estáticas, no pruebas de validación ejecutadas. Las listas se envían con claves repetidas mediante `HttpParams.append` en los clientes nuevos. La serialización y compatibilidad completa en una instancia siguen [Por confirmar].
+
+| Controlador / constructor | Declaración de parámetros HTTP |
+| --- | --- |
+| `change_consolidated_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `prioridad: str \| None = None`; `motivo: str \| None = None`; `grupo_resolutor: str \| None = None`; `estado: str \| None = None`; `proyecto: str \| None = None`; `periodo: str \| None = Query( default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$", )`; `tipo_cambio: list[str] \| None = Query(default=None)`; `proyectos_excluidos: list[str] \| None = Query(default=None)`; `nombre_resolutor: str \| None = Query(default=None, max_length=150)`; `ticket_id: str \| None = Query(default=None, max_length=20)` |
+| `daily_report_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: str \| None = Query(default=None, max_length=150)`; `proyecto: str \| None = Query(default=None, max_length=200)` |
+| `incident_consolidated_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `prioridad: str \| None = None`; `motivo_estado: str \| None = None`; `motivo_resolucion: str \| None = None`; `grupo_resolutor: str \| None = None`; `proyecto: str \| None = None`; `nombre_resolutor: str \| None = None`; `descripcion: str \| None = None`; `periodo: str \| None = Query(default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$")`; `tipo_incidente: list[str] \| None = Query(default=None)`; `detalle_id: str \| None = Query(default=None, max_length=20)`; `proyectos_excluidos: list[str] \| None = Query(default=None)`; `ticket_id: str \| None = Query(default=None, max_length=20)` |
+| `incident_sla_controller.py / _obtener_filtros_dashboard` | `desde: Optional[date] = None`; `hasta: Optional[date] = None`; `grupo_resolutor: Optional[str] = None`; `prioridad: Optional[str] = None`; `proyecto: Optional[str] = None`; `tipo_incidente: Optional[list[str]] = Query(default=None)`; `periodo: Optional[str] = Query( default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$" )`; `proyectos_excluidos: Optional[list[str]] = Query(default=None)`; `nombre_resolutor: str \| None = Query(default=None, max_length=150)`; `ticket_id: Optional[str] = Query(default=None, max_length=20)` |
+| `requirement_categorization_audit_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: str \| None = None`; `proyecto: str \| None = None`; `resultado: CategorizationStatus \| None = None`; `motivo_resolucion: str \| None = None`; `mes: str \| None = Query( default=None, pattern=r"^\d{4}-(0[1-9]\|1[0-2])$", )`; `nombre_resolutor: str \| None = None`; `ticket_id: str \| None = None` |
+| `requirement_consolidated_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `prioridad: str \| None = None`; `motivo_estado: str \| None = None`; `motivo_resolucion: str \| None = None`; `grupo_resolutor: str \| None = None`; `proyecto: str \| None = None`; `periodo: str \| None = Query( default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$" )`; `tipo_requerimiento: list[str] \| None = Query(default=None)`; `proyectos_excluidos: list[str] \| None = Query(default=None)`; `nombre_resolutor: str \| None = Query(default=None, max_length=150)`; `ticket_id: str \| None = Query(default=None, max_length=20)` |
+| `requirement_sla_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: str \| None = None`; `prioridad: str \| None = None`; `categoria: str \| None = None`; `proyecto: str \| None = None`; `tipo_requerimiento: Optional[list[str]] = Query(default=None)`; `condicion_dia: Literal["Lun-Vie","Fuera Horario","Fin Sem."] \| None = None`; `sla_solucion_condicion: Literal["Cumplido","No cumplido"] \| None = None`; `periodo: str \| None = Query( default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$" )`; `proyectos_excluidos: Optional[list[str]] = Query(default=None)`; `nombre_resolutor: str \| None = Query(default=None, max_length=150)`; `ticket_id: str \| None = Query(default=None, max_length=20)` |
+| `task_consolidated_controller.py / _obtener_filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `prioridad: str \| None = None`; `motivo_estado: str \| None = None`; `grupo_resolutor: str \| None = None`; `proyecto: str \| None = None`; `periodo: str \| None = Query( default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$", )`; `tipo_tarea: list[str] \| None = Query(default=None)`; `proyectos_excluidos: list[str] \| None = Query(default=None)`; `nombre_resolutor: str \| None = Query(default=None, max_length=150)`; `ticket_id: str \| None = Query(default=None, max_length=20)` |
+| `tickets_manual_updates_controller.py / _filtros_paralelos` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: str \| None = Query(default="BASE DE DATOS Y EBS", max_length=150)`; `prioridad: str \| None = Query(default=None, max_length=30)`; `motivo: str \| None = Query(default=None, max_length=250)`; `proyectos: list[str] \| None = Query(default=None)`; `todos_proyectos: bool = False`; `ticket_type: TipoTicketParalelo \| None = None` |
+| `tickets_report_times_controller.py / _filtros_dashboard` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: str \| None = Query(default="BASE DE DATOS Y EBS", max_length=150)`; `periodo: str \| None = Query(default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$")`; `proyectos: list[str] \| None = Query(default=None)`; `todos_proyectos: bool = False` |
+| `tickets_report_times_controller.py / _filtros_ocupabilidad` | `desde: date \| None = None`; `hasta: date \| None = None`; `grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS"`; `periodo: str \| None = Query(default=None, pattern=r"^(19\|20)\d{2}-(0[1-9]\|1[0-2])$")`; `proyectos: list[str] \| None = Query(default=None)`; `todos_proyectos: bool = False` |
 
 ## Schemas y modelos de datos del contrato
 
@@ -249,4 +405,50 @@ La llamada externa requiere conectividad, SDK instalado y configuración válida
 3. Confirmar autenticación/autorización efectiva por endpoint. El login emite JWT; la revisión de rutas no demuestra que todas las demás rutas lo exijan.
 4. Confirmar el inventario contra OpenAPI de la instancia desplegada y verificar rutas que puedan añadirse fuera de los controladores inspeccionados.
 5. Verificar semántica y errores HTTP de todos los endpoints con un entorno de prueba; esta documentación refleja código, no pruebas de contrato ejecutadas.
-6. Confirmar configuración de OpenAI por entorno y manejo de datos enviados al proveedor. No se documentan valores ni modelos específicos.
+6. Confirmar configuración de OpenAI por entorno y manejo de datos enviados al proveedor. No se documentan valores efectivos del entorno; los defaults de código se distinguen en las políticas por motor.
+
+
+## Contratos nuevos y consumidores
+
+| Dominio | Schemas backend | Cliente y modelos TypeScript |
+| --- | --- | --- |
+| Cambios | [change_consolidated_schema.py](../Gestión_tickets/app/schemas/change_consolidated_schema.py), `ChangeConsolidated*` | `ChangeConsolidatedService`, `models/change-consolidated.ts`; página `ChangeConsolidated` |
+| Report Times / Ocupabilidad | [tickets_report_times_schema.py](../Gestión_tickets/app/schemas/tickets_report_times_schema.py), `TicketsReportTimes*`, `TicketsOcupabilidad*` | `TicketsReportTimesService`, `models/tickets-report-times.ts`; páginas `TicketsReportTimes` y `Ocupability` |
+| Atención Paralela | [tickets_manual_updates_schema.py](../Gestión_tickets/app/schemas/tickets_manual_updates_schema.py), `TicketsParallel*` | `TicketsManualUpdatesService`, `models/tickets-manual-updates.ts`; `TicketsParallelAnalysis` |
+| Resolutores compartidos | [resolutor_dashboard_schema.py](../Gestión_tickets/app/schemas/resolutor_dashboard_schema.py), `ResolverRendimientoOut`, `ResolverTicketsPorResolutorOut` | Servicios de cada dashboard; `models/resolutor-dashboard.ts`; tabla/ranking reutilizados |
+| DBA | [consolidated_import_schema.py](../Gestión_tickets/app/schemas/consolidated_import_schema.py), `RequirementOcupabilidad*` | `RequirementConsolidatedService`, `models/requirement-consolidated.ts` |
+| IA contextual | [incident_consolidated_ai_schema.py](../Gestión_tickets/app/schemas/incident_consolidated_ai_schema.py) | `IncidentConsolidatedService`, `models/incident-consolidated.ts`; Incidentes Consolidados |
+
+Recorrido: controlador → servicio de igual dominio → repositorio. Atención Paralela añade `tickets_parallel_sql` y `tickets_parallel_engine`; Ocupabilidad general añade `tickets_ocupabilidad_sql`; DBA añade `requirement_ocupabilidad_sql`. Estas dependencias se describen en [arquitectura](ARCHITECTURE.md#motores-y-reglas-vigentes).
+
+`DiagnosticoTendenciasIAIn`: `filtros` requerido; `periodo_objetivo` opcional YYYY-MM; `alcance` global/proyecto (global); `limite_proyectos` 1–15 (4), con máximo efectivo de cuatro en servicio; `limite_descripciones` 1–15 (8). `MitigacionAlertasIAIn`: filtros requerido, descripción opcional 1–1000 caracteres, límite 1–10 (10), buscar opcional máximo 200. Las salidas incluyen origen, modelo y filtros efectivos; que el enum acepte reglas no acredita fallback operativo en estas dos rutas.
+
+### Reglas de filtros, unidades y respuesta
+
+- Report Times: fechas por creación del ticket, categoría mensual, proyectos también en KPI/volumen; seis KPI visibles (tickets, horas, proyectos, resolutores y dos promedios). Horas y segundos son campos separados. Promedios por meses con datos; tickets mensuales acumulados difieren de únicos del período.
+- Ocupabilidad general: modelo de grupo fijo DBA, fechas entre 1900 y 2099, rango ordenado, máximo 200 proyectos de hasta 200 caracteres; selección vacía equivale a todos, sin lista de informes; semanas desde lunes entre 1900 y 2099. `semana_desde` solo con granularidad semanal. Las columnas diarias pertenecen a esa vista, sin endpoint diario adicional. Búsqueda/página de tabla no cambian el KPI global.
+- Paralelos: rango ordenado, sin date.max; listas de hasta 200 proyectos no vacíos de máximo 200 caracteres. `TipoTicketParalelo` admite Incident/Service Request. El detalle usa ticket de máximo 20 caracteres, tipo y resolutor requerido; devuelve 404 sin coincidencias. Resolutores/proyectos devuelven lista si no se solicita paginación y objeto paginado si se solicita; defaults efectivos 1/10 al omitir uno de los dos parámetros.
+- DBA: fechas ordenadas, hasta distinto de date.max y máximo 100 tipos. Tickets por apertura y horas por acción. PAM todos/con_pam/sin_pam; clientes límite predeterminado 5. Promedios por meses calendario y porcentajes del bloque sobre el ranking mostrado.
+- SLA: cumplidos/medibles difiere de cumplidos/total. Alta criticidad conforme a prioridad 1-Critical. Resolutores mantiene totales del universo antes de paginar. Fórmulas y fuentes en [arquitectura](ARCHITECTURE.md#motores-y-reglas-vigentes).
+- Cambios: filtros propios, tipos de cambio distintos de categorización nivel 3; horas sin solapamiento por actor y atribución por creación del cambio.
+
+### Autenticación y errores por familia
+
+`auth_service.login` compara directamente contra Usu_Clave, sin hashing observable, y emite JWT HS256 con expiración de 480 minutos. No se observa verificación JWT transversal en los routers ni middleware de autorización en main. `ai/chat_auth.get_current_chat_subject` existe pero no está conectado; su flag local no protege las rutas actuales. Las consultas de conversación no filtran propietario en el código inspeccionado. El frontend controla sesión local y expiración, sin verificación de firma ni interceptor Authorization identificado. Protección de gateway/producción: **[Por confirmar]**.
+
+| Familia | Errores declarados/convertidos por el controlador |
+| --- | --- |
+| Cambios import | 400 formato/ValueError, 503 conexión, 500 fallo interno; HTTPException conserva estado |
+| Report Times import | 400 extensión/vacío/validación, 413 más de 50 MB, 503 conexión y 500 interno; cierra archivo en finally |
+| Manuales import | 400 validación/formato, 413 tamaño, 503 conexión y 500 interno; cierra archivo |
+| Paralelos lectura | 422 parámetros, 503 BD, 500 interno; detalle 404 sin coincidencias |
+| Ocupabilidad | 422 validación de filtros, granularidad y lunes; no asumir envoltura uniforme de errores SQL |
+| IA contextual | 422 solicitud/ValueError; 503 con código IA_OBLIGATORIA_NO_DISPONIBLE y motivo seguro ante inferencia no válida |
+
+La validación FastAPI puede producir 422 antes del servicio. Los fallos reales no se reprodujeron; existe deuda de manejo de excepciones en cuatro imports, registrada en [PROJECT_STATE](PROJECT_STATE.md#riesgos-vigentes-registrados-sin-corrección-funcional).
+
+### Políticas IA independientes y antecedente R01–R04
+
+Análisis ejecutivo delega a `incident_analysis_ai_decision`, con un reintento de validación y respaldo por reglas. Diagnóstico/mitigación usan `incident_consolidated_ai_provider.solicitar_json`: OPENAI_MODEL_INCIDENTES → OPENAI_MODEL → valor predeterminado gpt-4o-mini en fuente; timeout de 45 s y un retry SDK. Emplea Responses y recuperación específica hacia Chat Completions/reducción de contexto. Estos son defaults de código, no modelos acreditados en ejecución. El análisis ejecutivo exige su configuración OPENAI_MODEL y tiene timeout propio de 85 s.
+
+No se identificaron cuatro endpoints específicos de generación IA para R01–R04 ni schemas/clientes correspondientes en esta rama. Sus textos se producen por reglas TypeScript; los GET de hallazgos/conclusiones y el POST ejecutivo son de Análisis de Incidentes. Antecedente pendiente de cotejo con otra versión: **[Por confirmar]**. No se añaden rutas inferidas al inventario.

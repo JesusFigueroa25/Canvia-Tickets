@@ -636,7 +636,7 @@ Todos los reportes descargables, incluidos los ocho inventariados, están fuera 
 
 ## Validación y accesibilidad
 
-Objetivo WCAG 2.2 AA, comprobado sobre combinaciones reales de texto, fondo y controles; foco visible, teclado y estados no dependientes del color. Verificar responsive, fullscreen, carga, errores, vacío, rendimiento y regresiones. Comparar PNG antes/después con datos controlados y preservar el protocolo de exportación. Una ausencia de diff no acredita equivalencia visual. Consultar el [checklist operativo de QA](../.agents/skills/canvia-design-system/references/09-visual-qa-checklist.md) y la aceptación del PRD. Todas estas verificaciones de la aplicación quedan pendientes.
+Objetivo WCAG 2.2 AA que debe comprobarse sobre combinaciones reales de texto, fondo y controles; foco visible, teclado y estados no dependientes del color. Verificar responsive, fullscreen, carga, errores, vacío, rendimiento y regresiones. Comparar PNG antes/después con datos controlados y preservar el protocolo de exportación. Una ausencia de diff no acredita equivalencia visual. Consultar el [checklist operativo de QA](../.agents/skills/canvia-design-system/references/09-visual-qa-checklist.md) y la aceptación del PRD. Las comprobaciones de esta actualización documental no incluyen aplicación. Se conserva QA histórica por fase en TEST_PLAN; cobertura visual de la versión actual [Por confirmar].
 
 ## Línea base histórica — revisión estática anterior
 
@@ -688,3 +688,30 @@ El documento anterior proponía ≥95% Cumple, ≥90% y <95% Atención, <90% Baj
 - Medir rendimiento y documentar excepciones en lugar de asumir mejoras.
 
 **Historial:** versión 2.0 sustituye el objetivo visual anterior por Aurora Light; conserva evidencia histórica y distingue especificaciones aprobadas de resultados todavía pendientes.
+
+## Adopción observada al 09/12/2026
+
+Actualización documental del **09/12/2026** por inspección estática; no se ejecutaron aplicaciones, pruebas, builds, SQL ni proveedores IA.
+
+Se conservan normativa y evolución Aurora. Las frases de pendiente y primera integración Home pertenecen a sus fases; no anulan QA posterior ni acreditan adopción total. El PRD NN conserva su estado histórico protegido. Catálogo definido, consumidor en código y validación ejecutada son evidencias distintas.
+
+| Área | Implementación identificada | Límite |
+| --- | --- | --- |
+| Paleta, tipografía, espaciado y geometría | Catálogo --canvia- bajo .canvia-tokens en [styles.css](../fronted-tickets/src/styles.css); Roboto, radios, superficies y foco | Catálogo de 106 propiedades documentadas; no demuestra contraste de cada combinación |
+| Material selectivo | [material-theme.scss](../fronted-tickets/src/material-theme.scss); Login y selector/panel Diario | No es un tema global de todos los controles; conservar overlays/aislamiento |
+| Sidenav/layout | [Sidenav](../fronted-tickets/src/app/components/sidenav/) y [Body](../fronted-tickets/src/app/components/layouts/body/) | Aurora Deep y superficies en fuente; QA histórica 2.4.3, sin navegador actual |
+| Encabezados/navegación | canvia-page-hero y navegación por secciones en padres | Adopción por plantilla; no acredita estructura Angular única ni autoriza cambiar orden |
+| Filtros/KPI | canvia-kpi-soft y ámbitos de filtros en dashboards | No uniformar fórmulas, precisión ni estados de datos |
+| Skeletons | canvia-skeleton y CSS reduced-motion/shimmer; Home, SLA, consolidados, Cambios, Report Times, Diario, Paralelos, Ocupability, categorización y chat | Presencia en padres; no acredita todos los estados reales ni autoriza TS |
+| Tablas/paginación | Componentes reutilizables/específicos con búsqueda, páginas y scroll local | Separar totales globales de página; responsive/teclado actual [Por confirmar] |
+| Gráficos | Chart.js/ng2-charts; opciones de leyenda, tooltip y datalabels en cada componente | Paleta documental no sustituye opciones ni semántica de series |
+| Fullscreen | Controles y contenedores específicos de páginas/hijos | Proyección, foco y funcionamiento actual sin ejecutar |
+| Exportaciones | Ocho documentos y dependencias protegidas; [inventario](ARCHITECTURE.md#inventario-de-los-ocho-documentos-png) | Aurora excluye reportes; CSS/hashes por sí solos no prueban equivalencia visual |
+
+Fuentes de adopción: [plantillas de páginas](../fronted-tickets/src/app/components/pages/) y CSS local. Loading/vacío/error dependen de recursos reales; Diario combina resumen, chat e importaciones conservan estados propios. Presencia de clases no prueba comportamiento correcto en todos los estados.
+
+### QA histórica y verificaciones pendientes
+
+Conservar registros de fases 2.4.1, 2.4.2, 2.5.1 y 2.4.3, con capturas, decisiones, builds y fallos preexistentes en [TEST_PLAN](TEST_PLAN.md). La nota histórica de falta de tokens no describe el catálogo actual; la primera integración Home tampoco limita consumidores posteriores.
+
+Contraste, foco, teclado, lector de pantalla, responsive, fullscreen, motion TS y rendimiento actuales permanecen **[Por confirmar]**, salvo evidencia histórica con alcance explícito. No se realizaron comparaciones PNG ni certificación WCAG en esta actualización. El botón normal Report Times comentado es una limitación registrada en [PROJECT_STATE](PROJECT_STATE.md), sin corregir HTML.
