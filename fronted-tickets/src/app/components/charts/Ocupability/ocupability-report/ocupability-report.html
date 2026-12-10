@@ -1,0 +1,146 @@
+<section class="report-document" *ngIf="datos as d" [style.width.px]="ancho">
+
+    <header class="report-header">
+        <div class="hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3.5">
+                <circle cx="40" cy="40" r="30" />
+                <path d="M40 20v21l14 8" stroke-linecap="round" />
+                <circle cx="40" cy="40" r="3" fill="#FF620F" stroke="none" />
+            </svg>
+        </div>
+
+        <div class="hero-copy">
+            <h1>Reporte de Ocupabilidad</h1>
+            <p>{{ periodo }}</p>
+        </div>
+
+        <svg class="header-decoration" viewBox="0 0 300 180" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M150-20C15 40 208 95 75 200H300V-20Z" fill="#163D63" />
+            <path d="M205-20C65 45 254 102 125 200H300V-20Z" fill="#22557E" />
+            <path d="M252-20C126 56 302 115 192 200H300V-20Z" fill="#FF620F" />
+            <path d="M280-20C181 55 334 120 242 200H300V-20Z" fill="#EF8B33" />
+        </svg>
+
+        <span class="brand">CANVIA</span>
+    </header>
+
+    <div class="report-meta">
+        <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>
+
+        <span><b>Rango global:</b> {{ rangoGlobal }}</span>
+
+        <span *ngIf="d.filtros.periodo">
+            <b>Mes activo:</b> {{ d.filtros.periodo }}
+        </span>
+
+        <span>
+            <b>Proyectos:</b>
+            {{ d.filtros.todos_proyectos || !d.filtros.proyectos?.length
+            ? 'Todos'
+            : d.filtros.proyectos?.join(' · ') }}
+        </span>
+    </div>
+
+    <article class="report-panel">
+
+        <header class="panel-heading">
+            <div>
+                <h2>Reporte de Ocupabilidad por Resolutor</h2>
+                <p>
+                    {{ periodo }} · {{ d.tabla.total_entidades }} resolutor(es) 
+                    <span *ngIf="d.consulta.buscar">
+                        · Búsqueda: {{ d.consulta.buscar }}
+                    </span>
+                </p>
+            </div>
+        </header>
+
+        <div class="legend">
+            <span><i class="bajo"></i> Menor a 7,50 h</span>
+            <span><i class="normal"></i> 7,50 a 9,00 h</span>
+            <span><i class="alto"></i> Mayor a 9,00 h</span>
+            <span><i class="sin-datos"></i> Sin horas / fuera del filtro</span>
+
+            <span *ngIf="d.consulta.granularidad === 'mensual'">
+                Umbrales diarios × días de lunes a viernes cubiertos.
+            </span>
+        </div>
+
+        <table>
+            <colgroup>
+                <col class="name-col">
+                <col *ngFor="let c of d.tabla.columnas">
+                <col class="total-col">
+            </colgroup>
+
+            <thead>
+                <tr>
+                    <th scope="col">Resolutor</th>
+
+                    <th scope="col" *ngFor="let c of d.tabla.columnas">
+                        {{ etiqueta(c) }}
+
+                        <small *ngIf="d.consulta.granularidad === 'mensual'">
+                            {{ dias[c] }} días ref.
+                        </small>
+                    </th>
+
+                    <th scope="col">Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr *ngFor="let f of d.tabla.items">
+                    <th scope="row">{{ f.nombre }}</th>
+
+                    <td *ngFor="let c of d.tabla.columnas" [ngClass]="clase(f.valores[c] || 0,c)">
+                        {{ celda(f.valores[c] || 0,c) }}
+                    </td>
+
+                    <td class="row-total">
+                        {{ numero(f.horas_totales) }}
+                    </td>
+                </tr>
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <th scope="row">TOTAL FILTRADO</th>
+
+                    <td *ngFor="let c of d.tabla.columnas">
+                        {{ fuera(c) ? '—' : numero(d.tabla.totales_columnas[c] || 0) }}
+                    </td>
+
+                    <td>
+                        {{ numero(d.tabla.horas_total_filtrado) }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- 
+          <p class="note">
+            Los colores comparan tiempo registrado con una referencia, no asistencia
+            ni productividad individual. Los ceros no se evalúan; los totales no usan
+            umbrales.
+
+            <span *ngIf="d.consulta.granularidad === 'mensual'">
+                La referencia mensual usa lunes a viernes dentro de los filtros y la
+                disponibilidad general, sin feriados, vacaciones ni turnos individuales.
+            </span>
+
+            Los proyectos seleccionados pueden representar solo parte de la jornada.
+            Los totales provienen del backend; el redondeo de celdas puede producir
+            diferencias mínimas.
+        </p>
+        -->
+
+      
+
+    </article>
+
+    <footer>
+        CANVIA · Reporte de Ocupabilidad · Generado: {{ fechaCorta(d.generadoEn) }}
+    </footer>
+
+</section>

@@ -37,8 +37,7 @@ export class IncidentMonthlyReport implements OnChanges, OnDestroy {
     this.maximo = Math.max(1, Math.ceil((this.datos.maximos[0]?.tickets ?? 0) / 4) * 4);
     this.hallazgosVisuales = this.datos.hallazgos.map(texto => ({
       texto,
-      partes: texto.split(/([+-]?\d[\d.,]*(?:\s*%)?)/g).filter(Boolean)
-        .map(parte => ({ texto: parte, destacado: /\d/.test(parte) })),
+      partes: this.partesHallazgo(texto),
     }));
     this.bloques = [];
     // Distribución visual equilibrada: evita un segundo gráfico de solo uno o dos meses.
@@ -97,21 +96,48 @@ export class IncidentMonthlyReport implements OnChanges, OnDestroy {
   tamanoValor(cantidad: number, valor: number): number {
     return Math.min(22, Math.max(14, (888 / cantidad - 6) / (this.numero(valor).length * 0.65)));
   }
+  get origenAnalisis(): string {
+    const narrativa = this.datos?.narrativa;
+    if (narrativa?.origen === 'ia') return `Análisis generado mediante IA · ${narrativa.modelo}`;
+    return 'Análisis descriptivo mediante reglas verificables.';
+  }
+
+  // Mantiene el texto íntegro: resalta cifras independientes, no fragmentos de IDs ni fechas ISO.
+  private partesHallazgo(texto: string): { texto: string; destacado: boolean }[] {
+    const partes: { texto: string; destacado: boolean }[] = [];
+    const patron = /(?<![\p{L}\p{N}_./+-])[+-]?\d+(?:[.,]\d+)*(?:[ \u00a0\u202f]*%)?(?![\p{L}\p{N}_/+%-]|[.,]\d)/gu;
+    let inicio = 0;
+    for (const coincidencia of texto.matchAll(patron)) {
+      const indice = coincidencia.index!;
+      if (indice > inicio) partes.push({ texto: texto.slice(inicio, indice), destacado: false });
+      partes.push({ texto: coincidencia[0], destacado: true });
+      inicio = indice + coincidencia[0].length;
+    }
+    if (inicio < texto.length) partes.push({ texto: texto.slice(inicio), destacado: false });
+    return partes;
+  }
+
   tipoHallazgo(texto: string): string {
-    if (texto.startsWith('Mayor crecimiento')) return 'crecimiento';
-    if (texto.startsWith('Mayor reducción')) return 'reduccion';
-    if (texto.startsWith('Variación general')) return 'general';
-    return 'maximo';
+    const inicio = texto.trim().toLocaleLowerCase('es-PE');
+    if (inicio.startsWith('mayor crecimiento')) return 'crecimiento';
+    if (inicio.startsWith('mayor reducción')) return 'reduccion';
+    if (inicio.startsWith('variación general')) return 'general';
+    if (inicio.startsWith('mayor registro')) return 'maximo';
+    if (inicio.startsWith('registro uniforme')) return 'general';
+    if (inicio.startsWith('no hay') || inicio.startsWith('cobertura')) return 'cobertura';
+    return 'informacion';
   }
   iconoHallazgo(texto: string): string {
     switch (this.tipoHallazgo(texto)) {
       case 'crecimiento': return 'M4 17l6-6 4 4 6-10M14 5h6v6';
       case 'reduccion': return 'M4 7l6 6 4-4 6 10M14 19h6v-6';
       case 'general': return 'M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4';
-      default: return 'M8 3h8v7a4 4 0 0 1-8 0V3Zm8 2h4v3a4 4 0 0 1-4 4M8 5H4v3a4 4 0 0 0 4 4m4 2v6m-4 0h8';
+      case 'maximo': return 'M8 3h8v7a4 4 0 0 1-8 0V3Zm8 2h4v3a4 4 0 0 1-4 4M8 5H4v3a4 4 0 0 0 4 4m4 2v6m-4 0h8';
+      default: return 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8h.01';
     }
   }
   centro(i: number, cantidad: number): number { return 88 + (i + 0.5) * 888 / cantidad; }
   ancho(cantidad: number): number { return Math.min(76, 888 / cantidad * 0.76); }
   altura(n: number): number { return n / this.maximo * 230; }
 }
+

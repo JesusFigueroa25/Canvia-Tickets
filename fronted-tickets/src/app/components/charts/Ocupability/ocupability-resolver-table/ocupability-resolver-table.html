@@ -6,60 +6,181 @@
     </div>
     <div class="table-actions">
       <div class="granularidad" role="group" aria-label="Granularidad">
-        <button type="button" [class.active]="consulta.granularidad==='semanal'" [attr.aria-pressed]="consulta.granularidad==='semanal'" (click)="modo('semanal')">Semanal</button>
-        <button type="button" [class.active]="consulta.granularidad==='mensual'" [attr.aria-pressed]="consulta.granularidad==='mensual'" (click)="modo('mensual')">Mensual</button>
+        <button type="button" [class.active]="consulta.granularidad==='semanal'"
+          [attr.aria-pressed]="consulta.granularidad==='semanal'" (click)="modo('semanal')">Semanal</button>
+        <button type="button" [class.active]="consulta.granularidad==='mensual'"
+          [attr.aria-pressed]="consulta.granularidad==='mensual'" (click)="modo('mensual')">Mensual</button>
       </div>
       <label class="metric-control" *ngIf="consulta.granularidad==='semanal'">Semana
-        <select [value]="consulta.semana_desde || ''" (change)="semana($any($event.target).value)">
-          <option value="" *ngIf="!semanas.length">Sin semanas</option>
-          <option *ngFor="let s of semanas" [value]="s.desde">{{fechaCorta(s.desde)}} – {{fechaCorta(s.hasta)}}</option>
+        <select (change)="semana($any($event.target).value)" [disabled]="!semanas.length || cargando">
+
+          <option value="" *ngIf="!semanas.length">
+            Sin semanas
+          </option>
+
+          <option *ngFor="let s of semanas" [value]="s.desde" [selected]="s.desde === consulta.semana_desde">
+
+            {{fechaCorta(s.desde)}} – {{fechaCorta(s.hasta)}}
+
+          </option>
+
         </select>
       </label>
       <form class="oc-search-form" (submit)="$event.preventDefault(); buscarAplicar()">
-        <div class="search-control"><mat-icon aria-hidden="true">search</mat-icon><input type="search" maxlength="300" placeholder="Buscar resolutor..." aria-label="Buscar resolutor" [value]="buscar" (input)="buscar=$any($event.target).value"><button *ngIf="buscar || consulta.buscar" class="clear-search" type="button" (click)="limpiar()" aria-label="Limpiar búsqueda">×</button></div>
+        <div class="search-control"><mat-icon aria-hidden="true">search</mat-icon><input type="search" maxlength="300"
+            placeholder="Buscar resolutor..." aria-label="Buscar resolutor" [value]="buscar"
+            (input)="buscar=$any($event.target).value"><button *ngIf="buscar || consulta.buscar" class="clear-search"
+            type="button" (click)="limpiar()" aria-label="Limpiar búsqueda">×</button></div>
         <button type="submit" class="oc-search-button">Buscar</button>
       </form>
     </div>
   </header>
   <div *ngIf="cargando" class="oc-skeleton" role="status" aria-label="Cargando información">
-    <div class="canvia-skeleton canvia-skeleton--table" aria-hidden="true"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row" *ngFor="let n of [1,2,3,4,5]"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div>
+    <div class="canvia-skeleton canvia-skeleton--table" aria-hidden="true"><span
+        class="canvia-skeleton__block canvia-skeleton__label"></span>
+      <div class="canvia-skeleton__row" *ngFor="let n of [1,2,3,4,5]"><span class="canvia-skeleton__block"></span><span
+          class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+    </div>
   </div>
-  <div *ngIf="!cargando && error" class="oc-status error" role="alert">{{error}} <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button></div>
+  <div *ngIf="!cargando && error" class="oc-status error" role="alert">{{error}} <button mat-stroked-button
+      type="button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
-    <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} resolutores en esta página</span><span>Los períodos se muestran horizontalmente.</span></div>
-    <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span> Intensidad: proporción del total de cada fila (no cumplimiento).</div>
-    <div class="table-wrapper" *ngIf="d.items.length; else vacio" tabindex="0" aria-label="Matriz de ocupabilidad por resolutor">
+    <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} resolutores en esta
+        página</span><span>Los períodos se muestran horizontalmente.</span></div>
+    <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span> Intensidad: proporción del
+      total de cada fila (no cumplimiento).</div>
+    <div class="table-wrapper" *ngIf="d.items.length; else vacio" tabindex="0"
+      aria-label="Matriz de ocupabilidad por resolutor">
       <table class="pivot-table">
-        <thead><tr>
-          <th class="name-column" scope="col" [attr.aria-sort]="orden==='nombre' ? (ascendente ? 'ascending' : 'descending') : 'none'"><button class="sort-button" type="button" (click)="ordenar('nombre')">Resolutor <span>{{iconoOrden('nombre')}}</span></button></th>
-          <th class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)" scope="col" [attr.aria-sort]="orden===p ? (ascendente ? 'ascending' : 'descending') : 'none'"><button class="sort-button numeric-sort" type="button" (click)="ordenar(p)" [disabled]="fuera(p)">{{etiqueta(p)}} <span>{{iconoOrden(p)}}</span></button></th>
-          <th class="total-column" scope="col" [attr.aria-sort]="orden==='total' ? (ascendente ? 'ascending' : 'descending') : 'none'"><button class="sort-button numeric-sort" type="button" (click)="ordenar('total')">TOTAL <span>{{iconoOrden('total')}}</span></button></th>
-        </tr></thead>
-        <tbody><tr *ngFor="let f of filas">
-          <th class="name-column" scope="row"><span class="entity-name" [title]="f.nombre">{{f.nombre}}</span></th>
-          <td class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)" [title]="fuera(p)?'Fuera del filtro':formatearTiempo(f.segundos[p] || 0,f.valores[p] || 0)">
-            <span class="canvia-volume-cell" [class.zero-value]="!f.segundos[p]" [style.--canvia-intensity]="intensidad(f,p)">{{fuera(p)?'—':numero(f.valores[p] || 0)}}</span>
-          </td>
-          <td class="total-column" [title]="formatearTiempo(f.segundos_totales,f.horas_totales)"><span class="row-total">{{numero(f.horas_totales)}}</span></td>
-        </tr></tbody>
-        <tfoot><tr>
-          <th class="name-column" scope="row">TOTAL FILTRADO</th>
-          <td class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)" [title]="formatearTiempo(d.segundos_columnas[p] || 0,d.totales_columnas[p] || 0)">{{fuera(p)?'—':numero(d.totales_columnas[p] || 0)}}</td>
-          <td class="total-column grand-total" [title]="formatearTiempo(d.segundos_total_filtrado,d.horas_total_filtrado)">{{numero(d.horas_total_filtrado)}}</td>
-        </tr></tfoot>
+        <thead>
+          <tr>
+            <th class="name-column" scope="col"
+              [attr.aria-sort]="orden==='nombre' ? (ascendente ? 'ascending' : 'descending') : 'none'"><button
+                class="sort-button" type="button" (click)="ordenar('nombre')">Resolutor
+                <span>{{iconoOrden('nombre')}}</span></button></th>
+            <th class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)" scope="col"
+              [attr.aria-sort]="orden===p ? (ascendente ? 'ascending' : 'descending') : 'none'"><button
+                class="sort-button numeric-sort" type="button" (click)="ordenar(p)"
+                [disabled]="fuera(p)">{{etiqueta(p)}} <span>{{iconoOrden(p)}}</span></button></th>
+            <th class="total-column" scope="col"
+              [attr.aria-sort]="orden==='total' ? (ascendente ? 'ascending' : 'descending') : 'none'"><button
+                class="sort-button numeric-sort" type="button" (click)="ordenar('total')">TOTAL
+                <span>{{iconoOrden('total')}}</span></button></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of filas">
+            <th class="name-column" scope="row"><span class="entity-name" [title]="f.nombre">{{f.nombre}}</span></th>
+            <td class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)"
+              [title]="fuera(p)?'Fuera del filtro':formatearTiempo(f.segundos[p] || 0,f.valores[p] || 0)">
+              <span class="canvia-volume-cell" [class.zero-value]="!f.segundos[p]"
+                [style.--canvia-intensity]="intensidad(f,p)">{{fuera(p)?'—':numero(f.valores[p] || 0)}}</span>
+            </td>
+            <td class="total-column" [title]="formatearTiempo(f.segundos_totales,f.horas_totales)"><span
+                class="row-total">{{numero(f.horas_totales)}}</span></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th class="name-column" scope="row">TOTAL FILTRADO</th>
+            <td class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)"
+              [title]="formatearTiempo(d.segundos_columnas[p] || 0,d.totales_columnas[p] || 0)">
+              {{fuera(p)?'—':numero(d.totales_columnas[p] || 0)}}</td>
+            <td class="total-column grand-total"
+              [title]="formatearTiempo(d.segundos_total_filtrado,d.horas_total_filtrado)">
+              {{numero(d.horas_total_filtrado)}}</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
-    <ng-template #vacio><p class="oc-status">No hay registros con los filtros seleccionados.</p></ng-template>
+    <ng-template #vacio>
+      <p class="oc-status">No hay registros con los filtros seleccionados.</p>
+    </ng-template>
     <footer class="table-footer oc-table-footer">
-      <span class="pagination-info">Mostrando <strong>{{d.items.length ? (d.pagina-1)*d.tamano+1 : 0}} – {{(d.pagina-1)*d.tamano+d.items.length}}</strong> de {{d.total_entidades}}</span>
-      <div class="oc-pagination"><label>Filas por página <select [value]="d.tamano" (change)="cambiarTamano($event)"><option *ngFor="let n of [10,25,50,100]" [value]="n">{{n}}</option></select></label>
-        <button type="button" class="page-button" [disabled]="d.pagina<=1" (click)="paginar({pageIndex:0,pageSize:d.tamano,length:d.total_entidades})" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="d.pagina<=1" (click)="paginar({pageIndex:d.pagina-2,pageSize:d.tamano,length:d.total_entidades})" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
-        <span class="page-indicator">{{d.total_entidades ? d.pagina : 0}} / {{d.total_paginas}}</span>
-        <button type="button" class="page-button" [disabled]="d.pagina>=d.total_paginas" (click)="paginar({pageIndex:d.pagina,pageSize:d.tamano,length:d.total_entidades})" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="d.pagina>=d.total_paginas" (click)="paginar({pageIndex:d.total_paginas-1,pageSize:d.tamano,length:d.total_entidades})" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+
+      <span class="pagination-info">
+        Mostrando
+        <strong>
+          {{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }}
+          –
+          {{ d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}
+        </strong>
+        de {{ d.total_entidades }}
+      </span>
+
+      <div class="oc-pagination">
+
+        <label>
+          Filas por página
+
+          <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
+
+            <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === d.tamano">
+
+              {{ n }}
+
+            </option>
+
+          </select>
+        </label>
+
+        <!-- Primera página -->
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="paginar({
+        pageIndex: 0,
+        pageSize: d.tamano,
+        length: d.total_entidades
+      })" aria-label="Primera página">
+
+          <mat-icon>first_page</mat-icon>
+
+        </button>
+
+        <!-- Página anterior -->
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="paginar({
+        pageIndex: d.pagina - 2,
+        pageSize: d.tamano,
+        length: d.total_entidades
+      })" aria-label="Página anterior">
+
+          <mat-icon>chevron_left</mat-icon>
+
+        </button>
+
+        <!-- Indicador de página -->
+        <span class="page-indicator">
+          {{ d.total_entidades ? d.pagina : 0 }}
+          /
+          {{ d.total_paginas }}
+        </span>
+
+        <!-- Página siguiente -->
+        <button type="button" class="page-button"
+          [disabled]="cargando || !d.total_entidades || d.pagina >= d.total_paginas" (click)="paginar({
+        pageIndex: d.pagina,
+        pageSize: d.tamano,
+        length: d.total_entidades
+      })" aria-label="Página siguiente">
+
+          <mat-icon>chevron_right</mat-icon>
+
+        </button>
+
+        <!-- Última página -->
+        <button type="button" class="page-button"
+          [disabled]="cargando || !d.total_entidades || d.pagina >= d.total_paginas" (click)="paginar({
+        pageIndex: d.total_paginas - 1,
+        pageSize: d.tamano,
+        length: d.total_entidades
+      })" aria-label="Última página">
+
+          <mat-icon>last_page</mat-icon>
+
+        </button>
+
       </div>
+
     </footer>
-    <div class="oc-methodology"><span>Orden inicial: mayor tiempo total. Los encabezados ordenan la página visible.</span><span>Los totales corresponden a todos los registros filtrados, no solo a la página.</span></div>
+    <div class="oc-methodology"><span>Orden inicial: mayor tiempo total. Los encabezados ordenan la página
+        visible.</span><span>Los totales corresponden a todos los registros filtrados, no solo a la página.</span></div>
   </ng-container>
 </section>

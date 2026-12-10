@@ -36,6 +36,7 @@ describe('R01: documento ejecutivo y confirmación de render', () => {
     expect(el.textContent).toContain('Análisis de Tickets Mensuales');
     expect(el.textContent).toContain(d.filtros.descripcion!);
     expect(el.textContent).toContain('no acredita exhaustividad');
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis descriptivo mediante reglas verificables.');
     expect(el.querySelector('.report-header .report-period')?.textContent).toContain('Período: enero de 2025 a enero de 2026');
     expect(el.querySelector('.report-meta')?.textContent).not.toContain('Período');
     expect(el.querySelectorAll('.kpi-icon svg')).toHaveLength(3);
@@ -54,7 +55,7 @@ describe('R01: documento ejecutivo y confirmación de render', () => {
     const d = crearReporteMensual(Array.from({ length: 40 }, (_, i) => ({
       anio: 2023 + Math.floor(i / 12), mes: i % 12 + 1, periodo: '', tickets: 10,
     })), { desde: '2023-01-01', hasta: '2026-04-30' },
-    { fecha_min: '2023-01-01', fecha_max: '2026-04-30' }, 3, 1, '2026-11-24T12:00:00Z');
+      { fecha_min: '2023-01-01', fecha_max: '2026-04-30' }, 3, 1, '2026-11-24T12:00:00Z');
     const fixture = TestBed.createComponent(IncidentMonthlyReport);
     fixture.componentRef.setInput('datos', d); fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
@@ -67,6 +68,52 @@ describe('R01: documento ejecutivo y confirmación de render', () => {
     expect(el.querySelector('.finding-row p')?.textContent).toBe(d.hallazgos[0]);
     await pintar(); fixture.destroy();
   });
+  it('muestra la narrativa IA y su modelo sin modificar estadísticas ni recalcular textos', async () => {
+    const fixture = TestBed.createComponent(IncidentMonthlyReport);
+    const base = datos();
+    const d = {
+      ...base, hallazgos: ['Mayor registro: 1,234 incidentes (+25.76 %).',
+        'No hay cobertura confirmada para 2026-01; referencia VINDBAXP01.'],
+      conclusion: 'Conclusión IA.', recomendacion: 'Recomendación IA.',
+      narrativa: { origen: 'ia' as const, modelo: 'gpt-5.6-luna', advertencia: 'Advertencia de prueba.' }
+    };
+    const original = structuredClone(d);
+    fixture.componentRef.setInput('datos', d); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis generado mediante IA · gpt-5.6-luna');
+    expect(el.querySelector('footer')?.textContent).not.toContain('reglas verificables');
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe('Advertencia de prueba.');
+    expect(Array.from(el.querySelectorAll('.finding-row p')).map(e => e.textContent)).toEqual(d.hallazgos);
+    expect(Array.from(el.querySelectorAll('.finding-row strong')).map(e => e.textContent)).toEqual(['1,234', '+25.76 %']);
+    expect(el.querySelector('[data-tipo="cobertura"] .finding-icon')?.classList.contains('neutral')).toBe(true);
+    expect(el.querySelector('.conclusion-copy')?.textContent).toBe(d.conclusion);
+    expect(el.querySelector('.recommendation p')?.textContent).toBe(d.recomendacion);
+    expect(el.querySelectorAll('.month-bar')).toHaveLength(base.meses.length);
+    expect(d).toEqual(original);
+    await pintar(); fixture.destroy();
+  });
+
+  it('identifica fallback y actualiza el pie sin conservar el modelo IA anterior', async () => {
+    const fixture = TestBed.createComponent(IncidentMonthlyReport);
+    const base = datos();
+    fixture.componentRef.setInput('datos', { ...base, narrativa: { origen: 'ia', modelo: 'gpt-5.6-luna', advertencia: null } });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    const local = {
+      ...base, version: 2, narrativa: {
+        origen: 'reglas', modelo: null,
+        advertencia: 'IA no disponible. Análisis generado mediante reglas TypeScript.', motivoFallback: 'REPORTE_IA_NO_DISPONIBLE'
+      }
+    };
+    fixture.componentRef.setInput('datos', local); fixture.detectChanges();
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis descriptivo mediante reglas verificables.');
+    expect(el.querySelector('footer')?.textContent).not.toContain('gpt-5.6-luna');
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe(local.narrativa.advertencia);
+    expect(Array.from(el.querySelectorAll('.finding-row p')).map(e => e.textContent)).toEqual(base.hallazgos);
+    await pintar(); fixture.destroy();
+  });
+
   it('espera las fuentes y descarta versiones anteriores', async () => {
     let liberar!: () => void;
     const descriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
@@ -95,7 +142,7 @@ describe('R01: documento ejecutivo y confirmación de render', () => {
   it('termina la preparación con error si el navegador no completa las pinturas', async () => {
     vi.useFakeTimers();
     const descriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>(() => {}) } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>(() => { }) } });
     try {
       const fixture = TestBed.createComponent(IncidentMonthlyReport);
       const error = vi.spyOn(fixture.componentInstance.errorRenderizado, 'emit');
@@ -107,3 +154,4 @@ describe('R01: documento ejecutivo y confirmación de render', () => {
     }
   });
 });
+

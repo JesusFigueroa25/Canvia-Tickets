@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AppModule } from '../../../../app-module';
-import { IncidentRecurringAlertsReport } from './incident-recurring-alerts-report';
+import { IncidentRecurringAlertsReport, descripcionVisual } from './incident-recurring-alerts-report';
 import { crearReporteAlertas } from './incident-recurring-alerts-report.utils';
 import { alertasFicticias } from './incident-recurring-alerts-report.fixture';
 
@@ -77,5 +77,53 @@ describe('R04: presentación de ambos modos y render versionado', () => {
       fixture.componentRef.setInput('datos', datos()); fixture.detectChanges(); await vi.advanceTimersByTimeAsync(30000);
       expect(error).toHaveBeenCalledWith({ version: 1, motivo: 'render' }); fixture.destroy();
     } finally { if (descriptor) Object.defineProperty(document, 'fonts', descriptor); else Reflect.deleteProperty(document, 'fonts'); }
+  });
+
+  it('corrige únicamente la presentación de caracteres conocidos y conserva texto válido', () => {
+    expect(descripcionVisual('EjecuciÃ³n / EjecuciC3n / ejecuciC3n')).toBe('Ejecución / Ejecución / ejecución');
+    expect(descripcionVisual('Ejecución y conexión · VINDBAXP01 · PRY-042')).toBe('Ejecución y conexión · VINDBAXP01 · PRY-042');
+    expect(descripcionVisual('X-C3n · VINDBAXP01 · ÃX')).toBe('X-C3n · VINDBAXP01 · ÃX');
+  });
+  it('corrige textos visibles, protege identificadores y no modifica ni fusiona el ranking', async () => {
+    const f = alertasFicticias('PRY-042 Proyecto ficticio');
+    f.respuesta.descripciones[0].descripcion = 'ALERTA EjecuciÃ³n - servidor VINDBAXP01 - DB INSISDB2';
+    f.respuesta.descripciones[1].descripcion = 'ALERTA Ejecución - servidor VINDBAXP01 - DB INSISDB2';
+    const local = crearReporteAlertas(f.respuesta, f.filtros, 1, '2026-11-24T20:00:00Z');
+    const texto = `Descripción de mayor frecuencia: ${local.alertas[0].descripcion}; 320 incidentes (26.67 %).`;
+    const d = { ...local, hallazgos: [texto, 'Las 5 descripciones principales acumulan 900 incidentes.', 'Síntomas identificables por el texto del ranking: bloqueos (120).'], narrativa: { origen: 'ia' as const, modelo: 'modelo-prueba', advertencia: null } };
+    const original = structuredClone(d), fixture = TestBed.createComponent(IncidentRecurringAlertsReport);
+    fixture.componentRef.setInput('datos', d); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const descripciones = Array.from(el.querySelectorAll('.alert-description')).map(e => e.textContent);
+    expect(descripciones).toHaveLength(5);
+    expect(descripciones[0]).toBe(descripciones[1]);
+    expect(el.querySelector('.kpi-alert-description')?.textContent).toBe(descripciones[0]);
+    expect(el.querySelector('.alerts-finding p')?.textContent).toBe(descripcionVisual(texto));
+    expect(Array.from(el.querySelectorAll('.alerts-finding:first-child strong')).map(e => e.textContent)).toEqual(['320', '26.67 %']);
+    expect(el.querySelector('.encoding-note')).not.toBeNull();
+    expect(el.querySelector('.narrative-source')?.textContent).toContain('modelo-prueba');
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(true);
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    expect(Array.from(el.querySelectorAll('.alerts-finding')).map(e => e.getAttribute('data-tipo'))).toEqual(['frecuencia', 'participacion', 'tecnico']);
+    expect(d).toEqual(original);
+    await pintar(); fixture.destroy();
+  });
+  it('mantiene los gráficos y la narrativa local al cambiar el origen a reglas', async () => {
+    const fixture = TestBed.createComponent(IncidentRecurringAlertsReport), local = datos();
+    fixture.componentRef.setInput('datos', { ...local, narrativa: { origen: 'ia', modelo: 'modelo-prueba', advertencia: null } });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const segmentos = structuredClone(fixture.componentInstance.segmentos);
+    const barras = Array.from(el.querySelectorAll<HTMLElement>('.alert-bar')).map(e => e.style.width);
+    await pintar();
+    const fallback = { ...local, version: 2, narrativa: { origen: 'reglas' as const, modelo: null, advertencia: 'IA no disponible. Análisis generado mediante reglas TypeScript.', motivoFallback: 'REPORTE_IA_NO_DISPONIBLE' as const } };
+    fixture.componentRef.setInput('datos', fallback); fixture.detectChanges();
+    expect(fixture.componentInstance.segmentos).toEqual(segmentos);
+    expect(Array.from(el.querySelectorAll<HTMLElement>('.alert-bar')).map(e => e.style.width)).toEqual(barras);
+    expect(Array.from(el.querySelectorAll('.alerts-finding p')).map(e => e.textContent)).toEqual(local.hallazgos);
+    expect(el.querySelector('.narrative-source')?.textContent).toContain('reglas verificables');
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(false);
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe(fallback.narrativa.advertencia);
+    await pintar(); fixture.destroy();
   });
 });

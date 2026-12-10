@@ -109,7 +109,7 @@
 
 
                 <text *ngIf="b.etiquetar" class="project-bar-value" [attr.x]="b.etiquetaX" [attr.y]="b.y - 4"
-                  text-anchor="middle" fill="#263447" font-size="7" font-weight="600">
+                  text-anchor="middle" fill="#263447" [attr.font-size]="b.fuenteEtiqueta" font-weight="600">
                   {{ numero(b.valor) }}
                 </text>
 
@@ -128,6 +128,7 @@
           <p class="dense-label-note">
             Las etiquetas muestran la cantidad de tickets de cada proyecto por mes.
             Los valores iguales a cero no se etiquetan.
+            <span *ngIf="!g.etiquetasCompletas"> En rangos densos, amplía el PNG para consultar las cifras.</span>
           </p>
 
         </div>
@@ -210,11 +211,11 @@
     <article class="report-panel insights-panel">
       <ng-container
         *ngTemplateOutlet="encabezado; context: {icono: iconos.hallazgos, titulo: 'Principales hallazgos'}"></ng-container>
-      <div class="project-findings">
-        <div class="project-finding" *ngFor="let h of hallazgos; let i = index">
-          <span class="project-finding-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"
+      <div class="project-findings" role="list">
+        <div class="project-finding" role="listitem" *ngFor="let h of hallazgos" [attr.data-tipo]="tipoHallazgo(h.texto)">
+          <span class="project-finding-icon" [class.neutral]="tipoHallazgo(h.texto) === 'informacion'" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"
               stroke="currentColor" stroke-width="2">
-              <path [attr.d]="i === 0 ? iconos.grafico : i === 1 ? iconos.dona : iconos.tendencia" />
+              <path [attr.d]="iconoHallazgo(h.texto)" />
             </svg></span>
           <p><ng-container *ngFor="let parte of h.partes"><strong *ngIf="parte.destacado">{{ parte.texto
                 }}</strong><span *ngIf="!parte.destacado">{{ parte.texto }}</span></ng-container></p>
@@ -223,7 +224,7 @@
     </article>
     <article class="report-panel actions-panel">
       <ng-container
-        *ngTemplateOutlet="encabezado; context: {icono: iconos.conclusion, titulo: 'Conclusión y recomendación'}"></ng-container>
+        *ngTemplateOutlet="encabezado; context: {icono: iconos.conclusion, titulo: 'Conclusión y recomendaciones'}"></ng-container>
       <div class="actions-body">
         <p class="project-conclusion">{{ d.conclusion }}</p>
         <h3>Recomendaciones</h3>
@@ -245,5 +246,6 @@
     son consultas independientes, reconciliadas antes de exportar, sin garantía de instantánea transaccional.
     Los porcentajes usan cantidades sin redondear; sus etiquetas a dos decimales pueden no sumar exactamente 100 %.
   </p>
-  <footer>CANVIA · Incidentes Consolidados · R02 · Preparado: {{ d.preparadoEn }}</footer>
+  <p class="narrative-warning" *ngIf="d.narrativa?.advertencia as advertencia">{{ advertencia }}</p>
+  <footer>CANVIA · Incidentes Consolidados · R02 · Preparado: {{ d.preparadoEn }} · <span class="narrative-source" [class.source-ai]="d.narrativa?.origen === 'ia'">{{ origenAnalisis }}</span></footer>
 </section>

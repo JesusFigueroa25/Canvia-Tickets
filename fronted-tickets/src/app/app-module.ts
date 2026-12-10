@@ -118,6 +118,7 @@ import { OcupabilityResolverChart } from './components/charts/Ocupability/ocupab
 import { OcupabilityProjectChart } from './components/charts/Ocupability/ocupability-project-chart/ocupability-project-chart';
 import { OcupabilityResolverTable } from './components/charts/Ocupability/ocupability-resolver-table/ocupability-resolver-table';
 import { OcupabilityProjectTable } from './components/charts/Ocupability/ocupability-project-table/ocupability-project-table';
+import { OcupabilityReport } from './components/charts/Ocupability/ocupability-report/ocupability-report';
 
 @NgModule({
   declarations: [
@@ -229,6 +230,7 @@ import { OcupabilityProjectTable } from './components/charts/Ocupability/ocupabi
     OcupabilityProjectChart,
     OcupabilityResolverTable,
     OcupabilityProjectTable,
+    OcupabilityReport 
   ],
   imports: [
     BrowserAnimationsModule,

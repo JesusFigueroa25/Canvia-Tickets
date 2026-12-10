@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { vi } from 'vitest';
 import { toPng } from 'html-to-image';
 import { AppModule } from '../../../app-module';
@@ -11,6 +12,9 @@ import { IncidentConsolidated } from './incident-consolidated';
 vi.mock('html-to-image', () => ({ toPng: vi.fn() }));
 
 describe('R01: filtros, solicitudes y exportación PNG', () => {
+  const respuestaIA = { origen: 'ia' as const, modelo: 'modelo-prueba', reporte: 'R01' as const,
+    hallazgos: ['Hallazgo IA'], conclusion: 'Conclusión IA', recomendaciones: ['Acción IA'], advertencia: null };
+  const ia = vi.fn();
   let pagina: IncidentConsolidated;
   let peticiones: { filtros: Record<string, unknown>; respuesta: Subject<unknown> }[];
   let click: ReturnType<typeof vi.spyOn>;
@@ -19,7 +23,9 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [AppModule] });
     peticiones = [];
+    ia.mockReset().mockReturnValue(of(respuestaIA));
     const servicio = {
+      generarReporteMensualIA: ia,
       obtenerVolumenMensual: vi.fn((filtros: Record<string, unknown>) => {
         const respuesta = new Subject<unknown>();
         peticiones.push({ filtros, respuesta });
@@ -52,6 +58,13 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+  async function descargar(): Promise<void> {
+    pagina.descargarReporteMensual();
+    if (pagina.estadoReporteMensual === 'preparando' && pagina.exportandoReporteMensual) {
+      pagina.confirmarRenderMensual(pagina.datosReporteMensual!.version);
+    }
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  }
   function preparar(): void {
     peticiones.at(-1)!.respuesta.next(structuredClone(filas));
     pagina.confirmarRenderMensual(pagina.datosReporteMensual!.version);
@@ -70,7 +83,7 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
   });
   it('espera fuente y render válidos y no depende de otras consultas del dashboard', async () => {
     expect(pagina.reporteMensualListo).toBe(false);
-    await pagina.descargarReporteMensual();
+    await descargar();
     expect(toPng).not.toHaveBeenCalled();
     peticiones[0].respuesta.next(filas);
     expect(pagina.estadoReporteMensual).toBe('preparando');
@@ -161,12 +174,12 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
   });
   it('captura solo el documento a escala alta, nombra el PNG y limpia el enlace en descargas sucesivas', async () => {
     preparar();
-    await pagina.descargarReporteMensual();
+    await descargar();
     expect(toPng).toHaveBeenCalledWith(documento, expect.objectContaining({ width: 1400, pixelRatio: 2, skipFonts: true, skipAutoScale: true }));
     const enlace = click.mock.instances[0] as HTMLAnchorElement;
     expect(enlace.download).toMatch(/^CANVIA-Incidentes-Mensuales-2024-01-01_2024-03-31-\d{4}-\d{2}-\d{2}\.png$/);
     expect(enlace.isConnected).toBe(false);
-    await pagina.descargarReporteMensual();
+    await descargar();
     expect(click).toHaveBeenCalledTimes(2);
     expect(peticiones).toHaveLength(1);
   });
@@ -174,8 +187,8 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
     preparar();
     let terminar!: (imagen: string) => void;
     vi.mocked(toPng).mockImplementation(() => new Promise(resolve => { terminar = resolve; }));
-    const descarga = pagina.descargarReporteMensual();
-    await pagina.descargarReporteMensual();
+    const descarga = descargar();
+    await descargar();
     expect(toPng).toHaveBeenCalledOnce();
     pagina.filtrosActuales.proyecto = 'Otro proyecto'; pagina.cargarVolumenMensual();
     terminar('data:image/png;base64,' + 'a'.repeat(150)); await descarga;
@@ -187,29 +200,74 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
     preparar();
     let terminar!: (imagen: string) => void;
     vi.mocked(toPng).mockImplementation(() => new Promise(resolve => { terminar = resolve; }));
-    const descarga = pagina.descargarReporteMensual(); pagina.ngOnDestroy();
+    const descarga = descargar(); pagina.ngOnDestroy();
     terminar('data:image/png;base64,' + 'a'.repeat(150)); await descarga;
     expect(click).not.toHaveBeenCalled();
     expect(pagina.reporteMensualListo).toBe(false);
   });
   it('permite reintentar fallos de captura sin HTTP y rechaza imágenes inválidas', async () => {
     preparar(); vi.mocked(toPng).mockRejectedValueOnce(new Error('Captura ficticia'));
-    await pagina.descargarReporteMensual();
+    await descargar();
     expect(pagina.errorExportacionMensual).toBeTruthy();
     expect(pagina.exportandoReporteMensual).toBe(false);
     vi.mocked(toPng).mockResolvedValueOnce('data:,');
-    await pagina.descargarReporteMensual(); expect(click).not.toHaveBeenCalled();
-    await pagina.descargarReporteMensual(); expect(click).toHaveBeenCalledOnce();
+    await descargar(); expect(click).not.toHaveBeenCalled();
+    await descargar(); expect(click).toHaveBeenCalledOnce();
     expect(pagina.errorExportacionMensual).toBeNull();
   });
   it('reduce escala en documentos largos y rechaza dimensiones excesivas sin capturar', async () => {
     preparar(); Object.defineProperty(documento, 'scrollHeight', { value: 5000, configurable: true });
-    await pagina.descargarReporteMensual();
+    await descargar();
     expect(toPng).toHaveBeenLastCalledWith(documento, expect.objectContaining({ pixelRatio: 1 }));
     Object.defineProperty(documento, 'scrollHeight', { value: 17000, configurable: true });
-    await pagina.descargarReporteMensual(); expect(toPng).toHaveBeenCalledOnce();
+    await descargar(); expect(toPng).toHaveBeenCalledOnce();
     expect(pagina.errorExportacionMensual).toContain('tamaño');
     Object.defineProperty(documento, 'scrollWidth', { value: 0 });
-    await pagina.descargarReporteMensual(); expect(toPng).toHaveBeenCalledOnce();
+    await descargar(); expect(toPng).toHaveBeenCalledOnce();
   });
+  it('no consulta IA al cargar volumen; usa fuente GET exacta y espera nuevo render', async () => {
+    preparar(); expect(ia).not.toHaveBeenCalled();
+    const version = pagina.datosReporteMensual!.version;
+    const respuesta = new Subject<typeof respuestaIA>(); ia.mockReturnValue(respuesta);
+    pagina.descargarReporteMensual(); pagina.descargarReporteMensual();
+    expect(ia).toHaveBeenCalledOnce();
+    expect(ia.mock.calls[0][0]).toEqual({ reporte: 'R01', filtros: peticiones[0].filtros,
+      datos: { volumen: filas, disponibilidad: { fecha_min: '2024-01-01', fecha_max: '2024-03-31' } } });
+    expect(pagina.estadoReporteMensual).toBe('analizando');
+    pagina.confirmarRenderMensual(version); expect(toPng).not.toHaveBeenCalled();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteMensual?.recomendacion).toBe('Acción IA');
+    expect(pagina.datosReporteMensual?.narrativa?.origen).toBe('ia');
+    expect(pagina.datosReporteMensual!.version).not.toBe(version);
+    pagina.confirmarRenderMensual(version); expect(toPng).not.toHaveBeenCalled();
+    pagina.confirmarRenderMensual(pagina.datosReporteMensual!.version);
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(toPng).toHaveBeenCalledOnce();
+  });
+  it('si falla una descarga IA posterior, recupera reglas originales y no reutiliza IA anterior', async () => {
+    preparar(); const local = pagina.datosReporteMensual!;
+    await descargar(); expect(pagina.datosReporteMensual?.narrativa?.origen).toBe('ia');
+    ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 503,
+      error: { detail: { codigo: 'REPORTE_IA_NO_DISPONIBLE' } } })));
+    await descargar();
+    expect(pagina.datosReporteMensual?.hallazgos).toEqual(local.hallazgos);
+    expect(pagina.datosReporteMensual?.conclusion).toBe(local.conclusion);
+    expect(pagina.datosReporteMensual?.recomendacion).toBe(local.recomendacion);
+    expect(pagina.datosReporteMensual?.narrativa?.origen).toBe('reglas');
+  });
+  it.each([409, 422, 401, 403, 500])('bloquea PNG y obliga a reconsultar volumen ante HTTP %s', status => {
+    preparar(); ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status })));
+    pagina.descargarReporteMensual();
+    expect(pagina.estadoReporteMensual).toBe('error'); expect(pagina.datosReporteMensual).toBeNull();
+    expect(toPng).not.toHaveBeenCalled(); pagina.reintentarReporteMensual(); expect(peticiones).toHaveLength(2);
+  });
+  it('invalida el POST IA en curso cuando cambian filtros', () => {
+    preparar(); const respuesta = new Subject<typeof respuestaIA>(); ia.mockReturnValue(respuesta);
+    pagina.descargarReporteMensual(); pagina.cargarVolumenMensual();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteMensual).toBeNull(); expect(pagina.exportandoReporteMensual).toBe(false);
+    expect(toPng).not.toHaveBeenCalled();
+  });
+
 });
+

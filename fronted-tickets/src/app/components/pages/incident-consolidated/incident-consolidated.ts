@@ -2,7 +2,8 @@
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedTicketsOut } from '../../../models/incident-consolidated';
-import { IncidentConsolidatedService } from '../../../services/incident-consolidated.service';
+import { IncidentConsolidatedService, clasificarErrorReporteIA } from '../../../services/incident-consolidated.service';
+import type { IncidentReportIAOut, IncidentReportNarrativeMetadata, IncidentReportR01IAIn, IncidentReportIAFallbackCode } from '../../../models/incident-report-ai';
 import {
   IncidentConsolidatedDiagnosticoIAOut,
   IncidentConsolidatedMitigacionIAOut,
@@ -11,7 +12,7 @@ import {
 } from '../../../models/incident-consolidated';
 import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } from 'chart.js';
-import { forkJoin, Subscription, timeout } from 'rxjs';
+import { catchError, defaultIfEmpty, defer, EMPTY, forkJoin, map, Observable, of, Subscription, switchMap, take, throwError, timeout } from 'rxjs';
 import { toPng } from 'html-to-image';
 import { IncidentMonthlyReportData } from '../../../models/incident-monthly-report';
 import { crearReporteMensual, fechaLima, filtrosReporteMensual } from '../../charts/Consolidated/incident-monthly-report/incident-monthly-report.utils';
@@ -128,7 +129,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   private consultaDiagnosticoIA?: Subscription;
   private consultaMitigacionIA?: Subscription;
 
-  private chartEvolucionIA: Chart | null = null;
+  private chartEvolucionIA: Chart<'bar', number[], string> | null = null;
 
   // El canvas se monta después de recibir los datos; no se usan temporizadores.
   @ViewChild('canvasEvolucionIA')
@@ -252,7 +253,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     const cambios = meses.map(mes => mes.delta);
     const numero = (valor: number): string => valor.toLocaleString('es-PE');
 
-    this.chartEvolucionIA = new Chart(contexto, {
+    this.chartEvolucionIA = new Chart<'bar', number[], string>(contexto, {
       type: 'bar',
       data: {
         labels: etiquetas,
@@ -326,14 +327,50 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 
+  // IA de reportes PNG: la narrativa local ya está calculada y validada.
+  // No se reintenta el POST ni se ocultan inconsistencias de datos.
+  private narrativaReporteIA<T>(
+    solicitar: () => Observable<IncidentReportIAOut>,
+    local: T,
+    aplicar: (respuesta: IncidentReportIAOut) => T,
+    conMetadatos: (datos: T, narrativa: IncidentReportNarrativeMetadata) => T,
+  ): Observable<T> {
+    const respaldo = (codigo: IncidentReportIAFallbackCode): T =>
+      conMetadatos(local, { origen: 'reglas', modelo: null,
+        advertencia: 'IA no disponible. Análisis generado mediante reglas TypeScript.', motivoFallback: codigo });
+    return defer(solicitar).pipe(
+      take(1),
+      map(aplicar),
+      defaultIfEmpty(respaldo('REPORTE_IA_RESPUESTA_INVALIDA')),
+      catchError((error: unknown) => {
+        const fallo = clasificarErrorReporteIA(error);
+        if (fallo.accion === 'reglas') return of(respaldo(fallo.codigo));
+        const mensaje = fallo.accion === 'actualizar'
+          ? 'Los datos del reporte cambiaron. Reintenta para consultar los agregados actualizados.'
+          : fallo.codigo === 'REPORTE_SOLICITUD_INVALIDA' ? 'Los filtros o la solicitud del reporte no son válidos.'
+          : fallo.codigo === 'REPORTE_ACCESO_DENEGADO' ? 'No tienes autorización para generar el reporte.'
+          : 'No se pudo generar el reporte IA. Revisa la conexión con el backend y reintenta.';
+        return throwError(() => new Error(mensaje));
+      }),
+    );
+  }
+
+  private metadatosReporteIA(respuesta: IncidentReportIAOut): IncidentReportNarrativeMetadata {
+    return { origen: 'ia', modelo: respuesta.modelo, advertencia: respuesta.advertencia };
+  }
+
   @ViewChild('reporteMensualImagen') reporteMensualImagen?: ElementRef<HTMLElement>;
   datosReporteMensual: IncidentMonthlyReportData | null = null;
-  estadoReporteMensual: 'inicial' | 'cargando' | 'sin_datos' | 'preparando' | 'listo' | 'error' = 'inicial';
+  estadoReporteMensual: 'inicial' | 'cargando' | 'analizando' | 'sin_datos' | 'preparando' | 'listo' | 'error' = 'inicial';
   errorReporteMensual: string | null = null;
   errorExportacionMensual: string | null = null;
   exportandoReporteMensual = false;
   private versionReporteMensual = 0;
   private reporteMensualDestruido = false;
+  private fuenteReporteMensual: IncidentReportR01IAIn | null = null;
+  private consultaReporteMensualIA?: Subscription;
+  private capturaMensualActiva = false;
+  private descargarAlRenderMensual = false;
 
   get reporteMensualListo(): boolean {
     return !this.reporteMensualDestruido && !this.cargandoFiltros && !this.cargandoVolumenMensual &&
@@ -344,6 +381,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   private invalidarReporteMensual(): void {
     ++this.versionReporteMensual;
+    this.consultaReporteMensualIA?.unsubscribe();
+    this.fuenteReporteMensual = null;
+    this.descargarAlRenderMensual = false;
+    this.exportandoReporteMensual = this.capturaMensualActiva;
     this.datosReporteMensual = null;
     this.estadoReporteMensual = 'cargando';
     this.errorReporteMensual = null;
@@ -352,16 +393,24 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   confirmarRenderMensual(version: number): void {
     if (!this.reporteMensualDestruido && version === this.versionReporteMensual &&
-      this.datosReporteMensual?.version === version) {
+      this.datosReporteMensual?.version === version && this.estadoReporteMensual === 'preparando') {
       this.estadoReporteMensual = 'listo';
+      const descargar = this.descargarAlRenderMensual;
+      this.descargarAlRenderMensual = false;
       this.changeDetector.markForCheck();
+      if (descargar) {
+        if (this.reporteMensualListo) void this.capturarReporteMensual(this.datosReporteMensual);
+        else { this.exportandoReporteMensual = false; this.changeDetector.markForCheck(); }
+      }
     }
   }
 
   fallarRenderMensual(version: number): void {
-    if (!this.reporteMensualDestruido && version === this.versionReporteMensual && this.datosReporteMensual?.version === version) {
+    if (!this.reporteMensualDestruido && version === this.versionReporteMensual && this.datosReporteMensual?.version === version && this.estadoReporteMensual !== 'analizando') {
       this.estadoReporteMensual = 'error';
       this.errorReporteMensual = 'No se pudo renderizar el reporte mensual. Reintenta la preparación.';
+      this.descargarAlRenderMensual = false;
+      this.exportandoReporteMensual = this.capturaMensualActiva;
       this.changeDetector.markForCheck();
     }
   }
@@ -370,6 +419,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     if (this.reporteMensualDestruido || this.exportandoReporteMensual || this.cargandoVolumenMensual) return;
     if (this.datosReporteMensual && this.datosReporteMensual.solicitud === this.solicitudDashboard) {
       this.datosReporteMensual = { ...this.datosReporteMensual, version: ++this.versionReporteMensual };
+      this.descargarAlRenderMensual = !!this.datosReporteMensual.narrativa;
+      this.exportandoReporteMensual = this.descargarAlRenderMensual;
       this.estadoReporteMensual = 'preparando';
       this.errorReporteMensual = null;
       this.changeDetector.markForCheck();
@@ -378,9 +429,63 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     }
   }
 
-  async descargarReporteMensual(): Promise<void> {
-    if (!this.reporteMensualListo || this.exportandoReporteMensual || !this.datosReporteMensual) return;
-    const datos = this.datosReporteMensual;
+  descargarReporteMensual(): void {
+    if (!this.reporteMensualListo || this.exportandoReporteMensual || !this.datosReporteMensual || !this.fuenteReporteMensual) return;
+    const anterior = this.datosReporteMensual;
+    // Reintentar una captura fallida no consume IA nuevamente.
+    if (this.errorExportacionMensual && anterior.narrativa) {
+      void this.capturarReporteMensual(anterior);
+      return;
+    }
+    const solicitud = structuredClone(this.fuenteReporteMensual);
+    const version = this.versionReporteMensual;
+    // Reconstruir siempre el respaldo a partir del GET original, nunca de una narrativa IA previa.
+    let local: IncidentMonthlyReportData;
+    try {
+      local = crearReporteMensual(solicitud.datos.volumen.map(fila => ({ ...fila })), solicitud.filtros,
+        solicitud.datos.disponibilidad, version, anterior.solicitud, new Date().toISOString());
+    } catch {
+      this.errorReporteMensual = 'No se pudieron validar los datos del reporte mensual. Reintenta la consulta.';
+      this.datosReporteMensual = null;
+      this.estadoReporteMensual = 'error';
+      this.changeDetector.markForCheck();
+      return;
+    }
+    this.exportandoReporteMensual = true;
+    this.estadoReporteMensual = 'analizando';
+    this.errorExportacionMensual = null;
+    this.errorReporteMensual = null;
+    const vigente = () => !this.reporteMensualDestruido && version === this.versionReporteMensual &&
+      anterior.solicitud === this.solicitudDashboard && this.datosReporteMensual === anterior;
+    this.consultaReporteMensualIA = this.narrativaReporteIA(
+      () => this.incidentConsolidatedService.generarReporteMensualIA(solicitud), local,
+      respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+        recomendacion: respuesta.recomendaciones[0], narrativa: this.metadatosReporteIA(respuesta) }),
+      (datos, narrativa) => ({ ...datos, narrativa }),
+    ).subscribe({
+      next: datos => {
+        if (!vigente()) return;
+        this.datosReporteMensual = { ...datos, version: ++this.versionReporteMensual };
+        this.estadoReporteMensual = 'preparando';
+        this.descargarAlRenderMensual = true;
+        this.changeDetector.markForCheck();
+      },
+      error: error => {
+        if (!vigente()) return;
+        this.datosReporteMensual = null;
+        this.fuenteReporteMensual = null;
+        this.estadoReporteMensual = 'error';
+        this.exportandoReporteMensual = false;
+        this.errorReporteMensual = error instanceof Error ? error.message : 'No se pudo generar Reporte 1.';
+        this.changeDetector.markForCheck();
+      },
+    });
+    this.changeDetector.markForCheck();
+  }
+
+  private async capturarReporteMensual(datos: IncidentMonthlyReportData): Promise<void> {
+    if (this.capturaMensualActiva || !this.reporteMensualListo || this.datosReporteMensual !== datos) return;
+    this.capturaMensualActiva = true;
     this.exportandoReporteMensual = true;
     this.errorExportacionMensual = null;
     this.changeDetector.markForCheck();
@@ -419,6 +524,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       }
     } finally {
       enlace?.remove();
+      this.capturaMensualActiva = false;
       this.exportandoReporteMensual = false;
       if (!this.reporteMensualDestruido) this.changeDetector.markForCheck();
     }
@@ -429,7 +535,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   // R02 - REPORTE GENERAL POR PROYECTO
   @ViewChild('reporteProyectosImagen') reporteProyectosImagen?: ElementRef<HTMLElement>;
   datosReporteProyectos: IncidentProjectReportData | null = null;
-  estadoReporteProyectos: 'inicial' | 'cargando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
+  estadoReporteProyectos: 'inicial' | 'cargando' | 'analizando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
   errorReporteProyectos: string | null = null;
   exportandoReporteProyectos = false;
   private versionReporteProyectos = 0;
@@ -478,20 +584,36 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       proyectos: this.incidentConsolidatedService.obtenerProyectos(filtros).pipe(timeout(30000)),
       top: this.incidentConsolidatedService.obtenerTopProyectos(filtros).pipe(timeout(30000)),
       volumen: this.incidentConsolidatedService.obtenerVolumenMensual(filtros).pipe(timeout(30000)),
-    }).subscribe({
-      next: respuestas => {
+    }).pipe(
+      catchError(() => throwError(() => new Error('No se pudieron completar las cuatro consultas de Reporte 2. Reintenta la preparación.'))),
+      switchMap(respuestas => {
+        if (!this.reporteProyectosVigente(version)) { this.sincronizarReporteProyectos(); return EMPTY; }
+        // Enviar agregados GET exactos, no la representación transformada del gráfico.
+        const solicitud = structuredClone({ reporte: 'R02' as const,
+          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          datos: { ...respuestas, disponibilidad } });
+        const local = crearReporteProyectos(respuestas, filtros, disponibilidad, version, new Date().toISOString());
+        if (!local.total) return of(local);
+        this.estadoReporteProyectos = 'analizando';
+        this.changeDetector.markForCheck();
+        return this.narrativaReporteIA(
+          () => this.incidentConsolidatedService.generarReporteProyectosIA(solicitud), local,
+          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          (datos, narrativa) => ({ ...datos, narrativa }),
+        );
+      }),
+    ).subscribe({
+      next: datos => {
         if (!this.reporteProyectosVigente(version)) { this.sincronizarReporteProyectos(); return; }
-        try {
-          const reporte = crearReporteProyectos(respuestas, filtros, disponibilidad, version, new Date().toISOString());
-          this.datosReporteProyectos = reporte.total > 0 ? reporte : null;
-          this.estadoReporteProyectos = reporte.total > 0 ? 'preparando' : 'sin_datos';
-          if (reporte.total === 0) this.exportandoReporteProyectos = false;
-        } catch (error) { this.fallarPreparacionProyectos(error); }
+        this.datosReporteProyectos = datos.total > 0 ? datos : null;
+        this.estadoReporteProyectos = datos.total > 0 ? 'preparando' : 'sin_datos';
+        if (!datos.total) this.exportandoReporteProyectos = false;
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: error => {
         if (!this.reporteProyectosVigente(version)) { this.sincronizarReporteProyectos(); return; }
-        this.fallarPreparacionProyectos(new Error('No se pudieron completar las cuatro consultas de Reporte 2. Reintenta la preparación.'));
+        this.fallarPreparacionProyectos(error);
       },
       complete: () => {
         if (this.reporteProyectosVigente(version) && this.estadoReporteProyectos === 'cargando') {
@@ -572,7 +694,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   // R03 - PROYECTO SELECCIONADO: consultas y versiones independientes de R01/R02.
   @ViewChild('reporteProyectoMensualImagen') reporteProyectoMensualImagen?: ElementRef<HTMLElement>;
   datosReporteProyectoMensual: IncidentProjectMonthlyReportData | null = null;
-  estadoReporteProyectoMensual: 'inicial' | 'cargando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
+  estadoReporteProyectoMensual: 'inicial' | 'cargando' | 'analizando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
   errorReporteProyectoMensual: string | null = null;
   exportandoReporteProyectoMensual = false;
   private versionProyectoMensual = 0;
@@ -610,20 +732,36 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     this.consultaProyectoMensual = forkJoin({
       kpis: this.incidentConsolidatedService.obtenerKpis(filtros).pipe(timeout(30000)),
       top: this.incidentConsolidatedService.obtenerTopProyectos(filtros).pipe(timeout(30000)),
-    }).subscribe({
-      next: respuestas => {
+    }).pipe(
+      catchError(() => throwError(() => new Error('No se pudieron completar las consultas de Reporte 3. Reintenta la preparación.'))),
+      switchMap(respuestas => {
+        if (!this.proyectoMensualVigente(version)) { this.sincronizarReporteProyectoMensual(); return EMPTY; }
+        // Enviar agregados GET exactos, no la representación transformada del gráfico.
+        const solicitud = structuredClone({ reporte: 'R03' as const,
+          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          datos: { ...respuestas, disponibilidad } });
+        const local = crearReporteProyectoMensual(respuestas, filtros, disponibilidad, version, new Date().toISOString());
+        if (!local.mensual.total) return of(local);
+        this.estadoReporteProyectoMensual = 'analizando';
+        this.changeDetector.markForCheck();
+        return this.narrativaReporteIA(
+          () => this.incidentConsolidatedService.generarReporteProyectoMensualIA(solicitud), local,
+          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          (datos, narrativa) => ({ ...datos, narrativa }),
+        );
+      }),
+    ).subscribe({
+      next: datos => {
         if (!this.proyectoMensualVigente(version)) { this.sincronizarReporteProyectoMensual(); return; }
-        try {
-          const datos = crearReporteProyectoMensual(respuestas, filtros, disponibilidad, version, new Date().toISOString());
-          this.datosReporteProyectoMensual = datos.mensual.total > 0 ? datos : null;
-          this.estadoReporteProyectoMensual = datos.mensual.total > 0 ? 'preparando' : 'sin_datos';
-          if (!datos.mensual.total) this.exportandoReporteProyectoMensual = false;
-        } catch (error) { this.fallarPreparacionProyectoMensual(error); }
+        this.datosReporteProyectoMensual = datos.mensual.total > 0 ? datos : null;
+        this.estadoReporteProyectoMensual = datos.mensual.total > 0 ? 'preparando' : 'sin_datos';
+        if (!datos.mensual.total) this.exportandoReporteProyectoMensual = false;
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: error => {
         if (!this.proyectoMensualVigente(version)) { this.sincronizarReporteProyectoMensual(); return; }
-        this.fallarPreparacionProyectoMensual(new Error('No se pudieron completar las consultas de Reporte 3. Reintenta la preparación.'));
+        this.fallarPreparacionProyectoMensual(error);
       },
       complete: () => {
         if (this.proyectoMensualVigente(version) && this.estadoReporteProyectoMensual === 'cargando') this.fallarPreparacionProyectoMensual(new Error('Las consultas de Reporte 3 terminaron sin los agregados requeridos.'));
@@ -696,7 +834,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   // R04 - ALERTAS: una consulta y estado de exportación propios en ambos modos.
   @ViewChild('reporteAlertasImagen') reporteAlertasImagen?: ElementRef<HTMLElement>;
   datosReporteAlertas: IncidentRecurringAlertsReportData | null = null;
-  estadoReporteAlertas: 'inicial' | 'cargando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
+  estadoReporteAlertas: 'inicial' | 'cargando' | 'analizando' | 'preparando' | 'listo' | 'sin_datos' | 'error' = 'inicial';
   errorReporteAlertas: string | null = null;
   exportandoReporteAlertas = false;
   private versionReporteAlertas = 0;
@@ -729,20 +867,36 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     const filtros = filtrosReporteAlertas(this.filtrosActuales, this.proyectoSeleccionado);
     this.claveFiltrosReporteAlertas = claveReporteAlertas(filtros, filtros.proyecto ?? null);
     this.estadoReporteAlertas = 'cargando'; this.exportandoReporteAlertas = true;
-    this.consultaReporteAlertas = forkJoin({ alertas: this.incidentConsolidatedService.obtenerIncidentesPorcentajes(filtros, 5).pipe(timeout(30000)) }).subscribe({
-      next: respuestas => {
+    this.consultaReporteAlertas = forkJoin({ alertas: this.incidentConsolidatedService.obtenerIncidentesPorcentajes(filtros, 5).pipe(timeout(30000)) }).pipe(
+      catchError(() => throwError(() => new Error('No se pudieron consultar las alertas para Reporte 4. Reintenta la preparación.'))),
+      switchMap(respuestas => {
+        if (!this.alertasVigentes(version)) { this.sincronizarReporteAlertas(); return EMPTY; }
+        // Enviar agregados GET exactos, no la representación transformada del gráfico.
+        const solicitud = structuredClone({ reporte: 'R04' as const,
+          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          datos: { porcentajes: respuestas.alertas } });
+        const local = crearReporteAlertas(respuestas.alertas, filtros, version, new Date().toISOString());
+        if (!local.total) return of(local);
+        this.estadoReporteAlertas = 'analizando';
+        this.changeDetector.markForCheck();
+        return this.narrativaReporteIA(
+          () => this.incidentConsolidatedService.generarReporteAlertasRecurrentesIA(solicitud), local,
+          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          (datos, narrativa) => ({ ...datos, narrativa }),
+        );
+      }),
+    ).subscribe({
+      next: datos => {
         if (!this.alertasVigentes(version)) { this.sincronizarReporteAlertas(); return; }
-        try {
-          const datos = crearReporteAlertas(respuestas.alertas, filtros, version, new Date().toISOString());
-          this.datosReporteAlertas = datos.total > 0 ? datos : null;
-          this.estadoReporteAlertas = datos.total > 0 ? 'preparando' : 'sin_datos';
-          if (!datos.total) this.exportandoReporteAlertas = false;
-        } catch (error) { this.fallarPreparacionAlertas(error); }
+        this.datosReporteAlertas = datos.total > 0 ? datos : null;
+        this.estadoReporteAlertas = datos.total > 0 ? 'preparando' : 'sin_datos';
+        if (!datos.total) this.exportandoReporteAlertas = false;
         this.changeDetector.markForCheck();
       },
-      error: () => {
+      error: error => {
         if (!this.alertasVigentes(version)) { this.sincronizarReporteAlertas(); return; }
-        this.fallarPreparacionAlertas(new Error('No se pudieron consultar las alertas para Reporte 4. Reintenta la preparación.'));
+        this.fallarPreparacionAlertas(error);
       },
       complete: () => {
         if (this.alertasVigentes(version) && this.estadoReporteAlertas === 'cargando') this.fallarPreparacionAlertas(new Error('La consulta de Reporte 4 terminó sin los agregados requeridos.'));
@@ -1301,7 +1455,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
           this.volumenMensual = data;
           this.cargandoVolumenMensual = false;
           try {
+            const fuente: IncidentReportR01IAIn = structuredClone({ reporte: 'R01' as const, filtros: filtrosBase,
+              datos: { volumen: data, disponibilidad } });
             const reporte = crearReporteMensual(data, filtrosBase, disponibilidad, versionReporte, solicitudActual, new Date().toISOString());
+            this.fuenteReporteMensual = reporte.total > 0 ? fuente : null;
             this.datosReporteMensual = reporte.total > 0 ? reporte : null;
             this.estadoReporteMensual = reporte.total > 0 ? 'preparando' : 'sin_datos';
           } catch (error) {
@@ -2560,6 +2717,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
 
 
 

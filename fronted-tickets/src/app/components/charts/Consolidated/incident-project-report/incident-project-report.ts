@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Outpu
 import { IncidentProjectReportData } from '../../../../models/incident-project-report';
 
 interface MesVisual { indice: number; etiqueta: string; color: string; }
-interface Barra { x: number; y: number; ancho: number; alto: number; valor: number; mes: number; etiquetar: boolean; etiquetaX: number; }
+interface Barra { x: number; y: number; ancho: number; alto: number; valor: number; mes: number; etiquetar: boolean; etiquetaX: number; fuenteEtiqueta: number; }
 interface Grupo { nombre: string; clave: string | null; lineas: string[]; centro: number; barras: Barra[]; }
 interface GraficoTop { id: string; meses: MesVisual[]; grupos: Grupo[]; maximo: number; alto: number; etiquetasCompletas: boolean; }
 interface Punto { indice: number; etiqueta: string; anio: string; estado: string; x: number; y: number; valor: number; etiquetar: boolean; mostrarMes: boolean; }
@@ -43,6 +43,7 @@ export class IncidentProjectReport implements OnChanges, OnDestroy {
     tendencia: 'M3 21h23M5 17l6-8 6 5 7-10M18 4h6v6',
     hallazgos: 'M10 21h8m-7 4h6M9 17c-7-7-2-14 5-14s12 7 5 14l-1 3h-8l-1-3Z',
     conclusion: 'M7 3h12v21H4V6h3m0-3v3h9V3M8 12l3 3 6-6M8 20h8',
+    informacion: 'M14 3a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 9v7m0-11h.01',
   };
   subtitulo = '';
   filtros: string[] = [];
@@ -79,10 +80,65 @@ export class IncidentProjectReport implements OnChanges, OnDestroy {
       return segmento;
     });
     this.hallazgos = d.hallazgos.map(texto => ({
-      texto, partes: texto.split(/([+-]?\d[\d.,]*(?:\s*%)?)/g)
-        .filter(Boolean).map(parte => ({ texto: parte, destacado: /\d/.test(parte) }))
+      texto, partes: this.partesHallazgo(texto)
     }));
     void this.esperarRender(revision, d.version);
+  }
+
+  get origenAnalisis(): string {
+    const narrativa = this.datos?.narrativa;
+    return narrativa?.origen === 'ia'
+      ? `Análisis generado mediante IA · ${narrativa.modelo}`
+      : 'Análisis descriptivo mediante reglas verificables.';
+  }
+
+  // Los nombres completos de proyecto son datos de identidad, no métricas.
+  // Se mantienen intactos, incluso cuando comienzan con un código numérico.
+  private partesHallazgo(texto: string): { texto: string; destacado: boolean }[] {
+    const partes: { texto: string; destacado: boolean }[] = [];
+    const nombres = [...new Set(this.datos.distribucion.map(p => p.proyecto))]
+      .filter(nombre => nombre && texto.includes(nombre))
+      .sort((a, b) => b.length - a.length);
+    const protegidos: { inicio: number; fin: number }[] = [];
+    for (const nombre of nombres) {
+      let desde = 0;
+      let indice: number;
+      while ((indice = texto.indexOf(nombre, desde)) !== -1) {
+        protegidos.push({ inicio: indice, fin: indice + nombre.length });
+        desde = indice + nombre.length;
+      }
+    }
+    const patron = /(?<![\p{L}\p{N}_./+-])[+-]?\d+(?:[.,]\d+)*(?:[ \u00a0\u202f]*%)?(?![\p{L}\p{N}_/+%-]|[.,]\d)/gu;
+    let inicio = 0;
+    for (const coincidencia of texto.matchAll(patron)) {
+      const indice = coincidencia.index!;
+      const fin = indice + coincidencia[0].length;
+      if (protegidos.some(p => indice < p.fin && fin > p.inicio)) continue;
+      if (indice > inicio) partes.push({ texto: texto.slice(inicio, indice), destacado: false });
+      partes.push({ texto: coincidencia[0], destacado: true });
+      inicio = fin;
+    }
+    if (inicio < texto.length) partes.push({ texto: texto.slice(inicio), destacado: false });
+    return partes;
+  }
+
+  tipoHallazgo(texto: string): 'lider' | 'concentracion' | 'evolucion' | 'informacion' {
+    const inicio = texto.trim().toLocaleLowerCase('es-PE');
+    if (/^(no hay|no se puede|no existen|cobertura|comparación no disponible)/.test(inicio)) return 'informacion';
+    if (/^(proyecto líder|proyectos líderes|mayor demanda)/.test(inicio) ||
+        this.datos.lideres.some(p => inicio.startsWith(p.proyecto.toLocaleLowerCase('es-PE')) && inicio.includes('mayor demanda'))) return 'lider';
+    if (/^(los \d+ proyectos principales|los proyectos principales|concentración|participación)/.test(inicio)) return 'concentracion';
+    if (/^(evolución reciente|último par completo|variación mensual|variación reciente)/.test(inicio)) return 'evolucion';
+    return 'informacion';
+  }
+
+  iconoHallazgo(texto: string): string {
+    switch (this.tipoHallazgo(texto)) {
+      case 'lider': return this.iconos.grafico;
+      case 'concentracion': return this.iconos.dona;
+      case 'evolucion': return this.iconos.tendencia;
+      default: return this.iconos.informacion;
+    }
   }
 
   private prepararGraficos(): void {
@@ -98,7 +154,6 @@ export class IncidentProjectReport implements OnChanges, OnDestroy {
       const nombreEnvuelto = lineas(p.proyecto, Math.max(8, Math.floor((anchoGrupo - 8) / 8)));
       const clave = nombreEnvuelto.length > 7 ? `P${i + 1}` : null;
       const centro = 82 + (i + 0.5) * anchoGrupo;
-      const pico = p.mensual.indexOf(Math.max(...p.mensual));
       return {
         nombre: p.proyecto, clave, lineas: clave ? [clave] : nombreEnvuelto, centro,
         barras: meses.map((m, j) => {
@@ -113,7 +168,8 @@ export class IncidentProjectReport implements OnChanges, OnDestroy {
             valor,
             mes: m.indice,
             etiquetar: valor > 0,
-            etiquetaX: x + slot * 0.42
+            etiquetaX: x + slot * 0.36,
+            fuenteEtiqueta: Math.max(7, Math.min(14, Math.floor((slot - 1) / (this.numero(valor).length * 0.65))))
           };
 
         })

@@ -51,4 +51,10 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     if (this.dialogo?.nativeElement.open) this.dialogo.nativeElement.close();
     if (this.focoAnterior?.isConnected) this.focoAnterior.focus({ preventScroll: true });
   }
+
+  pantallaCompleta = false;
+
+  alternarPantallaCompleta(): void {
+    this.pantallaCompleta = !this.pantallaCompleta;
+  }
 }

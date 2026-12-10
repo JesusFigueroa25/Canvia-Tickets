@@ -92,6 +92,56 @@ describe('R03: documento compacto, identidad completa y confirmación de render'
     fixture.componentRef.setInput('datos', datos(60)); fixture.detectChanges(); await pintar();
     expect(error).toHaveBeenCalledWith({ version: 1, motivo: 'legibilidad' }); expect(listo).not.toHaveBeenCalled(); fixture.destroy();
   });
+  it('presenta narrativa IA sin alterar cifras, identidad, tarjetas ni texto recibido', async () => {
+    const fixture = TestBed.createComponent(IncidentProjectMonthlyReport), base = datos();
+    const proyecto = '103855 Proyecto de prueba 24';
+    const hallazgos = [
+      `Variación del período comparable: ${proyecto}, de 343 a 481 incidentes (+138, +40.23 %).`,
+      'Mayor incremento mensual comparable (por porcentaje): +136 (+54.84 %).',
+      'Mayor reducción mensual comparable (por porcentaje): -95 (-27.70 %).',
+      'Cobertura: referencia PRY-042, VINDBAXP01 y 2026-01.'
+    ];
+    const d = { ...base, proyecto, hallazgos, conclusion: 'Conclusión IA de prueba.', recomendaciones: ['Revisión A.', 'Revisión B.', 'Revisión C.'],
+      narrativa: { origen: 'ia' as const, modelo: 'modelo-prueba', advertencia: null } };
+    const original = structuredClone(d);
+    fixture.componentRef.setInput('datos', d); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis generado mediante IA · modelo-prueba');
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(true);
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    expect(Array.from(el.querySelectorAll('.project-finding p')).map(p => p.textContent)).toEqual(hallazgos);
+    expect(Array.from(el.querySelectorAll('.project-finding strong')).map(p => p.textContent)).toEqual(['343', '481', '+138', '+40.23 %', '+136', '+54.84 %', '-95', '-27.70 %']);
+    expect(Array.from(el.querySelectorAll('.project-finding')).map(p => p.getAttribute('data-tipo'))).toEqual(['variacion', 'crecimiento', 'reduccion', 'informacion']);
+    expect(el.querySelector('.project-finding-icon.reduccion')).not.toBeNull();
+    expect(el.querySelector('.project-finding-icon.neutral')).not.toBeNull();
+    expect(el.querySelector('.project-conclusion')?.textContent).toBe(d.conclusion);
+    expect(Array.from(el.querySelectorAll('.project-recommendations li')).map(p => p.textContent)).toEqual(d.recomendaciones);
+    expect(el.querySelectorAll('.month-project-bar')).toHaveLength(6);
+    expect(el.querySelectorAll('.variation-item')).toHaveLength(6);
+    expect(d).toEqual(original); await pintar(); fixture.destroy();
+  });
+
+  it('distingue reglas heredadas, fallback y advertencia de IA al cambiar versión', async () => {
+    const fixture = TestBed.createComponent(IncidentProjectMonthlyReport), base = datos();
+    fixture.componentRef.setInput('datos', base); fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('footer')?.textContent).toContain('Análisis descriptivo mediante reglas verificables.');
+    expect(el.querySelector('.narrative-warning')).toBeNull();
+    const advertencia = 'IA no disponible. Análisis generado mediante reglas TypeScript.';
+    fixture.componentRef.setInput('datos', { ...base, version: 2,
+      narrativa: { origen: 'reglas', modelo: null, advertencia, motivoFallback: 'REPORTE_IA_NO_DISPONIBLE' } });
+    fixture.detectChanges();
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(false);
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe(advertencia);
+    expect(Array.from(el.querySelectorAll('.project-finding p')).map(p => p.textContent)).toEqual(base.hallazgos);
+    fixture.componentRef.setInput('datos', { ...base, version: 3,
+      narrativa: { origen: 'ia', modelo: 'modelo-prueba', advertencia: 'Cobertura parcial.' } });
+    fixture.detectChanges();
+    expect(el.querySelector('.narrative-source')?.classList.contains('source-ai')).toBe(true);
+    expect(el.querySelector('.narrative-warning')?.textContent).toBe('Cobertura parcial.');
+    await pintar(); fixture.destroy();
+  });
+
   it('espera fuentes y pinturas e ignora versiones anteriores y destrucción', async () => {
     let liberar!: () => void;
     const descriptor = Object.getOwnPropertyDescriptor(document, 'fonts');

@@ -647,6 +647,74 @@ def validar_texto(valor: Any, minimo: int = 15, maximo: int = 500) -> str:
     return validar_precision_tecnica(texto)
 
 
+def solicitar_json_reporte(
+    contexto: dict[str, Any],
+    instrucciones: str,
+    formato: dict
+) -> tuple[dict, str]:
 
+    """Una solicitud de IA por reporte; no reintenta
+    ni cambia de modelo automáticamente.
+    """
 
+    clave = os.getenv('OPENAI_API_KEY', '').strip()
 
+    if not clave:
+        raise RuntimeError('OPENAI_API_KEY_NO_CARGADA')
+
+    modelo = (
+        os.getenv('OPENAI_MODEL_INCIDENTES', '').strip()
+        or os.getenv('OPENAI_MODEL', '').strip()
+        or 'gpt-4o-mini'
+    )
+
+    try:
+        from openai import OpenAI
+    except ImportError as exc:
+        raise RuntimeError(
+            'SDK_OPENAI_NO_INSTALADO'
+        ) from exc
+
+    es_luna = (
+        modelo == 'gpt-5.6-luna'
+        or modelo.startswith('gpt-5.6-luna-')
+    )
+
+    argumentos = {
+        'model': modelo,
+        'instructions': instrucciones,
+        'input': json.dumps(
+            contexto,
+            ensure_ascii=False,
+            separators=(',', ':')
+        ),
+        'text': {
+            'format': formato
+        },
+        'max_output_tokens': 2500 if es_luna else 1400,
+        'store': False,
+    }
+
+    if es_luna:
+        argumentos['reasoning'] = {
+            'effort': 'low'
+        }
+
+    with OpenAI(
+        api_key=clave,
+        timeout=40.0 if es_luna else 20.0,
+        max_retries=0
+    ) as cliente:
+
+        respuesta = cliente.responses.create(
+            **argumentos
+        )
+
+        _validar_estado_respuesta(respuesta)
+
+        return (
+            _leer_json_respuesta(
+                getattr(respuesta, 'output_text', '') or ''
+            ),
+            modelo
+        )

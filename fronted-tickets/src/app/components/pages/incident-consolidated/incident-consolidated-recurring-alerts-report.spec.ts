@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, throwError, TimeoutError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { vi } from 'vitest';
 import { toPng } from 'html-to-image';
 import { AppModule } from '../../../app-module';
@@ -11,6 +12,9 @@ import { alertasFicticias } from '../../charts/Consolidated/incident-recurring-a
 
 vi.mock('html-to-image', () => ({ toPng: vi.fn() }));
 describe('R04: consulta única, ambos modos y captura independiente', () => {
+  const respuestaIA = { origen: 'ia' as const, modelo: 'modelo-prueba', reporte: 'R04' as const,
+    hallazgos: ['Hallazgo IA'], conclusion: 'Conclusión IA', recomendaciones: ['Acción A', 'Acción B', 'Acción C'], advertencia: null };
+  const ia = vi.fn();
   let pagina: IncidentConsolidated, documento: HTMLElement;
   let peticiones: { filtros: unknown; limite: number; respuesta: Subject<unknown> }[];
   let click: ReturnType<typeof vi.spyOn>;
@@ -20,6 +24,10 @@ describe('R04: consulta única, ambos modos y captura independiente', () => {
     const servicio = { obtenerIncidentesPorcentajes: vi.fn((filtros: unknown, limite: number) => {
       const respuesta = new Subject<unknown>(); peticiones.push({ filtros, limite, respuesta }); return respuesta;
     }) };
+    ia.mockReset().mockImplementation(() => throwError(() => new HttpErrorResponse({
+      status: 503, error: { detail: { codigo: 'REPORTE_IA_NO_DISPONIBLE' } }
+    })));
+    Object.assign(servicio, { generarReporteAlertasRecurrentesIA: ia });
     pagina = new IncidentConsolidated(new FormBuilder(), servicio as unknown as IncidentConsolidatedService,
       { markForCheck: vi.fn() } as unknown as ChangeDetectorRef, new ElementRef(document.createElement('div')));
     pagina.crearFormularioFiltros();
@@ -133,4 +141,56 @@ describe('R04: consulta única, ambos modos y captura independiente', () => {
     Object.defineProperty(documento, 'scrollWidth', { value: 1400 }); Object.defineProperty(documento, 'scrollHeight', { value: 17000 });
     pagina.reintentarReporteAlertas(); await capturar(); expect(pagina.errorReporteAlertas).toContain('tamaño'); expect(toPng).toHaveBeenCalledTimes(1);
   });
+  it('integra narrativa IA solo después de completar los agregados y espera un render vigente', async () => {
+    const respuesta = new Subject<typeof respuestaIA>();
+    ia.mockReturnValue(respuesta);
+    expect(ia).not.toHaveBeenCalled();
+    pagina.generarReporteAlertas(); expect(ia).not.toHaveBeenCalled();
+    responder();
+    expect(ia).toHaveBeenCalledOnce();
+    expect(ia.mock.calls[0][0].reporte).toBe('R04');
+    expect(ia.mock.calls[0][0].datos).toEqual({ porcentajes: f.respuesta });
+    expect(pagina.estadoReporteAlertas).toBe('analizando');
+    expect(pagina.datosReporteAlertas).toBeNull();
+    pagina.generarReporteAlertas(); expect(ia).toHaveBeenCalledOnce();
+    expect(toPng).not.toHaveBeenCalled();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteAlertas?.hallazgos).toEqual(respuestaIA.hallazgos);
+    expect(pagina.datosReporteAlertas?.narrativa?.origen).toBe('ia');
+    expect(pagina.datosReporteAlertas?.conclusion).toBe(respuestaIA.conclusion);
+    expect(pagina.datosReporteAlertas?.recomendaciones).toEqual(respuestaIA.recomendaciones);
+    expect(toPng).not.toHaveBeenCalled();
+    await capturar(); expect(toPng).toHaveBeenCalledOnce();
+  });
+  it('conserva la narrativa local cuando FastAPI devuelve 503 de IA', () => {
+    pagina.generarReporteAlertas(); responder();
+    expect(pagina.datosReporteAlertas?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_NO_DISPONIBLE' });
+    expect(pagina.estadoReporteAlertas).toBe('preparando');
+    expect(pagina.datosReporteAlertas?.hallazgos.length).toBeGreaterThan(0);
+  });
+  it.each([409, 422, 401, 403, 500])('bloquea PNG ante HTTP %s sin aplicar fallback', status => {
+    ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status })));
+    pagina.generarReporteAlertas(); responder();
+    expect(pagina.estadoReporteAlertas).toBe('error');
+    expect(pagina.datosReporteAlertas).toBeNull(); expect(toPng).not.toHaveBeenCalled();
+  });
+  it('descarta respuesta IA tras invalidar la página', () => {
+    const respuesta = new Subject<typeof respuestaIA>(); ia.mockReturnValue(respuesta);
+    pagina.generarReporteAlertas(); responder(); pagina.ngOnDestroy();
+    respuesta.next(respuestaIA); respuesta.complete();
+    expect(pagina.datosReporteAlertas).toBeNull(); expect(toPng).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 502, 504])('usa reglas para error de transporte HTTP %s', status => {
+    ia.mockImplementation(() => throwError(() => new HttpErrorResponse({ status })));
+    pagina.generarReporteAlertas(); responder();
+    expect(pagina.datosReporteAlertas?.narrativa?.origen).toBe('reglas');
+  });
+  it('usa reglas si expira el tiempo de IA', () => {
+    ia.mockImplementation(() => throwError(() => new TimeoutError()));
+    pagina.generarReporteAlertas(); responder();
+    expect(pagina.datosReporteAlertas?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_TIMEOUT' });
+  });
+
 });
+

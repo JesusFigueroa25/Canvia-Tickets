@@ -1,5 +1,7 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementRef, ViewChild } from '@angular/core';
+import { Observable, Subscription, Subject, firstValueFrom, takeUntil, timeout } from 'rxjs';
+import { toPng } from 'html-to-image';
+import { OcupabilityReportData, fechaLima, validarTablaReporte } from '../../charts/Ocupability/ocupability-report/ocupability-report.utils';
 import {
   TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
   TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut,
@@ -18,7 +20,7 @@ export class Ocupability implements OnInit, OnDestroy {
   readonly grupo = 'BASE DE DATOS Y EBS' as const;
   readonly formatearTiempo = formatearTiempo;
   readonly numero = numero;
-  readonly entero = entero; 
+  readonly entero = entero;
   readonly nombreMes = nombreMes;
   filtros = estado<TicketsOcupabilidadFiltrosOut>();
   kpis = estado<TicketsOcupabilidadKPIOut>();
@@ -27,7 +29,13 @@ export class Ocupability implements OnInit, OnDestroy {
   graficoProyecto = estado<TicketsOcupabilidadGraficoOut>();
   resolutor = estado<TicketsOcupabilidadTablaOut>();
   proyecto = estado<TicketsOcupabilidadTablaOut>();
-  consultaResolutor = consultaInicial();
+  consultaResolutor: TicketsOcupabilidadConsultaTabla = {
+    granularidad: 'semanal',
+    pagina: 1,
+    tamano: 50,
+    buscar: ''
+  };
+
   consultaProyecto = consultaInicial();
   desde = ''; hasta = ''; proyectos: string[] = [];
   fechaDesde: Date | null = null;
@@ -41,8 +49,14 @@ export class Ocupability implements OnInit, OnDestroy {
   private subs = new Map<Recurso, Subscription>();
   constructor(private readonly servicio: TicketsReportTimesService, private readonly cdr: ChangeDetectorRef) { }
   ngOnInit(): void { this.cargarFiltros(); }
-  ngOnDestroy(): void { this.subs.forEach(s => s.unsubscribe()); }
+  ngOnDestroy(): void {
+    this.reporteDestruido = true;
+    this.invalidarReporteOcupabilidad();
+    this.cancelarReporte.complete();
+    this.subs.forEach(s => s.unsubscribe());
+  }
   private pedir<T>(clave: Recurso, destino: Estado<T>, obs: Observable<T>, alRecibir?: (v: T) => void): void {
+    if (clave === 'filtros' || clave === 'kpis' || clave === 'resolutor') this.invalidarReporteOcupabilidad();
     this.subs.get(clave)?.unsubscribe();
     destino.datos = null; destino.error = null; destino.cargando = true;
     const sub = obs.subscribe({
@@ -125,4 +139,99 @@ export class Ocupability implements OnInit, OnDestroy {
       else { if (document.fullscreenElement) await document.exitFullscreen(); await elemento.requestFullscreen(); }
     } catch { this.errorPantallaCompleta = 'El navegador no permitió abrir la pantalla completa.'; this.cdr.markForCheck(); }
   }
+
+  // Reporte PNG: snapshot independiente de la paginación del dashboard.
+  @ViewChild('reporteOcupabilidadImagen') reporteOcupabilidadImagen?: ElementRef<HTMLElement>;
+  datosReporteOcupabilidad: OcupabilityReportData | null = null;
+  exportandoReporteOcupabilidad = false;
+  errorReporteOcupabilidad = '';
+  private versionReporte = 0;
+  private reporteDestruido = false;
+  private readonly cancelarReporte = new Subject<void>();
+
+  get puedeDescargarReporteOcupabilidad(): boolean {
+    return !this.reporteDestruido && !this.exportandoReporteOcupabilidad &&
+      !this.filtros.cargando && !this.kpis.cargando && !this.resolutor.cargando &&
+      !this.filtros.error && !this.kpis.error && !this.resolutor.error &&
+      !!this.kpis.datos && !!this.resolutor.datos?.total_entidades &&
+      (this.consultaResolutor.granularidad !== 'semanal' || !!this.consultaResolutor.semana_desde);
+  }
+
+  private invalidarReporteOcupabilidad(): void {
+    ++this.versionReporte;
+    this.cancelarReporte.next();
+    this.datosReporteOcupabilidad = null;
+    this.errorReporteOcupabilidad = this.exportandoReporteOcupabilidad && !this.reporteDestruido
+      ? 'Los filtros o los datos cambiaron. Descarga el reporte actualizado.' : '';
+  }
+
+  private verificarReporteVigente(version: number): void {
+    if (this.reporteDestruido || version !== this.versionReporte) throw new Error('obsoleto');
+  }
+
+  private async conLimiteReporte<T>(promesa: Promise<T>, ms = 30000): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([promesa, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), ms);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+
+  async descargarReporteOcupabilidad(): Promise<void> {
+    if (!this.puedeDescargarReporteOcupabilidad || !this.kpis.datos) return;
+    const version = ++this.versionReporte;
+    const filtros: TicketsOcupabilidadFiltros = { ...this.aplicados, proyectos: [...(this.aplicados.proyectos ?? [])] };
+    const consulta: TicketsOcupabilidadConsultaTabla = { ...this.consultaResolutor, pagina: 1, tamano: 100 };
+    const kpis = { ...this.kpis.datos };
+    const fechaMin = this.filtros.datos?.fecha_min ?? null;
+    const fechaMax = this.filtros.datos?.fecha_max ?? null;
+    this.exportandoReporteOcupabilidad = true;
+    this.errorReporteOcupabilidad = '';
+    this.cdr.markForCheck();
+    let enlace: HTMLAnchorElement | undefined;
+    try {
+      const tabla = await firstValueFrom(this.servicio.obtenerOcupabilidadResolutores(filtros, consulta)
+        .pipe(timeout(30000), takeUntil(this.cancelarReporte)));
+      this.verificarReporteVigente(version);
+      validarTablaReporte(tabla, consulta);
+      this.datosReporteOcupabilidad = { filtros, consulta, kpis, tabla, fechaMin, fechaMax, generadoEn: fechaLima(new Date()) };
+      this.cdr.detectChanges();
+      // El documento es estático y no contiene canvas, imágenes externas ni animaciones.
+      await this.conLimiteReporte(document.fonts.ready);
+      await this.conLimiteReporte(new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      this.verificarReporteVigente(version);
+      const elemento = this.reporteOcupabilidadImagen?.nativeElement.querySelector<HTMLElement>('.report-document');
+      if (!elemento) throw new Error('documento');
+      const width = Math.ceil(elemento.scrollWidth), height = Math.ceil(elemento.scrollHeight);
+      if (width < 1400 || height <= 0) throw new Error('dimensiones');
+      const cabe = (ratio: number) => width * ratio <= 16384 && height * ratio <= 16384 && width * height * ratio ** 2 <= 32000000;
+      const pixelRatio = cabe(2) ? 2 : 1;
+      if (!cabe(pixelRatio)) throw new Error('limite');
+      const imagen = await this.conLimiteReporte(toPng(elemento, {
+        backgroundColor: '#F7F9FB', width, height, pixelRatio, skipFonts: true, skipAutoScale: true,
+        style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' }
+      }));
+      this.verificarReporteVigente(version);
+      if (!imagen.startsWith('data:image/png;base64,') || imagen.length < 100) throw new Error('imagen');
+      const periodo = consulta.granularidad === 'semanal' ? consulta.semana_desde : (filtros.periodo || `${filtros.desde ?? 'inicio'}_${filtros.hasta ?? 'fin'}`);
+      enlace = document.createElement('a'); enlace.href = imagen;
+      enlace.download = `CANVIA-Ocupabilidad-${consulta.granularidad}-${periodo}-${fechaLima(new Date())}.png`;
+      document.body.appendChild(enlace); enlace.click();
+    } catch (error) {
+      if (!this.reporteDestruido && version === this.versionReporte) {
+        const causa = error instanceof Error ? error.message : '';
+        this.errorReporteOcupabilidad = causa === 'limite' ? 'El reporte supera el tamaño PNG permitido. Reduce el rango de fechas.'
+          : causa === 'timeout' || (error instanceof Error && error.name === 'TimeoutError') ? 'La generación superó el tiempo permitido. Reintenta.'
+            : ['La respuesta', 'La consulta', 'No hay', 'Los períodos', 'La semana'].some(p => causa.startsWith(p)) ? causa
+              : 'No se pudo generar el reporte PNG. Reintenta la descarga.';
+      }
+    } finally {
+      enlace?.remove();
+      this.datosReporteOcupabilidad = null;
+      this.exportandoReporteOcupabilidad = false;
+      if (!this.reporteDestruido) this.cdr.markForCheck();
+    }
+  }
+
 }

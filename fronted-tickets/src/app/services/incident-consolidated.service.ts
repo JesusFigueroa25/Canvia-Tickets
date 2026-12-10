@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Observable, TimeoutError, map, timeout } from 'rxjs';
 import { IncidentConsolidatedDiagnosticoIAIn, IncidentConsolidatedDiagnosticoIAOut, IncidentConsolidatedMitigacionIAIn, IncidentConsolidatedMitigacionIAOut } from '../models/incident-consolidated';
 import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedTicketsOut, IncidentConsolidatedAnalisisEjecutivoIAOut } from '../models/incident-consolidated';
 import { ImportResultado } from '../models/import-result';
@@ -16,6 +16,91 @@ import {
 
 
 
+
+import type {
+    IncidentReportIACode, IncidentReportIAIn, IncidentReportIAOut,
+    IncidentReportR01IAIn, IncidentReportR02IAIn, IncidentReportR03IAIn,
+    IncidentReportR04IAIn, IncidentReportIAFailure,
+} from '../models/incident-report-ai';
+
+// Margen sobre los 40 s del proveedor, incluyendo conciliación SQL y transporte.
+const REPORTE_IA_TIMEOUT_MS = 90_000;
+
+class RespuestaReporteIAInvalida extends Error {
+    constructor() {
+        super('REPORTE_IA_RESPUESTA_INVALIDA');
+        this.name = 'RespuestaReporteIAInvalida';
+    }
+}
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+    return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function esTexto(valor: unknown): valor is string {
+    return typeof valor === 'string' && valor.trim().length > 0;
+}
+
+function esListaTextos(valor: unknown, minimo: number, maximo: number): valor is string[] {
+    return Array.isArray(valor) && valor.length >= minimo && valor.length <= maximo && valor.every(esTexto);
+}
+
+function validarRespuestaReporteIA<R extends IncidentReportIACode>(
+    valor: unknown, reporte: R
+): IncidentReportIAOut<R> {
+    const cantidadRecomendaciones = reporte === 'R01' ? 1 : 3;
+    if (!esObjeto(valor) || valor['origen'] !== 'ia' || valor['reporte'] !== reporte ||
+        !esTexto(valor['modelo']) || !esListaTextos(valor['hallazgos'], 1, 4) ||
+        !esTexto(valor['conclusion']) ||
+        !esListaTextos(valor['recomendaciones'], cantidadRecomendaciones, cantidadRecomendaciones) ||
+        !(valor['advertencia'] === null || typeof valor['advertencia'] === 'string')) {
+        throw new RespuestaReporteIAInvalida();
+    }
+    // No reconstruir ni modificar la narrativa que ya validó FastAPI.
+    return {
+        origen: 'ia', reporte, modelo: valor['modelo'], hallazgos: valor['hallazgos'],
+        conclusion: valor['conclusion'], recomendaciones: valor['recomendaciones'],
+        advertencia: valor['advertencia'],
+    };
+}
+
+/** Decide la acción; el componente padre valida vigencia antes del fallback/PNG. */
+export function clasificarErrorReporteIA(error: unknown): IncidentReportIAFailure {
+    if (error instanceof RespuestaReporteIAInvalida) {
+        return { accion: 'reglas', codigo: 'REPORTE_IA_RESPUESTA_INVALIDA' };
+    }
+    if (error instanceof TimeoutError) {
+        return { accion: 'reglas', codigo: 'REPORTE_IA_TIMEOUT' };
+    }
+    if (error instanceof HttpErrorResponse) {
+        const cuerpo: unknown = error.error;
+        const detalle = esObjeto(cuerpo) ? cuerpo['detail'] : null;
+        if (error.status === 409) {
+            return { accion: 'actualizar', codigo: 'REPORTE_DATOS_DESACTUALIZADOS' };
+        }
+        if (error.status === 400 || error.status === 422) {
+            return { accion: 'bloquear', codigo: 'REPORTE_SOLICITUD_INVALIDA' };
+        }
+        if (error.status === 401 || error.status === 403) {
+            return { accion: 'bloquear', codigo: 'REPORTE_ACCESO_DENEGADO' };
+        }
+        if (error.status === 503 && esObjeto(detalle) && detalle['codigo'] === 'REPORTE_IA_NO_DISPONIBLE') {
+            return { accion: 'reglas', codigo: 'REPORTE_IA_NO_DISPONIBLE' };
+        }
+        if (error.status === 0) {
+            return { accion: 'reglas', codigo: 'REPORTE_IA_ERROR_CONEXION' };
+        }
+        if (error.status === 502 || error.status === 504) {
+            return { accion: 'reglas', codigo: 'REPORTE_IA_ERROR_GATEWAY' };
+        }
+        // Angular puede reportar error de parseo JSON aun con HTTP 2xx.
+        if (error.status >= 200 && error.status < 300) {
+            return { accion: 'reglas', codigo: 'REPORTE_IA_RESPUESTA_INVALIDA' };
+        }
+    }
+    // 500 SQL, ruta inexistente o errores desconocidos no se ocultan como fallback.
+    return { accion: 'bloquear', codigo: 'REPORTE_ERROR_NO_CLASIFICADO' };
+}
 
 @Injectable({ providedIn: 'root' })
 export class IncidentConsolidatedService {
@@ -37,6 +122,34 @@ export class IncidentConsolidatedService {
     ): Observable<IncidentConsolidatedMitigacionIAOut> {
         return this.http.post<IncidentConsolidatedMitigacionIAOut>(
             `${this.apiUrl}/ia/mitigacion-alertas`, solicitud
+        );
+    }
+
+    // Reportes PNG R01–R04: llamar solo al solicitar la descarga.
+    generarReporteMensualIA(solicitud: IncidentReportR01IAIn): Observable<IncidentReportIAOut<'R01'>> {
+        return this.solicitarReporteIA('R01', solicitud);
+    }
+
+    generarReporteProyectosIA(solicitud: IncidentReportR02IAIn): Observable<IncidentReportIAOut<'R02'>> {
+        return this.solicitarReporteIA('R02', solicitud);
+    }
+
+    generarReporteProyectoMensualIA(solicitud: IncidentReportR03IAIn): Observable<IncidentReportIAOut<'R03'>> {
+        return this.solicitarReporteIA('R03', solicitud);
+    }
+
+    generarReporteAlertasRecurrentesIA(solicitud: IncidentReportR04IAIn): Observable<IncidentReportIAOut<'R04'>> {
+        return this.solicitarReporteIA('R04', solicitud);
+    }
+
+    private solicitarReporteIA<R extends IncidentReportIACode>(
+        reporte: R, solicitud: Extract<IncidentReportIAIn, { readonly reporte: R }>
+    ): Observable<IncidentReportIAOut<R>> {
+        return this.http.post<unknown>(
+            `${this.apiUrl}/ia/reportes-ejecutivos/${reporte.toLowerCase()}`, solicitud
+        ).pipe(
+            timeout(REPORTE_IA_TIMEOUT_MS),
+            map(respuesta => validarRespuestaReporteIA(respuesta, reporte))
         );
     }
 
@@ -512,4 +625,3 @@ export class IncidentConsolidatedService {
 
 
 }
-
