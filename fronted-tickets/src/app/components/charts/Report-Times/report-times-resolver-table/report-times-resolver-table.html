@@ -64,7 +64,7 @@
     <span class="summary-left">
       <span class="summary-indicator"></span>
       <strong>{{ filasVisibles.length }}</strong>
-      resolutores visibles en esta página
+      resolutores visibles (filtrados)
     </span>
 
     <span class="summary-note">
@@ -84,6 +84,8 @@
               <span>{{ indicadorOrden('nombre') }}</span>
             </button>
           </th>
+
+          <th scope="col" class="detail-column">Tickets</th>
 
           <th *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column" scope="col">
             <button type="button" class="sort-button numeric-sort" (click)="ordenar(periodo)">
@@ -109,6 +111,15 @@
             </span>
           </td>
 
+          <td class="detail-column">
+            <button type="button" class="detail-button" [disabled]="cargando || !!error"
+              [attr.aria-label]="'Ver intervenciones de ' + fila.nombre"
+              (click)="abrirDetalleResolutor(fila.nombre)">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              Tickets
+            </button>
+          </td>
+
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column"
             [class.zero-value]="obtenerValor(fila, periodo) === 0"><span class="canvia-volume-cell" [style.--canvia-intensity]="metrica === 'horas_totales' ? (obtenerTotalSegundos(fila) > 0 ? obtenerSegundos(fila, periodo) / obtenerTotalSegundos(fila) : 0) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
             {{ formatearValor(obtenerValor(fila, periodo), obtenerSegundos(fila, periodo)) }}
@@ -120,7 +131,7 @@
         </tr>
 
         <tr *ngIf="!cargando && !error && filasVisibles.length === 0">
-          <td class="empty-cell" [attr.colspan]="periodos.length + 2">
+          <td class="empty-cell" [attr.colspan]="periodos.length + 3">
             <strong>Sin resultados</strong>
             <span>
               No hay resolutores para la búsqueda o filtros actuales.
@@ -132,6 +143,8 @@
       <tfoot *ngIf="filasVisibles.length > 0">
         <tr class="totals-row">
           <td class="name-column">TOTAL VISIBLE</td>
+
+          <td class="detail-column"></td>
 
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column">
             {{ formatearValor(totalMes(periodo), totalMesSegundos(periodo)) }}
@@ -157,36 +170,8 @@
 
   <footer class="table-footer">
     <span class="pagination-info">
-      Registros mensuales
-      <strong>{{ primerRegistro }}</strong> -
-      <strong>{{ ultimoRegistro }}</strong>
-      de <strong>{{ formatearNumero(totalRegistros) }}</strong>
+      Registros mensuales completos: <strong>{{ formatearNumero(totalRegistros) }}</strong>
     </span>
-
-    <!-- PAGINACION -->
-    <!-- <div class="pagination-controls">
-      <label class="page-size-control">
-        <span>Registros</span>
-        <select [value]="tamanoActual" [disabled]="cargando" (change)="cambiarTamanoPagina($event)">
-          <option *ngFor="let tamano of tamanosPagina" [value]="tamano">
-            {{ tamano }}
-          </option>
-        </select>
-      </label>
-
-      <button type="button" class="page-button" [disabled]="cargando || paginaActual <= 1"
-        (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">‹</button>
-
-      <span class="page-indicator">
-        Página {{ totalPaginas ? paginaActual : 0 }}
-        de {{ totalPaginas }}
-      </span>
-
-      <button type="button" class="page-button" [disabled]="cargando || paginaActual >= totalPaginas"
-        (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">›</button>
-    </div>
- -->
-
   </footer>
 
   <div class="methodology-note">
@@ -195,10 +180,10 @@
       Tickets: suma de conteos mensuales.
     </span>
     <span>
-      La matriz y su total visible corresponden a la página
-      recibida de SQL Server. Los indicadores superiores
-      corresponden a todos los registros filtrados.
+      La matriz contiene todos los meses y entidades de los filtros aplicados.
+      TOTAL VISIBLE corresponde a las filas visibles tras la búsqueda local.
     </span>
   </div>
 
 </article>
+

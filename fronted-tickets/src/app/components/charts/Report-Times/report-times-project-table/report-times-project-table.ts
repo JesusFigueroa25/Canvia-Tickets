@@ -1,15 +1,13 @@
 
 import {
   Component,
-  EventEmitter,
   Input,
   OnChanges,
-  Output,
   SimpleChanges
 } from '@angular/core';
 
 import {
-  TicketsReportTimesProjectTabla
+  TicketsReportTimesProjectMatriz
 } from '../../../../models/tickets-report-times';
 import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 
@@ -36,14 +34,10 @@ interface FilaMatrizProyecto {
 })
 export class ReportTimesProjectTable implements OnChanges {
 
-  @Input() datos: TicketsReportTimesProjectTabla | null = null;
+  @Input() datos: TicketsReportTimesProjectMatriz | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
 
-  @Output() paginaChange =
-    new EventEmitter<{ pagina: number; tamano: number }>();
-
-  readonly tamanosPagina = [10, 25, 50, 100];
 
   busqueda = '';
   metrica: Metrica = 'horas_totales';
@@ -290,74 +284,8 @@ export class ReportTimesProjectTable implements OnChanges {
     return `${meses[mes - 1]} ${anio}`;
   }
 
-  get paginaActual(): number {
-    return this.datos?.pagina ?? 1;
-  }
-
-  get tamanoActual(): number {
-    return this.datos?.tamano ?? 25;
-  }
-
-  get totalPaginas(): number {
-    return this.datos?.total_paginas ?? 0;
-  }
-
   get totalRegistros(): number {
     return this.datos?.total ?? 0;
-  }
-
-  get primerRegistro(): number {
-    if (!this.datos || this.datos.total === 0) {
-      return 0;
-    }
-
-    return (this.datos.pagina - 1) * this.datos.tamano + 1;
-  }
-
-  get ultimoRegistro(): number {
-    if (!this.datos) {
-      return 0;
-    }
-
-    return Math.min(
-      this.datos.pagina * this.datos.tamano,
-      this.datos.total
-    );
-  }
-
-  cambiarPagina(pagina: number): void {
-    if (
-      this.cargando ||
-      pagina < 1 ||
-      pagina > this.totalPaginas ||
-      pagina === this.paginaActual
-    ) {
-      return;
-    }
-
-    this.paginaChange.emit({
-      pagina,
-      tamano: this.tamanoActual
-    });
-  }
-
-  cambiarTamanoPagina(evento: Event): void {
-    const tamano = Number(
-      (evento.target as HTMLSelectElement).value
-    );
-
-    if (
-      this.cargando ||
-      !this.tamanosPagina.includes(tamano) ||
-      tamano === this.tamanoActual
-    ) {
-      return;
-    }
-
-    this.paginaChange.emit({
-      pagina: 1,
-      tamano
-    });
   }
 
   identificarFila(
@@ -371,3 +299,4 @@ export class ReportTimesProjectTable implements OnChanges {
     return periodo;
   }
 }
+

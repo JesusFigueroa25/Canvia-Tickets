@@ -15,8 +15,6 @@ SELECT
     r.Report_Time_ID,
     r.Ticket_ID AS Ticket_Origen,
     r.Ticket_type AS Tipo_Origen,
-    r.Grupo_Resolutor,
-    r.Nombre_Resolutor AS Resolutor_Original,
 
     CAST(
         LTRIM(RTRIM(
@@ -35,7 +33,6 @@ SELECT
     r.Prioridad AS Prioridad_Origen,
     r.Motivo AS Motivo_Origen,
     r.Descripcion AS Descripcion_Origen,
-    r.Estado AS Estado_Origen,
 
     r.Action_Start_Date AS Inicio_Original,
     r.Action_End_Date AS Fin_Original,
@@ -157,21 +154,87 @@ ON #canvia_pa_DirectosAmbiguos (
 -- ETAPA 4. MAPEO DE TICKETS PADRE
 -- ============================================================
 
+-- Resolver tareas una sola vez por fila y conservar únicamente claves y fechas.
 SELECT
-    b.*,
-    p.Ticket_Padre,
+    b.Report_Time_ID,
+    b.Ticket_Origen,
+    b.Tipo_Origen,
+    b.Resolutor,
+    b.Inicio_Original,
+    b.Fin_Original,
+    b.Inicio,
+    b.Fin,
+    t.Ticket_ID AS Tarea_ID,
+    CASE WHEN b.Tipo_Origen = N'Task Ticket'
+         THEN t.Ticket_Padre ELSE b.Ticket_Origen END AS Ticket_Padre
+INTO #canvia_pa_OrigenPadre
+FROM #canvia_pa_Base b
+LEFT JOIN dbo.task_consolidated t
+    ON b.Tipo_Origen = N'Task Ticket'
+    AND t.Ticket_ID = b.Ticket_Origen;
+
+-- Consultar los consolidados por padre distinto, no por registro de trabajo.
+SELECT DISTINCT Ticket_Padre
+INTO #canvia_pa_Candidatos
+FROM #canvia_pa_OrigenPadre
+WHERE Ticket_Padre IS NOT NULL;
+
+CREATE UNIQUE CLUSTERED INDEX IX_Candidatos
+ON #canvia_pa_Candidatos (Ticket_Padre);
+
+-- Una sola lectura lógica de cada consolidado en el lote. Conservar los
+-- campos de ambos tipos para mantener las expresiones CASE de negocio.
+SELECT
+    k.Ticket_Padre,
+    i.Ticket_ID AS Incidente_ID,
+    q.Ticket_ID AS Requerimiento_ID,
+    i.Proyecto AS I_Proyecto,
+    q.Proyecto AS Q_Proyecto,
+    i.ALP AS I_ALP,
+    q.ALP AS Q_ALP,
+    i.Prioridad AS I_Prioridad,
+    q.Prioridad AS Q_Prioridad,
+    i.Motivo_Estado AS I_Motivo,
+    q.Motivo_Estado AS Q_Motivo,
+    i.Descripcion AS I_Descripcion,
+    q.Descripcion AS Q_Descripcion
+INTO #canvia_pa_CatalogoPadres
+FROM #canvia_pa_Candidatos k
+LEFT JOIN dbo.incident_consolidated i
+    ON i.Ticket_ID = k.Ticket_Padre
+LEFT JOIN dbo.requirement_consolidated q
+    ON q.Ticket_ID = k.Ticket_Padre
+OPTION (RECOMPILE);
+
+-- Los modelos de consolidados declaran Ticket_ID como PK. No ocultar
+-- duplicados si el esquema real no cumple ese contrato.
+CREATE UNIQUE CLUSTERED INDEX IX_CatalogoPadres
+ON #canvia_pa_CatalogoPadres (Ticket_Padre);
+
+CREATE INDEX IX_CatalogoClasificacion
+ON #canvia_pa_CatalogoPadres (Ticket_Padre)
+INCLUDE (Incidente_ID, Requerimiento_ID);
+
+SELECT
+    b.Report_Time_ID,
+    b.Ticket_Padre,
+    b.Resolutor,
+    b.Inicio_Original,
+    b.Fin_Original,
+    b.Inicio,
+    b.Fin,
 
     CASE
-        WHEN i.Ticket_ID IS NOT NULL
-             AND q.Ticket_ID IS NULL
+        WHEN c.Incidente_ID IS NOT NULL
+             AND c.Requerimiento_ID IS NULL
              AND b.Tipo_Origen IN (
                  N'Incident',
                  N'Task Ticket'
              )
         THEN N'Incident'
 
-        WHEN q.Ticket_ID IS NOT NULL
-             AND i.Ticket_ID IS NULL
+        WHEN c.Requerimiento_ID IS NOT NULL
+             AND c.Incidente_ID IS NULL
              AND b.Tipo_Origen IN (
                  N'Service Request',
                  N'Task Ticket'
@@ -183,24 +246,24 @@ SELECT
                  N'Incident',
                  N'Service Request'
              )
-             AND i.Ticket_ID IS NULL
-             AND q.Ticket_ID IS NULL
+             AND c.Incidente_ID IS NULL
+             AND c.Requerimiento_ID IS NULL
              AND da.Ticket_Origen IS NULL
         THEN b.Tipo_Origen
 
     END AS Tipo_Padre,
 
     CASE
-        WHEN i.Ticket_ID IS NOT NULL
-             AND q.Ticket_ID IS NULL
+        WHEN c.Incidente_ID IS NOT NULL
+             AND c.Requerimiento_ID IS NULL
              AND b.Tipo_Origen IN (
                  N'Incident',
                  N'Task Ticket'
              )
         THEN N'Consolidado'
 
-        WHEN q.Ticket_ID IS NOT NULL
-             AND i.Ticket_ID IS NULL
+        WHEN c.Requerimiento_ID IS NOT NULL
+             AND c.Incidente_ID IS NULL
              AND b.Tipo_Origen IN (
                  N'Service Request',
                  N'Task Ticket'
@@ -208,18 +271,18 @@ SELECT
         THEN N'Consolidado'
 
         WHEN b.Tipo_Origen = N'Task Ticket'
-             AND t.Ticket_ID IS NULL
+             AND b.Tarea_ID IS NULL
         THEN N'Tarea no encontrada'
 
         WHEN b.Tipo_Origen = N'Task Ticket'
              AND NULLIF(
-                 LTRIM(RTRIM(t.Ticket_Padre)),
+                 LTRIM(RTRIM(b.Ticket_Padre)),
                  ''
              ) IS NULL
         THEN N'Tarea sin padre'
 
-        WHEN i.Ticket_ID IS NOT NULL
-             OR q.Ticket_ID IS NOT NULL
+        WHEN c.Incidente_ID IS NOT NULL
+             OR c.Requerimiento_ID IS NOT NULL
         THEN N'Padre ambiguo o tipo incompatible'
 
         WHEN b.Tipo_Origen = N'Task Ticket'
@@ -235,33 +298,13 @@ SELECT
 
     END AS Fuente_Clasificacion
 
+
 INTO #canvia_pa_Mapeo
-
-FROM #canvia_pa_Base b
-
-LEFT JOIN dbo.task_consolidated t
-    ON b.Tipo_Origen = N'Task Ticket'
-    AND t.Ticket_ID = b.Ticket_Origen
-
-CROSS APPLY (
-    VALUES (
-        CASE
-            WHEN b.Tipo_Origen = N'Task Ticket'
-            THEN t.Ticket_Padre
-            ELSE b.Ticket_Origen
-        END
-    )
-) p(Ticket_Padre)
-
-LEFT JOIN dbo.incident_consolidated i
-    ON i.Ticket_ID = p.Ticket_Padre
-
-LEFT JOIN dbo.requirement_consolidated q
-    ON q.Ticket_ID = p.Ticket_Padre
-
+FROM #canvia_pa_OrigenPadre b
+LEFT JOIN #canvia_pa_CatalogoPadres c
+    ON c.Ticket_Padre = b.Ticket_Padre
 LEFT JOIN #canvia_pa_DirectosAmbiguos da
     ON da.Ticket_Origen = b.Ticket_Origen;
-
 
 CREATE INDEX IX_Mapeo_Padre
 ON #canvia_pa_Mapeo (
@@ -277,39 +320,41 @@ ON #canvia_pa_Mapeo (
 -- ETAPA 5. METADATOS Y NORMALIZACION DE PROYECTOS
 -- ============================================================
 
-WITH Claves AS (
+-- Separar claves y ranking de respaldo: no ordenar descripciones NVARCHAR(MAX).
+SELECT DISTINCT Ticket_Padre, Tipo_Padre
+INTO #canvia_pa_Claves
+FROM #canvia_pa_Mapeo
+WHERE Tipo_Padre IS NOT NULL;
 
-    SELECT DISTINCT
-        Ticket_Padre,
-        Tipo_Padre
-    FROM #canvia_pa_Mapeo
-    WHERE Tipo_Padre IS NOT NULL
+CREATE UNIQUE CLUSTERED INDEX IX_Claves
+ON #canvia_pa_Claves (Ticket_Padre, Tipo_Padre);
 
-),
-
-UltimoDirecto AS (
-
+WITH UltimoDirecto AS (
     SELECT
         Ticket_Padre,
         Tipo_Padre,
-        Proyecto_Origen,
-        Prioridad_Origen,
-        Motivo_Origen,
-        Descripcion_Origen,
-
+        Report_Time_ID,
         ROW_NUMBER() OVER (
             PARTITION BY Ticket_Padre, Tipo_Padre
-            ORDER BY
-                Fin_Original DESC,
-                Inicio_Original DESC,
-                Report_Time_ID DESC
+            ORDER BY Fin_Original DESC, Inicio_Original DESC, Report_Time_ID DESC
         ) AS rn
-
     FROM #canvia_pa_Mapeo
-
     WHERE Fuente_Clasificacion = N'Report Times (respaldo)'
       AND Tipo_Padre IS NOT NULL
 )
+SELECT Ticket_Padre, Tipo_Padre, Report_Time_ID
+INTO #canvia_pa_Respaldo
+FROM UltimoDirecto
+WHERE rn = 1;
+
+CREATE UNIQUE CLUSTERED INDEX IX_Respaldo
+ON #canvia_pa_Respaldo (Ticket_Padre, Tipo_Padre);
+
+-- Report_Time_ID es la PK de origen; recuperar metadatos de respaldo desde
+-- la misma extracción, sin leer de nuevo tickets_report_times.
+CREATE UNIQUE INDEX IX_Base_ReportTime
+ON #canvia_pa_Base (Report_Time_ID);
+
 
 SELECT
     c.Ticket_Padre,
@@ -318,8 +363,8 @@ SELECT
     NULLIF(
         LTRIM(RTRIM(
             CASE
-                WHEN i.Ticket_ID IS NOT NULL THEN i.Proyecto
-                WHEN q.Ticket_ID IS NOT NULL THEN q.Proyecto
+                WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL) THEN cat.I_Proyecto
+                WHEN (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL) THEN cat.Q_Proyecto
                 ELSE u.Proyecto_Origen
             END
         )),
@@ -327,16 +372,16 @@ SELECT
     ) AS Proyecto,
 
     CASE
-        WHEN i.Ticket_ID IS NOT NULL THEN i.ALP
-        WHEN q.Ticket_ID IS NOT NULL THEN q.ALP
+        WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL) THEN cat.I_ALP
+        WHEN (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL) THEN cat.Q_ALP
         ELSE NULL
     END AS ALP,
 
     NULLIF(
         LTRIM(RTRIM(
             CASE
-                WHEN i.Ticket_ID IS NOT NULL THEN i.Prioridad
-                WHEN q.Ticket_ID IS NOT NULL THEN q.Prioridad
+                WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL) THEN cat.I_Prioridad
+                WHEN (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL) THEN cat.Q_Prioridad
                 ELSE u.Prioridad_Origen
             END
         )),
@@ -346,8 +391,8 @@ SELECT
     NULLIF(
         LTRIM(RTRIM(
             CASE
-                WHEN i.Ticket_ID IS NOT NULL THEN i.Motivo_Estado
-                WHEN q.Ticket_ID IS NOT NULL THEN q.Motivo_Estado
+                WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL) THEN cat.I_Motivo
+                WHEN (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL) THEN cat.Q_Motivo
                 ELSE u.Motivo_Origen
             END
         )),
@@ -355,35 +400,29 @@ SELECT
     ) AS Motivo,
 
     CASE
-        WHEN i.Ticket_ID IS NOT NULL THEN i.Descripcion
-        WHEN q.Ticket_ID IS NOT NULL THEN q.Descripcion
+        WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL) THEN cat.I_Descripcion
+        WHEN (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL) THEN cat.Q_Descripcion
         ELSE u.Descripcion_Origen
     END AS Descripcion,
 
     CASE
-        WHEN i.Ticket_ID IS NOT NULL
-             OR q.Ticket_ID IS NOT NULL
+        WHEN (c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL)
+             OR (c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL)
         THEN N'Consolidado'
         ELSE N'Report Times (respaldo)'
     END AS Fuente_Metadatos
 
 INTO #canvia_pa_Padres
 
-FROM Claves c
-
-LEFT JOIN dbo.incident_consolidated i
-    ON c.Tipo_Padre = N'Incident'
-    AND i.Ticket_ID = c.Ticket_Padre
-
-LEFT JOIN dbo.requirement_consolidated q
-    ON c.Tipo_Padre = N'Service Request'
-    AND q.Ticket_ID = c.Ticket_Padre
-
-LEFT JOIN UltimoDirecto u
-    ON u.Ticket_Padre = c.Ticket_Padre
-    AND u.Tipo_Padre = c.Tipo_Padre
-    AND u.rn = 1;
-
+FROM #canvia_pa_Claves c
+LEFT JOIN #canvia_pa_CatalogoPadres cat
+    ON cat.Ticket_Padre = c.Ticket_Padre
+LEFT JOIN #canvia_pa_Respaldo r
+    ON r.Ticket_Padre = c.Ticket_Padre
+    AND r.Tipo_Padre = c.Tipo_Padre
+LEFT JOIN #canvia_pa_Base u
+    ON u.Report_Time_ID = r.Report_Time_ID
+OPTION (RECOMPILE);
 
 -- Canonicalizar proyectos por denominacion completa, no por ALP.
 
@@ -423,23 +462,15 @@ ON #canvia_pa_Padres (
 -- ============================================================
 -- ETAPA 6. PREPARACION DE INTERVALOS
 -- ============================================================
+-- Solo claves y limites: las evidencias completas se consultan por ID.
 
 SELECT
     m.Report_Time_ID,
-    m.Ticket_Origen,
-    m.Tipo_Origen,
     m.Ticket_Padre,
     m.Tipo_Padre,
     m.Resolutor,
-    m.Resolutor_Original,
-    m.Grupo_Resolutor,
     m.Inicio,
-    m.Fin,
-    m.Inicio_Original,
-    m.Fin_Original,
-    m.Descripcion_Origen,
-    m.Estado_Origen,
-    m.Motivo_Origen
+    m.Fin
 
 INTO #canvia_pa_Intervalos
 
@@ -575,7 +606,12 @@ TEMP_TABLES = (
     '#canvia_pa_Base',
     '#canvia_pa_Actores',
     '#canvia_pa_DirectosAmbiguos',
+    '#canvia_pa_OrigenPadre',
+    '#canvia_pa_Candidatos',
+    '#canvia_pa_CatalogoPadres',
     '#canvia_pa_Mapeo',
+    '#canvia_pa_Claves',
+    '#canvia_pa_Respaldo',
     '#canvia_pa_Padres',
     '#canvia_pa_Clientes',
     '#canvia_pa_Intervalos',

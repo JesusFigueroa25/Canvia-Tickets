@@ -3,6 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TicketsReportTimesDashboardFilters, TicketsReportTimesFilters, TicketsReportTimesKPI, TicketsReportTimesVolumenItem, TicketsReportTimesResolverTabla, TicketsReportTimesProjectTabla, TicketsReportTimesGrafico, TicketsReportTimesImportResult } from '../models/tickets-report-times';
 
+import { TicketsReportTimesExploradorOut,
+  TicketsReportTimesResolverMatriz, TicketsReportTimesProjectMatriz } from '../models/tickets-report-times';
+
 import { TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
   TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut } from '../models/tickets-report-times';
 
@@ -105,6 +108,16 @@ export class TicketsReportTimesService {
     );
   }
 
+  /** Matriz completa: una fila por resolutor y mes, sin páginas. */
+  obtenerTiemposResolutoresMatriz(
+    filtros: TicketsReportTimesDashboardFilters = {}
+  ): Observable<TicketsReportTimesResolverMatriz> {
+    return this.http.get<TicketsReportTimesResolverMatriz>(
+      `${this.apiUrl}/tiempos-resolutores-matriz`,
+      { params: this.construirParametros(filtros) }
+    );
+  }
+
   obtenerTiemposResolutoresGrafico(
     filtros: TicketsReportTimesDashboardFilters = {},
     limite: number = 10
@@ -134,6 +147,16 @@ export class TicketsReportTimesService {
     );
   }
 
+  /** Matriz completa: una fila por proyecto y mes, sin páginas. */
+  obtenerTiemposProyectosMatriz(
+    filtros: TicketsReportTimesDashboardFilters = {}
+  ): Observable<TicketsReportTimesProjectMatriz> {
+    return this.http.get<TicketsReportTimesProjectMatriz>(
+      `${this.apiUrl}/tiempos-proyectos-matriz`,
+      { params: this.construirParametros(filtros) }
+    );
+  }
+
   obtenerTiemposProyectosGrafico(
     filtros: TicketsReportTimesDashboardFilters = {},
     limite: number = 10
@@ -145,6 +168,23 @@ export class TicketsReportTimesService {
     return this.http.get<TicketsReportTimesGrafico>(
       `${this.apiUrl}/tiempos-proyectos-grafico`,
       { params }
+    );
+  }
+
+  obtenerExploradorInformes(
+    filtros: TicketsReportTimesDashboardFilters,
+    resolutor: string | null,
+    pagina: number = 1,
+    tamano: number = 25,
+    buscarTicket: string = ''
+  ): Observable<TicketsReportTimesExploradorOut> {
+    let params = this.construirParametros(filtros)
+      .set('pagina', String(pagina))
+      .set('tamano', String(tamano));
+    if (resolutor) params = params.set('resolutor', resolutor);
+    if (buscarTicket.trim()) params = params.set('buscar_ticket', buscarTicket.trim());
+    return this.http.get<TicketsReportTimesExploradorOut>(
+      `${this.apiUrl}/explorador-informes`, { params }
     );
   }
 
@@ -191,3 +231,4 @@ export class TicketsReportTimesService {
     return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos-grafico`, { params: this.parametrosOcupabilidad(f) });
   }
 }
+

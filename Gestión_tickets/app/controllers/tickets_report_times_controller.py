@@ -27,6 +27,8 @@ from app.schemas.tickets_report_times_schema import (
     TicketsReportTimesVolumenItem,
     TicketsReportTimesResolverTablaOut,
     TicketsReportTimesProjectTablaOut,
+    TicketsReportTimesResolverMatrizOut,
+    TicketsReportTimesProjectMatrizOut,
     TicketsReportTimesGraficoOut,
 )
 
@@ -141,6 +143,17 @@ def obtener_tiempos_resolutores(
     )
 
 
+@router.get("/tiempos-resolutores-matriz", response_model=TicketsReportTimesResolverMatrizOut)
+def obtener_tiempos_resolutores_matriz(
+    filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_resolutores_matriz', filtros, {},
+        lambda: tickets_report_times_service.obtener_matriz_resolutores(db, filtros),
+    )
+
+
 @router.get("/tiempos-resolutores-grafico", response_model=TicketsReportTimesGraficoOut)
 def obtener_tiempos_resolutores_grafico(
     limite: int = Query(default=10, ge=1, le=30),
@@ -166,6 +179,17 @@ def obtener_tiempos_proyectos(
     )
 
 
+@router.get("/tiempos-proyectos-matriz", response_model=TicketsReportTimesProjectMatrizOut)
+def obtener_tiempos_proyectos_matriz(
+    filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_tiempos_proyectos_matriz', filtros, {},
+        lambda: tickets_report_times_service.obtener_matriz_proyectos(db, filtros),
+    )
+
+
 @router.get("/tiempos-proyectos-grafico", response_model=TicketsReportTimesGraficoOut)
 def obtener_tiempos_proyectos_grafico(
     limite: int = Query(default=10, ge=1, le=30),
@@ -175,6 +199,29 @@ def obtener_tiempos_proyectos_grafico(
     return cached_consolidated_read(
         db, 'tickets_report_times', 'obtener_tiempos_proyectos_grafico', filtros, {'limite': limite},
         lambda: tickets_report_times_service.obtener_tiempos_proyectos_grafico(db, filtros, limite),
+    )
+
+
+# Explorador modal. Los parámetros globales mantienen el contrato del dashboard.
+from app.schemas.tickets_report_times_schema import TicketsReportTimesExploradorOut
+
+
+@router.get("/explorador-informes", response_model=TicketsReportTimesExploradorOut)
+def obtener_explorador_informes(
+    resolutor: str | None = Query(default=None, max_length=300),
+    buscar_ticket: str = Query(default="", max_length=20),
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    filtros: TicketsReportTimesDashboardFilters = Depends(_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return cached_consolidated_read(
+        db, 'tickets_report_times', 'obtener_explorador_informes', filtros,
+        {'resolutor': resolutor, 'buscar_ticket': buscar_ticket,
+         'pagina': pagina, 'tamano': tamano},
+        lambda: tickets_report_times_service.obtener_explorador_informes(
+            db, filtros, resolutor, buscar_ticket, pagina, tamano
+        ),
     )
 
 
