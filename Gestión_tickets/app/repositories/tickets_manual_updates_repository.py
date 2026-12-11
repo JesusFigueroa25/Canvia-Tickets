@@ -8,8 +8,12 @@ from app.models.tickets_manual_updates import (TicketsManualUpdate,stg_tickets_m
 from datetime import date, datetime, time, timedelta
 from app.repositories.tickets_parallel_sql import (
     SQL_BASE,
-    TEMP_TABLES
+    TEMP_TABLES,
+    PROFILE_SELECT,
+    profiled_sql_base
 )
+from app.core.parallel_profile import enabled as parallel_profile_enabled, logger as profile_logger
+
 import logging
 from time import perf_counter
 logger = logging.getLogger(__name__)
@@ -306,7 +310,9 @@ def cargar_base_paralelos(
     """
     conn = db.connection()
     nocount_original = bool(conn.execute(text("SELECT @@OPTIONS & 512")).scalar_one())
-    sql = SQL_BASE.replace(":desde", "?").replace(":hasta_exclusiva", "?").replace(":grupo", "?")
+    profile = parallel_profile_enabled()
+    base = profiled_sql_base() if profile else SQL_BASE
+    sql = base.replace(":desde", "?").replace(":hasta_exclusiva", "?").replace(":grupo", "?")
    
     batch = (
         "SET NOCOUNT ON;\n"
@@ -319,6 +325,7 @@ def cargar_base_paralelos(
         "SELECT Report_Time_ID, Ticket_Padre, Tipo_Padre, "
         "Resolutor, Inicio, Fin "
         "FROM #canvia_pa_Intervalos;\n"
+        + (PROFILE_SELECT if profile else "")
         + _DROP_TEMP
     )
     
@@ -336,6 +343,7 @@ def cargar_base_paralelos(
 
         tiempo_execute = perf_counter() - inicio
         sets = []
+        profile_rows = []
         nombres = [
             "PADRES",
             "CONSOLIDADOS",
@@ -352,40 +360,43 @@ def cargar_base_paralelos(
                     col[0]
                     for col in cursor.description
                 ]
-                indice = len(sets)
-                nombre = (
-                    nombres[indice]
-                    if indice < len(nombres)
-                    else f"RESULTADO_{indice + 1}"
-                )
+                if profile and cols == ["canvia_profile_stage", "canvia_profile_us"]:
+                    profile_rows.extend(cursor.fetchall())
+                else:
+                    indice = len(sets)
+                    nombre = (
+                        nombres[indice]
+                        if indice < len(nombres)
+                        else f"RESULTADO_{indice + 1}"
+                    )
 
-                # Transferencia de registros.
-                inicio = perf_counter()
-                rows = cursor.fetchall()
-                tiempo_fetch = perf_counter() - inicio
-                tiempo_fetch_total += tiempo_fetch
+                    # Transferencia de registros.
+                    inicio = perf_counter()
+                    rows = cursor.fetchall()
+                    tiempo_fetch = perf_counter() - inicio
+                    tiempo_fetch_total += tiempo_fetch
 
-                # Conversión a diccionarios.
-                inicio = perf_counter()
-                registros = [
-                    dict(zip(cols, row))
-                    for row in rows
-                ]
+                    # Conversión a diccionarios.
+                    inicio = perf_counter()
+                    registros = [
+                        dict(zip(cols, row))
+                        for row in rows
+                    ]
 
-                tiempo_conversion = perf_counter() - inicio
-                tiempo_conversion_total += tiempo_conversion
-                sets.append(registros)
+                    tiempo_conversion = perf_counter() - inicio
+                    tiempo_conversion_total += tiempo_conversion
+                    sets.append(registros)
 
-                logger.info(
-                    "[PARALLEL SQL] %s | "
-                    "filas=%s | fetch=%.4fs | conversion=%.4fs",
-                    nombre,
-                    len(registros),
-                    tiempo_fetch,
-                    tiempo_conversion
-                )
+                    logger.info(
+                        "[PARALLEL SQL] %s | "
+                        "filas=%s | fetch=%.4fs | conversion=%.4fs",
+                        nombre,
+                        len(registros),
+                        tiempo_fetch,
+                        tiempo_conversion
+                    )
 
-                del rows
+                    del rows
 
             inicio = perf_counter()
             siguiente = cursor.nextset()
@@ -405,6 +416,14 @@ def cargar_base_paralelos(
             tiempo_nextset_total,
             perf_counter() - inicio_total
         )
+
+        if profile:
+            if [int(row[0]) for row in profile_rows] == list(range(1, 8)):
+                for stage, elapsed_us in profile_rows:
+                    profile_logger.info("[PARALLEL PROFILE] SQL_STAGE | stage=%s | seconds=%.6f",
+                                        stage, elapsed_us / 1_000_000)
+            else:
+                profile_logger.warning("[PARALLEL PROFILE] SQL_STAGE_MISSING | count=%s", len(profile_rows))
 
         if len(sets) != 3:
             raise RuntimeError(

@@ -581,3 +581,36 @@ TEMP_TABLES = (
     '#canvia_pa_Intervalos',
     '#canvia_pa_IntervalosConsolidados'
 )
+
+
+
+# Solo para diagnóstico local: los tiempos se acumulan en una tabla variable.
+# La consulta de métricas se ejecuta después de los tres conjuntos de negocio.
+PROFILE_SELECT = "SELECT etapa AS canvia_profile_stage, elapsed_us AS canvia_profile_us FROM @CanviaProfile ORDER BY etapa;\n"
+
+
+def profiled_sql_base() -> str:
+    import re
+
+    marks = list(re.finditer(r"(?m)^-- ETAPA ([1-7])\.", SQL_BASE))
+    if [int(m.group(1)) for m in marks] != list(range(1, 8)):
+        raise RuntimeError("No se identificaron las siete etapas SQL esperadas.")
+    declaration = (
+        "DECLARE @CanviaProfile TABLE (etapa int NOT NULL, elapsed_us bigint NOT NULL);\n"
+        "DECLARE @CanviaStageStart datetime2(7) = SYSUTCDATETIME();\n"
+        "DECLARE @CanviaStageEnd datetime2(7);\n"
+    )
+
+    def checkpoint(stage: int) -> str:
+        return (
+            "\nSET @CanviaStageEnd = SYSUTCDATETIME();\n"
+            f"INSERT INTO @CanviaProfile VALUES ({stage}, "
+            "DATEDIFF_BIG(MICROSECOND, @CanviaStageStart, @CanviaStageEnd));\n"
+            "SET @CanviaStageStart = SYSUTCDATETIME();\n"
+        )
+
+    chunks = [SQL_BASE[:marks[0].start()], declaration]
+    for index, mark in enumerate(marks):
+        end = marks[index + 1].start() if index + 1 < len(marks) else len(SQL_BASE)
+        chunks.extend((SQL_BASE[mark.start():end], checkpoint(index + 1)))
+    return "".join(chunks)

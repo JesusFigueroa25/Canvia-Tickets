@@ -14,6 +14,7 @@ from uuid import UUID
 
 from app.core.cache_keys import CacheKey
 from app.core.config import settings
+from app.core.parallel_profile import enabled as parallel_profile_enabled, logger as profile_logger
 
 logger = getLogger(__name__)
 _UNCACHED = object()
@@ -93,10 +94,15 @@ class DashboardCache:
         self._entries = OrderedDict()
         self._flights = {}
         self._stats = Counter()
+        self._namespace_stats = {name: Counter() for name in self.modules}
         self._bytes = 0
 
     def _record(self, event, namespace='-'):
         self._stats[event] += 1
+        if namespace in self._namespace_stats:
+            self._namespace_stats[namespace][event] += 1
+        if namespace == "tickets_manual_updates" and parallel_profile_enabled():
+            profile_logger.info("[PARALLEL PROFILE] CACHE_EVENT | event=%s", event)
         logger.info('[CANVIA CACHE] %s | module=%s | entries=%d | estimated_bytes=%d',
                     event, namespace, len(self._entries), self._bytes)
 
@@ -138,6 +144,16 @@ class DashboardCache:
             finally:
                 self._local.loading = False
 
+    def _copy(self, value, key, event):
+        if key.namespace != "tickets_manual_updates" or not parallel_profile_enabled():
+            return deepcopy(value)
+        started = monotonic()
+        try:
+            return deepcopy(value)
+        finally:
+            profile_logger.info("[PARALLEL PROFILE] COPY | event=%s | seconds=%.6f",
+                                event, monotonic() - started)
+
     def get_or_load(self, key: CacheKey | None, loader: Callable[[], Any], *, ttl: int | None = None):
         """Solo lecturas puras. El llamador valida permisos ANTES de invocar.
         No usar sobre una transacción que contiene escrituras no confirmadas.
@@ -166,7 +182,7 @@ class DashboardCache:
                 else:
                     self._record('WAIT', key.namespace)
         if entry is not None:
-            return deepcopy(entry.value)
+            return self._copy(entry.value, key, "HIT")
         if not leader:
             started = monotonic()
             try:
@@ -174,7 +190,7 @@ class DashboardCache:
             finally:
                 logger.info('[CANVIA CACHE] WAIT_TIME | module=%s | seconds=%.4f',
                             key.namespace, monotonic() - started)
-            return self._run(loader) if result is _UNCACHED else deepcopy(result)
+            return self._run(loader) if result is _UNCACHED else self._copy(result, key, "WAIT")
         started = monotonic()
         try:
             # Incluye la preparación del valor dentro del límite de productores.
@@ -189,6 +205,7 @@ class DashboardCache:
                         logger.info('[CANVIA CACHE] LOAD_TIME | module=%s | queue_seconds=%.4f | seconds=%.4f',
                                     key.namespace, queue_seconds, monotonic() - load_started)
                     stored = _UNCACHED
+                    profile_started = monotonic()
                     try:
                         key_weight = _data_size((key.namespace, key.operation, key.scope,
                                                  key.version, key.filters, key.source_versions),
@@ -196,13 +213,17 @@ class DashboardCache:
                         weight = _data_size(value, self.max_bytes_per_module) + key_weight + 512
                         if weight > self.max_bytes_per_module:
                             raise OverflowError('Entrada excede presupuesto')
-                        stored = deepcopy(value)
+                        stored = self._copy(value, key, "STORE")
                         # La copia puede tener diferente tamaño de contenedores.
                         weight = max(weight, _data_size(stored, self.max_bytes_per_module) + key_weight + 512)
                         if weight > self.max_bytes_per_module:
                             raise OverflowError('Copia excede presupuesto')
                     except (TypeError, OverflowError, RecursionError, ValueError):
                         stored = _UNCACHED
+                    if key.namespace == "tickets_manual_updates" and parallel_profile_enabled():
+                        profile_logger.info("[PARALLEL PROFILE] ADMISSION | seconds=%.6f | weight_bytes=%s | queue_seconds=%.6f",
+                                            monotonic() - profile_started,
+                                            weight if stored is not _UNCACHED else -1, queue_seconds)
                     with self._lock:
                         self._expire()
                         if flight.obsolete:
@@ -241,6 +262,14 @@ class DashboardCache:
                     del self._flights[key]
             self._record('INVALIDATED')
 
+    def stats_for_namespace(self, namespace):
+        with self._lock:
+            self._expire()
+            entries = [entry for key, entry in self._entries.items() if key.namespace == namespace]
+            return {**self._namespace_stats.get(namespace, {}),
+                    'entries': len(entries), 'estimated_bytes': sum(entry.weight for entry in entries),
+                    'inflight_keys': sum(key.namespace == namespace for key in self._flights)}
+
     def stats(self):
         with self._lock:
             self._expire()
@@ -273,3 +302,4 @@ dashboard_cache = DashboardCache(
         'requirement_categorization_audit': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
     },
 )
+

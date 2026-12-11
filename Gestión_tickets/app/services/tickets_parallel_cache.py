@@ -2,7 +2,9 @@
 from collections import defaultdict
 from logging import getLogger
 from os import getenv
-from app.core.cache import dashboard_cache
+from time import perf_counter
+from app.core.cache import dashboard_cache, _data_size
+from app.core.parallel_profile import enabled as parallel_profile_enabled, logger as profile_logger
 from app.core.cache_keys import build_cache_key
 from app.core.config import settings
 from app.services.tickets_parallel_engine import ParallelSnapshot, Relation
@@ -57,9 +59,36 @@ def get_parallel_snapshot(db, desde, hasta, grupo, loader, *, cache=dashboard_ca
     if key is None:
         logger.info("[PARALLEL CACHE] BYPASS | no authorized scope")
         return loader()
-    data = cache.get_or_load(key, lambda: snapshot_to_data(loader()))
+    profile = parallel_profile_enabled()
+
+    def load_data():
+        snapshot = loader()
+        started = perf_counter()
+        dto = snapshot_to_data(snapshot)
+        if profile:
+            profile_logger.info("[PARALLEL PROFILE] DTO_BUILD | seconds=%.6f", perf_counter() - started)
+            started = perf_counter()
+            for field, value in dto.items():
+                try:
+                    weight = _data_size(value, cache.max_bytes_per_module)
+                except (TypeError, OverflowError, RecursionError, ValueError):
+                    weight = -1
+                profile_logger.info("[PARALLEL PROFILE] STRUCTURE | field=%s | estimated_bytes=%s", field, weight)
+            profile_logger.info("[PARALLEL PROFILE] SIZE_DIAGNOSTIC | seconds=%.6f", perf_counter() - started)
+        return dto
+
+    data = cache.get_or_load(key, load_data)
     stats = cache.stats()
     logger.info("[PARALLEL CACHE] CENTRAL | hits=%s | misses=%s | waits=%s | skipped=%s | entries=%s | estimated_bytes=%s",
                 stats.get("HIT", 0), stats.get("MISS", 0), stats.get("WAIT", 0),
                 stats.get("SKIPPED", 0), stats["entries"], stats["estimated_bytes"])
-    return snapshot_from_data(data)
+    started = perf_counter()
+    snapshot = snapshot_from_data(data)
+    if profile:
+        profile_logger.info("[PARALLEL PROFILE] REBUILD | seconds=%.6f", perf_counter() - started)
+        ns = cache.stats_for_namespace(NAMESPACE)
+        profile_logger.info("[PARALLEL PROFILE] NAMESPACE | hits=%s | misses=%s | waits=%s | skipped=%s | evicted=%s | expired=%s | entries=%s | estimated_bytes=%s",
+                            ns.get("HIT", 0), ns.get("MISS", 0), ns.get("WAIT", 0), ns.get("SKIPPED", 0),
+                            ns.get("EVICTED", 0), ns.get("EXPIRED", 0), ns["entries"], ns["estimated_bytes"])
+    return snapshot
+
