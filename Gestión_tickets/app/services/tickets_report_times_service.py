@@ -224,6 +224,23 @@ def _resumen(
         "resolutores_distintos": int(r["resolutores_distintos"] or 0),
     }
 
+def _item_mensual(r, dimension: str) -> dict:
+    """Un único contrato de conversión para las tablas y las matrices completas."""
+    item = {
+        "anio": int(r["anio"]),
+        "mes": int(r["mes"]),
+        "periodo": _periodo(r["anio"], r["mes"]),
+        dimension: r[dimension],
+        "tickets": int(r["tickets"]),
+        "acciones": int(r["acciones"]),
+        "horas_totales": _horas(r["horas_totales"]),
+        "segundos_totales": _segundos(r["segundos_totales"]),
+    }
+    if dimension == "proyecto":
+        item["resolutores_distintos"] = int(r["resolutores_distintos"] or 0)
+    return item
+
+
 def _tabla(
     db: Session,
     filtros: TicketsReportTimesDashboardFilters,
@@ -234,28 +251,7 @@ def _tabla(
     datos = repository.obtener_tabla(
         db, filtros, dimension, pagina, tamano
     )
-
-    items = []
-
-    for r in datos["items"]:
-        item = {
-            "anio": int(r["anio"]),
-            "mes": int(r["mes"]),
-            "periodo": _periodo(r["anio"], r["mes"]),
-            dimension: r[dimension],
-            "tickets": int(r["tickets"]),
-            "acciones": int(r["acciones"]),
-            "horas_totales": _horas(r["horas_totales"]),
-            "segundos_totales": _segundos(r["segundos_totales"]),
-        }
-
-        if dimension == "proyecto":
-            item["resolutores_distintos"] = int(
-                r["resolutores_distintos"]
-            )
-
-        items.append(item)
-
+    items = [_item_mensual(r, dimension) for r in datos["items"]]
     total = datos["total"]
 
     return {
@@ -276,6 +272,23 @@ def obtener_tiempos_resolutores(db: Session, filtros: TicketsReportTimesDashboar
 def obtener_tiempos_proyectos(db: Session, filtros: TicketsReportTimesDashboardFilters,
                                pagina: int = 1, tamano: int = 25):
     return _tabla(db, filtros, "proyecto", pagina, tamano)
+
+
+def _matriz_completa(db: Session, filtros: TicketsReportTimesDashboardFilters, dimension: str):
+    datos = repository.obtener_matriz(db, filtros, dimension)
+    return {
+        "resumen": _resumen(db, filtros),
+        "items": [_item_mensual(r, dimension) for r in datos["items"]],
+        "total": datos["total"],
+    }
+
+
+def obtener_matriz_resolutores(db: Session, filtros: TicketsReportTimesDashboardFilters):
+    return _matriz_completa(db, filtros, "resolutor")
+
+
+def obtener_matriz_proyectos(db: Session, filtros: TicketsReportTimesDashboardFilters):
+    return _matriz_completa(db, filtros, "proyecto")
 
 
 def _grafico(
@@ -336,6 +349,48 @@ def obtener_tiempos_resolutores_grafico(db: Session, filtros: TicketsReportTimes
 def obtener_tiempos_proyectos_grafico(db: Session, filtros: TicketsReportTimesDashboardFilters,
                                        limite: int = 10):
     return _grafico(db, filtros, "proyecto", limite)
+
+
+# Explorador de acciones de informes mensuales: sin alterar fórmulas del dashboard.
+def obtener_explorador_informes(
+    db: Session,
+    filtros: TicketsReportTimesDashboardFilters,
+    resolutor: str | None = None,
+    buscar_ticket: str = "",
+    pagina: int = 1,
+    tamano: int = 25,
+):
+    datos = repository.obtener_explorador_informes(
+        db, filtros, resolutor, buscar_ticket, pagina, tamano
+    )
+    resumen = datos["resumen"]
+    total = int(datos["total"])
+    return {
+        "resumen": {
+            "tickets_distintos": int(resumen["tickets_distintos"] or 0),
+            "acciones": int(resumen["acciones"] or 0),
+            "horas_totales": _horas(resumen["horas_totales"]),
+            "segundos_totales": _segundos(resumen["segundos_totales"]),
+            "proyectos_distintos": int(resumen["proyectos_distintos"] or 0),
+            "resolutores_distintos": int(resumen["resolutores_distintos"] or 0),
+        },
+        "items": [
+            {
+                **item,
+                "Report_Time_ID": int(item["Report_Time_ID"]),
+                "Segundos": _segundos(item["Segundos"]),
+                "Minutos": _segundos(item["Minutos"]) if item["Minutos"] is not None else None,
+                "Horas": float(item["Horas"]),
+            }
+            for item in datos["items"]
+        ],
+        "periodos_disponibles": datos["periodos_disponibles"],
+        "resolutores_disponibles": datos["resolutores_disponibles"],
+        "total": total,
+        "pagina": pagina,
+        "tamano": tamano,
+        "total_paginas": (total + tamano - 1) // tamano,
+    }
 
 
 # ============================================================================
@@ -536,6 +591,4 @@ def obtener_grafico_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltro
     total = sum(totales.values(), Decimal(0))
     return {"periodos": periodos, "series": series, "limite": limite, "total_entidades": len(nombres),
             "horas_total_filtrado": _ocup_horas(total), "segundos_total_filtrado": _ocup_segundos(total)}
-
-
 

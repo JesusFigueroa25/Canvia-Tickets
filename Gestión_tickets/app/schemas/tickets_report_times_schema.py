@@ -117,6 +117,18 @@ class TicketsReportTimesProjectTablaOut(BaseModel):
     total_paginas: int
 
 
+class TicketsReportTimesResolverMatrizOut(BaseModel):
+    resumen: TicketsReportTimesResumen
+    items: list[TicketsReportTimesResolverItem]
+    total: int
+
+
+class TicketsReportTimesProjectMatrizOut(BaseModel):
+    resumen: TicketsReportTimesResumen
+    items: list[TicketsReportTimesProjectItem]
+    total: int
+
+
 class TicketsReportTimesGraficoPunto(BaseModel):
     periodo: str
     horas: float
@@ -134,6 +146,41 @@ class TicketsReportTimesGraficoOut(BaseModel):
     periodos: list[str]
     series: list[TicketsReportTimesGraficoSerie]
     limite: int
+
+
+# Explorador individual de las acciones de informes mensuales.
+from datetime import datetime
+
+
+class TicketsReportTimesExploradorAccion(BaseModel):
+    Report_Time_ID: int
+    Ticket_ID: str
+    Ticket_type: str | None = None
+    Fecha_Creacion: datetime
+    Proyecto: str | None = None
+    Grupo_Resolutor: str | None = None
+    Nombre_Resolutor: str | None = None
+    Categorizacion_Nivel_3: str | None = None
+    Prioridad: str | None = None
+    Descripcion: str | None = None
+    Estado: str | None = None
+    Motivo: str | None = None
+    Action_Start_Date: datetime
+    Action_End_Date: datetime | None = None
+    Segundos: float
+    Minutos: float | None = None
+    Horas: float
+
+
+class TicketsReportTimesExploradorOut(BaseModel):
+    resumen: TicketsReportTimesResumen
+    items: list[TicketsReportTimesExploradorAccion]
+    periodos_disponibles: list[str]
+    resolutores_disponibles: list[str]
+    total: int
+    pagina: int
+    tamano: int
+    total_paginas: int
 
 
 # ============================================================================

@@ -162,7 +162,7 @@
               </ng-template>
             </mat-select-trigger>
 
-            <!-- BUSCADOR COMO TAREAS CONSOLIDADAS -->
+            <!-- BUSCADOR DE PROYECTOS -->
             <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="detenerTeclasBusqueda($event)">
               <mat-icon aria-hidden="true">search</mat-icon>
 
@@ -173,24 +173,21 @@
                 (click)="limpiarBusquedaProyecto($event)" aria-label="Limpiar búsqueda">
                 <mat-icon>close</mat-icon>
               </button>
+            </div>
 
+            <!-- LIMPIAR PROYECTOS SELECCIONADOS -->
+            <div class="combo-selection-actions" (click)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()">
+              <button type="button" class="combo-clear-selection" (click)="limpiarSeleccionProyectos($event)">
+                <mat-icon>restart_alt</mat-icon>
+                Limpiar selección
+              </button>
 
-              <!-- LIMPIAR PROYECTOS SELECCIONADOS -->
-              <div class="combo-selection-actions" (click)="$event.stopPropagation()"
-                (mousedown)="$event.stopPropagation()">
-                <button type="button" class="combo-clear-selection" (click)="limpiarSeleccionProyectos($event)">
-                  <mat-icon>restart_alt</mat-icon>
-                  Limpiar selección
-                </button>
-
-                <span class="combo-selection-count">
-                  {{ filtrosForm.get('todos_proyectos')?.value
-                  ? 'Todos'
-                  : (filtrosForm.get('proyectos')?.value?.length ?? 0) + ' seleccionados'
-                  }}
-                </span>
-              </div>
-
+              <span class="combo-selection-count">
+                {{ filtrosForm.get('todos_proyectos')?.value
+                ? 'Todos'
+                : (filtrosForm.get('proyectos')?.value?.length ?? 0) + ' seleccionados' }}
+              </span>
             </div>
 
             <!-- TODOS LOS PROYECTOS -->
@@ -467,7 +464,7 @@
       <p>
         Horas invertidas por especialista en la elaboración
         de informes mensuales, considerando tickets,
-        acciones y períodos de creación.
+        acciones y períodos de inicio de intervención.
       </p>
     </header>
 
@@ -529,7 +526,7 @@
       </button>
 
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
-        *ngIf="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))">
+        *ngIf="(cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table"><span
               class="canvia-skeleton__block canvia-skeleton__label"></span>
@@ -545,10 +542,11 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-resolver-table [datos]="datosTablaResolutores" [cargando]="cargandoTablaResolutores"
-        [error]="errorTablaResolutores" (paginaChange)="cambiarPaginaResolutores($event)"
-        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))"
-        [attr.inert]="((cargandoFiltros) || ((cargandoTablaResolutores) && !(errorTablaResolutores))) ? '' : null"></app-report-times-resolver-table>
+      </div><app-report-times-resolver-table [datos]="datosMatrizResolutores" [cargando]="cargandoMatrizResolutores"
+        [error]="errorMatrizResolutores"
+        (detalleResolutor)="abrirExploradorInformes($event)"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))) ? '' : null"></app-report-times-resolver-table>
 
     </div>
 
@@ -628,7 +626,7 @@
       </button>
 
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
-        *ngIf="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))">
+        *ngIf="(cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table"><span
               class="canvia-skeleton__block canvia-skeleton__label"></span>
@@ -644,10 +642,10 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-project-table [datos]="datosTablaProyectos" [cargando]="cargandoTablaProyectos"
-        [error]="errorTablaProyectos" (paginaChange)="cambiarPaginaProyectos($event)"
-        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))"
-        [attr.inert]="((cargandoFiltros) || ((cargandoTablaProyectos) && !(errorTablaProyectos))) ? '' : null"></app-report-times-project-table>
+      </div><app-report-times-project-table [datos]="datosMatrizProyectos" [cargando]="cargandoMatrizProyectos"
+        [error]="errorMatrizProyectos"
+        [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))"
+        [attr.inert]="((cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))) ? '' : null"></app-report-times-project-table>
 
     </div>
 

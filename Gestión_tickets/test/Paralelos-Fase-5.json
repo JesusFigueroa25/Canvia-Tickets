@@ -1,0 +1,211 @@
+{
+  "filters": {
+    "desde": "2025-12-31",
+    "hasta": "2026-12-10",
+    "grupo_resolutor": "BASE DE DATOS Y EBS",
+    "todos_proyectos": "true"
+  },
+  "batches": [
+    {
+      "label": "frio",
+      "wall_seconds": 41.621161,
+      "results": {
+        "/filters": {
+          "status": 200,
+          "sha256": "354495ed1acd3b4f2dd335cdf71f4d9b0f9768a3ba5840d8aed73acb0d532972",
+          "seconds": 41.583107,
+          "ok": true
+        },
+        "/kpis": {
+          "status": 200,
+          "sha256": "11ce13a75c0e317e14b94f7a5412308ef0198d7a70bc5b34895f3a02d973574c",
+          "seconds": 41.571215,
+          "ok": true
+        },
+        "/resumen-ejecutivo-mensual": {
+          "status": 200,
+          "sha256": "abff26b7b4af32bbc17cc81fdc9ebe1d05f850b7c6c1bc553bc4cfa5de53ef11",
+          "seconds": 41.617336,
+          "ok": true
+        },
+        "/paralelos-resolutores": {
+          "status": 200,
+          "sha256": "7e8863e36868e17ae73e7377720f34e9647af7746be5ebc827908c7872a24dc3",
+          "seconds": 41.578318,
+          "ok": true
+        },
+        "/paralelos-proyectos": {
+          "status": 200,
+          "sha256": "20065a455ef3c695bc952f721161cb91f3701ae11ac86ec137234f48fdadeaa7",
+          "seconds": 41.566563,
+          "ok": true
+        },
+        "/paralelos-tickets": {
+          "status": 200,
+          "sha256": "f5f544c1e996f39526b2dfb11892d2117e015e9464fe4f1065f368386c4727cd",
+          "seconds": 41.57231,
+          "ok": true
+        }
+      },
+      "detail": {
+        "status": 200,
+        "sha256": "a5b216a1e5411a05d7dc64deb1414321cc4501381e07d9f5e7bd3c7b0f8c9119",
+        "seconds": 0.199204,
+        "ok": true
+      }
+    },
+    {
+      "label": "caliente_1",
+      "wall_seconds": 0.923197,
+      "results": {
+        "/filters": {
+          "status": 200,
+          "sha256": "354495ed1acd3b4f2dd335cdf71f4d9b0f9768a3ba5840d8aed73acb0d532972",
+          "seconds": 0.921148,
+          "ok": true
+        },
+        "/kpis": {
+          "status": 200,
+          "sha256": "11ce13a75c0e317e14b94f7a5412308ef0198d7a70bc5b34895f3a02d973574c",
+          "seconds": 0.836797,
+          "ok": true
+        },
+        "/resumen-ejecutivo-mensual": {
+          "status": 200,
+          "sha256": "abff26b7b4af32bbc17cc81fdc9ebe1d05f850b7c6c1bc553bc4cfa5de53ef11",
+          "seconds": 0.742252,
+          "ok": true
+        },
+        "/paralelos-resolutores": {
+          "status": 200,
+          "sha256": "7e8863e36868e17ae73e7377720f34e9647af7746be5ebc827908c7872a24dc3",
+          "seconds": 0.859259,
+          "ok": true
+        },
+        "/paralelos-proyectos": {
+          "status": 200,
+          "sha256": "20065a455ef3c695bc952f721161cb91f3701ae11ac86ec137234f48fdadeaa7",
+          "seconds": 0.857945,
+          "ok": true
+        },
+        "/paralelos-tickets": {
+          "status": 200,
+          "sha256": "f5f544c1e996f39526b2dfb11892d2117e015e9464fe4f1065f368386c4727cd",
+          "seconds": 0.684471,
+          "ok": true
+        }
+      },
+      "detail": {
+        "status": 200,
+        "sha256": "a5b216a1e5411a05d7dc64deb1414321cc4501381e07d9f5e7bd3c7b0f8c9119",
+        "seconds": 0.273237,
+        "ok": true
+      }
+    },
+    {
+      "label": "caliente_2",
+      "wall_seconds": 0.999845,
+      "results": {
+        "/filters": {
+          "status": 200,
+          "sha256": "354495ed1acd3b4f2dd335cdf71f4d9b0f9768a3ba5840d8aed73acb0d532972",
+          "seconds": 0.9967,
+          "ok": true
+        },
+        "/kpis": {
+          "status": 200,
+          "sha256": "11ce13a75c0e317e14b94f7a5412308ef0198d7a70bc5b34895f3a02d973574c",
+          "seconds": 0.939588,
+          "ok": true
+        },
+        "/resumen-ejecutivo-mensual": {
+          "status": 200,
+          "sha256": "abff26b7b4af32bbc17cc81fdc9ebe1d05f850b7c6c1bc553bc4cfa5de53ef11",
+          "seconds": 0.783815,
+          "ok": true
+        },
+        "/paralelos-resolutores": {
+          "status": 200,
+          "sha256": "7e8863e36868e17ae73e7377720f34e9647af7746be5ebc827908c7872a24dc3",
+          "seconds": 0.973958,
+          "ok": true
+        },
+        "/paralelos-proyectos": {
+          "status": 200,
+          "sha256": "20065a455ef3c695bc952f721161cb91f3701ae11ac86ec137234f48fdadeaa7",
+          "seconds": 0.797667,
+          "ok": true
+        },
+        "/paralelos-tickets": {
+          "status": 200,
+          "sha256": "f5f544c1e996f39526b2dfb11892d2117e015e9464fe4f1065f368386c4727cd",
+          "seconds": 0.911648,
+          "ok": true
+        }
+      },
+      "detail": {
+        "status": 200,
+        "sha256": "a5b216a1e5411a05d7dc64deb1414321cc4501381e07d9f5e7bd3c7b0f8c9119",
+        "seconds": 0.193716,
+        "ok": true
+      }
+    }
+  ],
+  "regression": {
+    "/home/resumen": {
+      "samples": [
+        {
+          "status": 200,
+          "sha256": "2eb85e99e525cf556543b48e8a5e123a5079aa1537c1b61a7fffa341c2316214",
+          "seconds": 3.042449,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "sha256": "2eb85e99e525cf556543b48e8a5e123a5079aa1537c1b61a7fffa341c2316214",
+          "seconds": 0.061001,
+          "ok": true
+        }
+      ],
+      "stable": true
+    },
+    "/incident-consolidated/filters": {
+      "samples": [
+        {
+          "status": 200,
+          "sha256": "227cf14f419753b445d3aa88325e5d5f5ed39e50456976aa2e3b431893e5d088",
+          "seconds": 2.09957,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "sha256": "227cf14f419753b445d3aa88325e5d5f5ed39e50456976aa2e3b431893e5d088",
+          "seconds": 0.071795,
+          "ok": true
+        }
+      ],
+      "stable": true
+    },
+    "/requirement-consolidated/filters": {
+      "samples": [
+        {
+          "status": 200,
+          "sha256": "234555fbe60cdbefdb6ccb81aeaf3abe09ac3d6239b6d5c7ba0ad86b49a8ab6c",
+          "seconds": 1.385647,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "sha256": "234555fbe60cdbefdb6ccb81aeaf3abe09ac3d6239b6d5c7ba0ad86b49a8ab6c",
+          "seconds": 0.043301,
+          "ok": true
+        }
+      ],
+      "stable": true
+    }
+  },
+  "parallel_ok": true,
+  "regression_ok": true,
+  "warm_median_seconds": 0.858602,
+  "ok": true
+}

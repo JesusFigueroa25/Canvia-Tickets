@@ -87,6 +87,7 @@ import { RequirementManualUpdatesTable } from './components/charts/Consolidated/
 import { TicketsReportTimes } from './components/pages/tickets-report-times/tickets-report-times';
 import { ReportTimesResolverChart } from './components/charts/Report-Times/report-times-resolver-chart/report-times-resolver-chart';
 import { ReportTimesResolverTable } from './components/charts/Report-Times/report-times-resolver-table/report-times-resolver-table';
+import { ReportTimesTicketExplorerDialog } from './components/charts/Report-Times/report-times-ticket-explorer-dialog/report-times-ticket-explorer-dialog';
 import { ReportTimesProjectChart } from './components/charts/Report-Times/report-times-project-chart/report-times-project-chart';
 import { ReportTimesProjectTable } from './components/charts/Report-Times/report-times-project-table/report-times-project-table';
 import { RequirementCategorizationReport } from './components/charts/Consolidated/requirement-categorization-report/requirement-categorization-report';
@@ -199,6 +200,7 @@ import { OcupabilityReport } from './components/charts/Ocupability/ocupability-r
     TicketsReportTimes,
     ReportTimesResolverChart,
     ReportTimesResolverTable,
+    ReportTimesTicketExplorerDialog,
     ReportTimesProjectChart,
     ReportTimesProjectTable,
     RequirementCategorizationReport,

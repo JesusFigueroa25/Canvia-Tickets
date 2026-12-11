@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { toPng } from 'html-to-image';
 import { AppModule } from '../../../app-module';
@@ -41,9 +42,20 @@ describe('Tiempos: preparación y descarga PNG', () => {
         }),
       ]),
     );
+    servicio['obtenerTiemposResolutoresMatriz'] = vi.fn(() => of({
+      resumen: datos.detalleResolutores.resumen,
+      items: structuredClone(datos.detalleResolutores.items),
+      total: datos.detalleResolutores.totalRegistros,
+    }));
+    servicio['obtenerTiemposProyectosMatriz'] = vi.fn(() => of({
+      resumen: datos.detalleProyectos.resumen,
+      items: structuredClone(datos.detalleProyectos.items),
+      total: datos.detalleProyectos.totalRegistros,
+    }));
     pagina = new TicketsReportTimes(
       new FormBuilder(),
       servicio as unknown as TicketsReportTimesService,
+      { open: vi.fn() } as unknown as MatDialog,
       { markForCheck: vi.fn() } as unknown as ChangeDetectorRef,
     );
     pagina.filtrosActuales = structuredClone(datos.filtros);
@@ -399,3 +411,4 @@ describe('Tiempos: preparación y descarga PNG', () => {
     expect(pagina.reporteListo).toBe(false);
   });
 });
+

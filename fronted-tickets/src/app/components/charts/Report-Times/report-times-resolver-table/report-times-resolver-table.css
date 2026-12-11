@@ -773,3 +773,33 @@
 .canvia-table-v3 table tbody tr:not(.totals-row,.total-row,.staffing-row,.expanded-row,.evidence-row,.row-filtered,.row-selected,.resolver-selected,.description-selected,.month-row-selected,.resolver-row-selected,.detail-row-selected,.proyecto-seleccionado):hover > td:not(.heat-cell,.total-cell,.total-column,.mat-column-total,.mat-column-cantidad,.empty-cell,.no-data,.no-results,[colspan]) {
   background-color: #F0FAF5;
 }
+
+/* Explorador de intervenciones: acción local, sin alterar la matriz. */
+.pivot-table .detail-column {
+  min-width: 130px;
+  text-align: center;
+  background: #FCFEFD;
+  white-space: nowrap;
+}
+.pivot-table thead .detail-column { background: #E7F3ED; }
+.pivot-table tfoot .detail-column { background: #DCEFE5; }
+.detail-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid #A8DCC2;
+  border-radius: 10px;
+  background: #E7F5EC;
+  color: #12633F;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.detail-button mat-icon { width: 17px; height: 17px; font-size: 17px; line-height: 17px; }
+.detail-button:hover:not(:disabled) { border-color: #16835B; background: #D1FAE5; }
+.detail-button:focus-visible { outline: 2px solid #12633F; outline-offset: 2px; }
+.detail-button:disabled { opacity: .5; cursor: not-allowed; }

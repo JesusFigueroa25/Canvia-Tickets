@@ -1,0 +1,160 @@
+<section #visorPantallaCompleta class="explorer-dialog canvia-table-v3" role="region"
+  aria-label="Explorador de intervenciones de informes mensuales" [attr.aria-busy]="cargando">
+
+  <header class="explorer-header">
+    <div class="heading">
+      <span class="eyebrow"><mat-icon aria-hidden="true">fact_check</mat-icon> INFORMES MENSUALES</span>
+      <h2>Explorador de tickets e intervenciones</h2>
+      <p>Detalle individual de las acciones registradas en Serviceaide, según el mes de inicio de intervención.</p>
+    </div>
+    <div class="header-buttons">
+      <button type="button" class="icon-button" (click)="alternarPantallaCompleta()"
+        [attr.aria-label]="pantallaCompleta ? 'Salir de pantalla completa' : 'Ver en pantalla completa'"
+        [title]="pantallaCompleta ? 'Salir de pantalla completa' : 'Ver en pantalla completa'">
+        <mat-icon>{{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+      </button>
+      <button type="button" class="icon-button" (click)="cerrar()" title="Cerrar" aria-label="Cerrar explorador">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+
+    <label class="filter-group">
+      <span>Resolutor</span>
+
+      <select [value]="resolutorLocal" (change)="cambiarResolutor($event)" [disabled]="cargando"
+        aria-label="Filtrar por resolutor">
+
+        <option value="" [selected]="!resolutorLocal">
+          Todos los resolutores
+        </option>
+
+        <option *ngFor="let nombre of resolutoresDisponibles" [value]="nombre" [selected]="nombre === resolutorLocal">
+          {{ nombre }}
+        </option>
+
+        <option *ngIf="resolutorLocal && !resolutoresDisponibles.includes(resolutorLocal)" [value]="resolutorLocal"
+          [selected]="true">
+          {{ resolutorLocal }}
+        </option>
+
+      </select>
+    </label>
+
+    <label class="filter-group month-filter">
+      <span>Mes de intervención</span>
+      <select [value]="periodoLocal" (change)="cambiarPeriodo($event)" [disabled]="cargando"
+        aria-label="Filtrar por mes">
+        <option value="">Todos los meses</option>
+        <option *ngFor="let periodo of periodosDisponibles" [value]="periodo">{{ etiquetaPeriodo(periodo) }}</option>
+        <option *ngIf="periodoLocal && !periodosDisponibles.includes(periodoLocal)" [value]="periodoLocal">
+          {{ etiquetaPeriodo(periodoLocal) }}
+        </option>
+      </select>
+    </label>
+    <div class="ticket-search">
+      <label for="report-times-explorer-search">Ticket ID</label>
+      <div class="search-actions">
+        <input id="report-times-explorer-search" type="search" maxlength="20" placeholder="100-336159"
+          [value]="buscarTicket" (input)="actualizarBusqueda($event)" (keydown.enter)="aplicarBusqueda()"
+          [disabled]="cargando" />
+        <button type="button" class="search-button" (click)="aplicarBusqueda()" [disabled]="cargando">
+          <mat-icon>search</mat-icon> Buscar
+        </button>
+        <button *ngIf="buscarTicket || busquedaAplicada" type="button" class="clear-button" (click)="limpiarBusqueda()"
+          [disabled]="cargando">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-grid" *ngIf="datos?.resumen as r">
+    <div class="summary-item"><span>Tickets distintos</span><strong>{{ r.tickets_distintos | number:'1.0-0' }}</strong>
+    </div>
+    <div class="summary-item"><span>Intervenciones</span><strong>{{ r.acciones | number:'1.0-0' }}</strong></div>
+    <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ r.horas_totales | number:'1.2-2'
+        }} h</strong></div>
+    <div class="summary-item"><span>Segundos</span><strong>{{ r.segundos_totales | number:'1.0-0' }}</strong></div>
+  </div>
+
+  <div class="state" *ngIf="cargando" role="status">
+    <mat-icon>hourglass_top</mat-icon> Consultando intervenciones...
+  </div>
+  <div class="state error" *ngIf="!cargando && error" role="alert">
+    <mat-icon>error_outline</mat-icon> {{ error }}
+    <button type="button" (click)="cargar()">Reintentar</button>
+  </div>
+
+  <div class="table-scroll" *ngIf="!error && !cargando && (datos?.items?.length ?? 0) > 0">
+    <table class="ticket-table">
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>Tipo de ticket</th>
+          <th>Proyecto</th>
+          <th>Resolutor</th>
+          <th>Inicio de intervención</th>
+          <th>Fin de intervención</th>
+          <th class="numeric">Segundos</th>
+          <th class="numeric">Horas</th>
+          <th>Prioridad</th>
+          <th>Estado</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let accion of datos?.items ?? []; trackBy: trackAccion">
+          <td class="ticket-id">{{ accion.Ticket_ID }}</td>
+          <td>{{ accion.Ticket_type || 'Sin especificar' }}</td>
+          <td class="project" [title]="accion.Proyecto ?? ''">{{ accion.Proyecto || 'Sin especificar' }}</td>
+          <td>{{ accion.Nombre_Resolutor || 'Sin especificar' }}</td>
+          <td>{{ formatearFecha(accion.Action_Start_Date) }}</td>
+          <td>{{ formatearFecha(accion.Action_End_Date) }}</td>
+          <td class="numeric">{{ accion.Segundos | number:'1.0-2' }}</td>
+          <td class="numeric hours">{{ accion.Horas | number:'1.2-2' }} h</td>
+          <td><span class="chip">{{ accion.Prioridad || '—' }}</span></td>
+          <td><span class="chip">{{ accion.Estado || '—' }}</span></td>
+          <td>
+            <button type="button" class="detail-button" (click)="alternarDetalle(accion)"
+              [attr.aria-expanded]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID">
+              <mat-icon>visibility</mat-icon> Ver detalle
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="empty-state" *ngIf="!cargando && !error && datos?.items?.length === 0">
+    <mat-icon>search_off</mat-icon>
+    No hay intervenciones para los filtros seleccionados.
+  </div>
+
+  <section *ngIf="accionSeleccionada as accion" class="action-detail"
+    aria-label="Descripción de intervención seleccionada">
+    <div class="action-detail-title">
+      <strong>Intervención #{{ accion.Report_Time_ID }} — {{ accion.Ticket_ID }}</strong>
+      <button type="button" (click)="accionSeleccionada = null"
+        aria-label="Cerrar detalle"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="extra-fields">
+      <div><span>Fecha de creación del ticket</span><strong>{{ formatearFecha(accion.Fecha_Creacion) }}</strong></div>
+      <div><span>Grupo resolutor</span><strong>{{ accion.Grupo_Resolutor || 'No disponible' }}</strong></div>
+      <div><span>Categorización</span><strong>{{ accion.Categorizacion_Nivel_3 || 'No disponible' }}</strong></div>
+      <div><span>Minutos</span><strong>{{ (accion.Minutos ?? 0) | number:'1.2-2' }}</strong></div>
+      <div><span>Motivo</span><strong>{{ accion.Motivo || 'No disponible' }}</strong></div>
+    </div>
+    <div class="description"><span>Descripción</span>
+      <p>{{ accion.Descripcion || 'No disponible' }}</p>
+    </div>
+  </section>
+
+  <footer class="explorer-footer">
+    <span>Una fila por intervención. Los totales corresponden a todos los registros filtrados, no solo a la página
+      visible.</span>
+    <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
+      [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" [disabled]="cargando" showFirstLastButtons>
+    </mat-paginator>
+  </footer>
+</section>

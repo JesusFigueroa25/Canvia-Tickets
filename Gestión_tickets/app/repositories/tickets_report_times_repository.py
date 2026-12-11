@@ -249,9 +249,9 @@ def _aplicar_filtros(
     consulta = _base_informes(consulta)
 
     if filtros.desde is not None:
-        consulta = consulta.where(modelo.Fecha_Creacion >= filtros.desde)
+        consulta = consulta.where(modelo.Action_Start_Date >= filtros.desde)
     if filtros.hasta is not None:
-        consulta = consulta.where(modelo.Fecha_Creacion < filtros.hasta + timedelta(days=1))
+        consulta = consulta.where(modelo.Action_Start_Date < filtros.hasta + timedelta(days=1))
     if filtros.grupo_resolutor and filtros.grupo_resolutor.strip():
         consulta = consulta.where(modelo.Grupo_Resolutor == filtros.grupo_resolutor.strip())
 
@@ -261,8 +261,8 @@ def _aplicar_filtros(
         inicio = date(anio, mes, 1)
         fin = date(anio + 1, 1, 1) if mes == 12 else date(anio, mes + 1, 1)
         consulta = consulta.where(
-            modelo.Fecha_Creacion >= inicio,
-            modelo.Fecha_Creacion < fin,
+            modelo.Action_Start_Date >= inicio,
+            modelo.Action_Start_Date < fin,
         )
 
     if aplicar_proyectos and not filtros.todos_proyectos:
@@ -278,8 +278,8 @@ def _aplicar_filtros(
 def obtener_opciones_filtros(db: Session, grupo_resolutor: str | None = "BASE DE DATOS Y EBS"):
     modelo = TicketReportTime
     fecha = _base_informes(select(
-        func.min(modelo.Fecha_Creacion).label("fecha_min"),
-        func.max(modelo.Fecha_Creacion).label("fecha_max"),
+        func.min(modelo.Action_Start_Date).label("fecha_min"),
+        func.max(modelo.Action_Start_Date).label("fecha_max"),
     ))
     if grupo_resolutor and grupo_resolutor.strip():
         fecha = fecha.where(modelo.Grupo_Resolutor == grupo_resolutor.strip())
@@ -356,8 +356,8 @@ def obtener_kpis(db: Session, filtros: TicketsReportTimesDashboardFilters):
 
     resumen = db.execute(stmt).mappings().one()
 
-    anio = func.year(modelo.Fecha_Creacion)
-    mes = func.month(modelo.Fecha_Creacion)
+    anio = func.year(modelo.Action_Start_Date)
+    mes = func.month(modelo.Action_Start_Date)
 
     stmt_mensual = select(
         anio.label("anio"),
@@ -396,8 +396,8 @@ def obtener_volumen_mensual(
 ):
     modelo = TicketReportTime
 
-    anio = func.year(modelo.Fecha_Creacion)
-    mes = func.month(modelo.Fecha_Creacion)
+    anio = func.year(modelo.Action_Start_Date)
+    mes = func.month(modelo.Action_Start_Date)
 
     stmt = select(
         anio.label("anio"),
@@ -479,17 +479,19 @@ def obtener_tabla(
     filtros: TicketsReportTimesDashboardFilters,
     dimension: str,
     pagina: int,
-    tamano: int
+    tamano: int,
+    *,
+    sin_paginacion: bool = False,
 ):
-    """Agregación mensual paginada por resolutor o proyecto."""
+    """Agregación mensual. Modo matriz: todas las filas, sin OFFSET/LIMIT."""
 
     if dimension not in {"resolutor", "proyecto"}:
         raise ValueError("Dimensión inválida")
 
     modelo = TicketReportTime
 
-    anio = func.year(modelo.Fecha_Creacion)
-    mes = func.month(modelo.Fecha_Creacion)
+    anio = func.year(modelo.Action_Start_Date)
+    mes = func.month(modelo.Action_Start_Date)
 
     nombre = (
         _resolutor_sql()
@@ -535,10 +537,6 @@ def obtener_tabla(
 
     base = base.group_by(anio, mes, nombre)
 
-    total = db.execute(
-        select(func.count()).select_from(base.subquery())
-    ).scalar_one()
-
     stmt = base.order_by(
         anio.desc(),
         mes.desc(),
@@ -546,16 +544,27 @@ def obtener_tabla(
         nombre.asc()
     )
 
-    stmt = stmt.offset(
-        (pagina - 1) * tamano
-    ).limit(tamano)
+    if sin_paginacion:
+        # La matriz se recibe completa en una sola consulta; conteo del resultado.
+        items = db.execute(stmt).mappings().all()
+        return {"items": items, "total": len(items)}
 
+    total = db.execute(
+        select(func.count()).select_from(base.subquery())
+    ).scalar_one()
+
+    stmt = stmt.offset((pagina - 1) * tamano).limit(tamano)
     items = db.execute(stmt).mappings().all()
+    return {"items": items, "total": int(total)}
 
-    return {
-        "items": items,
-        "total": int(total)
-    }
+
+def obtener_matriz(
+    db: Session,
+    filtros: TicketsReportTimesDashboardFilters,
+    dimension: str,
+):
+    """Datos mensuales completos para matrices visuales; no modifica el endpoint paginado."""
+    return obtener_tabla(db, filtros, dimension, 1, 1, sin_paginacion=True)
 
 
 def obtener_grafico(
@@ -577,8 +586,8 @@ def obtener_grafico(
         else _proyecto_sql()
     )
 
-    anio = func.year(modelo.Fecha_Creacion)
-    mes = func.month(modelo.Fecha_Creacion)
+    anio = func.year(modelo.Action_Start_Date)
+    mes = func.month(modelo.Action_Start_Date)
 
     total_horas = func.sum(modelo.Horas)
     total_segundos = func.sum(_segundos_efectivos_sql())
@@ -670,6 +679,83 @@ def obtener_grafico(
         "ranking": ranking,
         "mensual": mensual,
         "periodos": periodos
+    }
+
+
+# ============================================================================
+# Explorador de intervenciones de informes mensuales.
+# Cada fila representa Report_Time_ID; jamás se deduplica por Ticket_ID.
+# ============================================================================
+
+def _consulta_explorador(consulta, filtros, resolutor: str | None = None, buscar_ticket: str = "", *, aplicar_periodo: bool = True):
+    """Mismo universo de datos que la tabla mensual de resolutores."""
+    consulta = _aplicar_filtros(
+        consulta, filtros, aplicar_proyectos=True, aplicar_periodo=aplicar_periodo
+    )
+    if resolutor and resolutor.strip():
+        consulta = consulta.where(_resolutor_sql() == resolutor.strip())
+    if buscar_ticket and buscar_ticket.strip():
+        consulta = consulta.where(TicketReportTime.Ticket_ID.contains(buscar_ticket.strip(), autoescape=True))
+    return consulta
+
+
+def obtener_explorador_informes(
+    db: Session,
+    filtros: TicketsReportTimesDashboardFilters,
+    resolutor: str | None,
+    buscar_ticket: str,
+    pagina: int,
+    tamano: int,
+):
+    """Resumen del filtro completo y página de acciones, ordenada por inicio."""
+    m = TicketReportTime
+    resumen_stmt = select(
+        func.count(func.distinct(m.Ticket_ID)).label("tickets_distintos"),
+        func.count().label("acciones"),
+        func.coalesce(func.sum(m.Horas), 0).label("horas_totales"),
+        func.coalesce(func.sum(_segundos_efectivos_sql()), 0).label("segundos_totales"),
+        func.count(func.distinct(func.nullif(func.trim(m.Proyecto), ""))).label("proyectos_distintos"),
+        func.count(func.distinct(func.nullif(func.trim(m.Nombre_Resolutor), ""))).label("resolutores_distintos"),
+    ).select_from(m)
+    resumen_stmt = _consulta_explorador(resumen_stmt, filtros, resolutor, buscar_ticket)
+    resumen = db.execute(resumen_stmt).mappings().one()
+
+    detalle_stmt = select(
+        m.Report_Time_ID, m.Ticket_ID, m.Ticket_type, m.Fecha_Creacion,
+        m.Proyecto, m.Grupo_Resolutor, m.Nombre_Resolutor,
+        m.Categorizacion_Nivel_3, m.Prioridad, m.Descripcion,
+        m.Estado, m.Motivo, m.Action_Start_Date, m.Action_End_Date,
+        _segundos_efectivos_sql().label("Segundos"), m.Minutos, m.Horas,
+    ).select_from(m)
+    detalle_stmt = _consulta_explorador(detalle_stmt, filtros, resolutor, buscar_ticket)
+    detalle_stmt = detalle_stmt.order_by(
+        m.Action_Start_Date.desc(), m.Report_Time_ID.desc()
+    ).offset((pagina - 1) * tamano).limit(tamano)
+    items = db.execute(detalle_stmt).mappings().all()
+
+    # Filtros del modal: se calculan sobre el mismo grupo/proyectos/rango
+    # global, pero SIN restringir por mes o resolutor locales.
+    anio = func.year(m.Action_Start_Date)
+    mes = func.month(m.Action_Start_Date)
+    nombre = _resolutor_sql()
+    opciones_stmt = select(
+        anio.label("anio"), mes.label("mes"), nombre.label("resolutor")
+    ).select_from(m)
+    opciones_stmt = _consulta_explorador(
+        opciones_stmt, filtros, aplicar_periodo=False
+    ).distinct().order_by(anio, mes, nombre)
+    opciones = db.execute(opciones_stmt).mappings().all()
+
+    return {
+        "resumen": dict(resumen),
+        "items": [dict(item) for item in items],
+        "periodos_disponibles": sorted({
+            f"{int(fila['anio']):04d}-{int(fila['mes']):02d}" for fila in opciones
+        }),
+        "resolutores_disponibles": sorted({
+            fila["resolutor"] for fila in opciones
+        }, key=str.casefold),
+        "total": int(resumen["acciones"] or 0),
     }
 
 

@@ -86,6 +86,19 @@ export type TicketsReportTimesResolverTabla =
 export type TicketsReportTimesProjectTabla =
   TicketsReportTimesTabla<TicketsReportTimesProjectItem>;
 
+/** Matrices completas, agregadas por entidad y mes; sin paginación. */
+export interface TicketsReportTimesMatriz<T> {
+  resumen: TicketsReportTimesResumen;
+  items: T[];
+  total: number;
+}
+
+export type TicketsReportTimesResolverMatriz =
+  TicketsReportTimesMatriz<TicketsReportTimesResolverItem>;
+
+export type TicketsReportTimesProjectMatriz =
+  TicketsReportTimesMatriz<TicketsReportTimesProjectItem>;
+
 export interface TicketsReportTimesGraficoPunto {
   periodo: string;
   horas: number;
@@ -141,6 +154,44 @@ export interface TicketsReportTimesReportData {
     items: TicketsReportTimesProjectItem[];
     totalRegistros: number;
   };
+}
+
+
+/** Cada registro representa una intervención única, no un ticket agregado. */
+export interface TicketsReportTimesExploradorAccion {
+  Report_Time_ID: number;
+  Ticket_ID: string;
+  Ticket_type: string | null;
+  Fecha_Creacion: string;
+  Proyecto: string | null;
+  Grupo_Resolutor: string | null;
+  Nombre_Resolutor: string | null;
+  Categorizacion_Nivel_3: string | null;
+  Prioridad: string | null;
+  Descripcion: string | null;
+  Estado: string | null;
+  Motivo: string | null;
+  Action_Start_Date: string;
+  Action_End_Date: string | null;
+  Segundos: number;
+  Minutos: number | null;
+  Horas: number;
+}
+
+export interface TicketsReportTimesExploradorOut {
+  resumen: TicketsReportTimesResumen;
+  items: TicketsReportTimesExploradorAccion[];
+  periodos_disponibles: string[];
+  resolutores_disponibles: string[];
+  total: number;
+  pagina: number;
+  tamano: number;
+  total_paginas: number;
+}
+
+export interface TicketsReportTimesExploradorDialogData {
+  filtros: TicketsReportTimesDashboardFilters;
+  resolutorInicial: string;
 }
 
 
@@ -214,3 +265,4 @@ export interface TicketsOcupabilidadGraficoOut {
   segundos_total_filtrado: number;
   horas_total_filtrado: number;
 }
+

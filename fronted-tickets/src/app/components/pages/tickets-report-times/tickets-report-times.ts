@@ -8,8 +8,10 @@ import { toPng } from 'html-to-image';
 import { TicketsReportTimesReportData, TicketsReportTimesTabla } from '../../../models/tickets-report-times';
 import { RegistroTiempo, resumenesIguales, validarPagina, validarReporte } from '../../charts/Consolidated/tickets-report-times-report/tickets-report-times-report.utils';
 import Chart from 'chart.js/auto';
-import { TicketsReportTimesDashboardFilters, TicketsReportTimesFilters, TicketsReportTimesGrafico, TicketsReportTimesKPI, TicketsReportTimesProjectTabla, TicketsReportTimesResolverTabla, TicketsReportTimesVolumenItem } from '../../../models/tickets-report-times';
+import { TicketsReportTimesDashboardFilters, TicketsReportTimesFilters, TicketsReportTimesGrafico, TicketsReportTimesKPI, TicketsReportTimesProjectTabla, TicketsReportTimesResolverTabla, TicketsReportTimesResolverMatriz, TicketsReportTimesProjectMatriz, TicketsReportTimesVolumenItem } from '../../../models/tickets-report-times';
 import { TicketsReportTimesService } from '../../../services/tickets-report-times.service';
+import { MatDialog } from '@angular/material/dialog';
+import { ReportTimesTicketExplorerDialog } from '../../charts/Report-Times/report-times-ticket-explorer-dialog/report-times-ticket-explorer-dialog';
 
 @Component({
   selector: 'app-tickets-report-times',
@@ -91,6 +93,9 @@ export class TicketsReportTimes
   // ANÁLISIS DE TIEMPOS POR RESOLUTOR
   datosTablaResolutores: TicketsReportTimesResolverTabla | null = null;
   datosGraficoResolutores: TicketsReportTimesGrafico | null = null;
+  datosMatrizResolutores: TicketsReportTimesResolverMatriz | null = null;
+  cargandoMatrizResolutores = false;
+  errorMatrizResolutores: string | null = null;
 
   cargandoTablaResolutores = false;
   cargandoGraficoResolutores = false;
@@ -106,6 +111,9 @@ export class TicketsReportTimes
   // ANÁLISIS DE TIEMPOS POR PROYECTO
   datosTablaProyectos: TicketsReportTimesProjectTabla | null = null;
   datosGraficoProyectos: TicketsReportTimesGrafico | null = null;
+  datosMatrizProyectos: TicketsReportTimesProjectMatriz | null = null;
+  cargandoMatrizProyectos = false;
+  errorMatrizProyectos: string | null = null;
 
   cargandoTablaProyectos = false;
   cargandoGraficoProyectos = false;
@@ -340,6 +348,7 @@ export class TicketsReportTimes
   constructor(
     private formBuilder: FormBuilder,
     private reportTimesService: TicketsReportTimesService,
+    private dialog: MatDialog,
     private changeDetector: ChangeDetectorRef
   ) { }
 
@@ -689,11 +698,13 @@ export class TicketsReportTimes
     this.cargarKpis(solicitudActual);
     this.cargarVolumenMensual(solicitudActual);
 
-    // Análisis por resolutor.
+    // Datos paginados para el reporte PNG (se conservan) + matriz completa visual.
+    this.cargarMatrizResolutores(solicitudActual);
     this.cargarTablaResolutores(solicitudActual);
     this.cargarGraficoResolutores(solicitudActual);
 
-    // Análisis por proyecto.
+    // Misma separación: matriz completa para pantalla, páginas para PNG.
+    this.cargarMatrizProyectos(solicitudActual);
     this.cargarTablaProyectos(solicitudActual);
     this.cargarGraficoProyectos(solicitudActual);
   }
@@ -1134,7 +1145,58 @@ export class TicketsReportTimes
 
 
   // =============================================
-  // TABLA DE TIEMPOS POR RESOLUTOR
+  // MATRICES COMPLETAS — solo visualización, sin paginación
+  // =============================================
+  cargarMatrizResolutores(solicitudActual: number = this.solicitudDashboard): void {
+    this.cargandoMatrizResolutores = true;
+    this.errorMatrizResolutores = null;
+    this.datosMatrizResolutores = null;
+    this.reportTimesService.obtenerTiemposResolutoresMatriz({ ...this.filtrosActuales }).pipe(
+      takeUntil(this.cancelarDashboard$),
+      takeUntil(this.destruir$),
+    ).subscribe({
+      next: datos => {
+        if (solicitudActual !== this.solicitudDashboard) return;
+        this.datosMatrizResolutores = datos;
+        this.cargandoMatrizResolutores = false;
+        this.changeDetector.markForCheck();
+      },
+      error: error => {
+        if (solicitudActual !== this.solicitudDashboard) return;
+        console.error('Error consultando matriz completa de resolutores:', error);
+        this.errorMatrizResolutores = 'No se pudo cargar la matriz completa de resolutores.';
+        this.cargandoMatrizResolutores = false;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  cargarMatrizProyectos(solicitudActual: number = this.solicitudDashboard): void {
+    this.cargandoMatrizProyectos = true;
+    this.errorMatrizProyectos = null;
+    this.datosMatrizProyectos = null;
+    this.reportTimesService.obtenerTiemposProyectosMatriz({ ...this.filtrosActuales }).pipe(
+      takeUntil(this.cancelarDashboard$),
+      takeUntil(this.destruir$),
+    ).subscribe({
+      next: datos => {
+        if (solicitudActual !== this.solicitudDashboard) return;
+        this.datosMatrizProyectos = datos;
+        this.cargandoMatrizProyectos = false;
+        this.changeDetector.markForCheck();
+      },
+      error: error => {
+        if (solicitudActual !== this.solicitudDashboard) return;
+        console.error('Error consultando matriz completa de proyectos:', error);
+        this.errorMatrizProyectos = 'No se pudo cargar la matriz completa de proyectos.';
+        this.cargandoMatrizProyectos = false;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  // =============================================
+  // TABLA DE TIEMPOS POR RESOLUTOR (reporte PNG paginado)
   // =============================================
 
   cargarTablaResolutores(
@@ -1188,6 +1250,30 @@ export class TicketsReportTimes
           this.changeDetector.markForCheck();
         }
       });
+  }
+
+  /** Solo el botón de la tabla abre el explorador. */
+  async abrirExploradorInformes(resolutor: string): Promise<void> {
+    if (!resolutor.trim() || this.cargandoTablaResolutores) return;
+    // Un overlay de Angular Material no es visible sobre un elemento nativo :fullscreen.
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); }
+      catch (error) { console.error('No se pudo salir de pantalla completa:', error); return; }
+    }
+    this.dialog.open(ReportTimesTicketExplorerDialog, {
+      width: '96vw',
+      maxWidth: '1600px',
+      maxHeight: '96dvh',
+      autoFocus: false,
+      restoreFocus: true,
+      data: {
+        filtros: {
+          ...this.filtrosActuales,
+          proyectos: [...(this.filtrosActuales.proyectos ?? [])]
+        },
+        resolutorInicial: resolutor,
+      },
+    });
   }
 
   // GRÁFICO DE HORAS POR RESOLUTOR
@@ -1524,5 +1610,4 @@ export class TicketsReportTimes
 
 
 }
-
 
