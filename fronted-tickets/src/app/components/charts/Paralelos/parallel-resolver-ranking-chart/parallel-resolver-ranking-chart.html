@@ -7,8 +7,8 @@
     <div class="header-content">
       <div class="title-row"><span class="title-accent"></span>
         <div>
-          <h3>Top de Resolutores con más Tickets en Paralelo por Mes</h3>
-          <p>Ranking descendente por cantidad acumulada de tickets en paralelo.</p>
+          <h3>Top de Resolutores con Más Tickets Propios en Paralelo</h3>
+          <p>Ranking por cantidad acumulada mensual de tickets propios con coincidencias del mismo resolutor, mediante atención directa o tareas propias.</p>
         </div>
       </div>
     </div>
@@ -40,7 +40,7 @@
   <div *ngIf="cargando" class="chart-status" role="status"><span class="loading-spinner"></span>Actualizando ranking de
     resolutores...</div>
   <div *ngIf="!cargando && error" class="chart-status error" role="alert">{{ error }}</div>
-  <div *ngIf="!cargando && !error && sinDatos" class="chart-status">No hay resolutores con tickets en paralelo para los
+  <div *ngIf="!cargando && !error && sinDatos" class="chart-status">No hay resolutores con tickets propios en paralelo para los
     filtros seleccionados.</div>
   <ng-container *ngIf="!cargando && !error && !sinDatos">
 
@@ -53,11 +53,13 @@
 
     <div class="chart-container" [style.height.px]="alturaGrafico">
       <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"
-        aria-label="Ranking de tickets en paralelo por resolutor y mes"></canvas>
+        aria-label="Ranking de tickets propios en paralelo por resolutor y mes"></canvas>
     </div>
   </ng-container>
-  <footer class="chart-footer"><span>Eje en cantidad de tickets · segmentos por mes.</span><span>El total suma los meses
-      visibles; un ticket puede repetirse entre meses. Ocultar meses en la leyenda no recalcula el ranking.</span>
+  <footer class="chart-footer"><span>Cada segmento cuenta tickets padre propios distintos del resolutor en ese mes.</span><span>El resolutor de Report Times debe coincidir con el responsable del padre. El total suma los meses
+      visibles y puede repetir un padre entre meses. Ocultar meses en la leyenda no recalcula el ranking.</span>
   </footer>
   <p *ngIf="errorPantallaCompleta" class="chart-status error" role="alert">{{ errorPantallaCompleta }}</p>
 </section>
+
+

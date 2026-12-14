@@ -1284,3 +1284,28 @@ tbody td {
   min-width: 76px;
   border-radius: 8px;
 }
+
+/* Trazabilidad: conservar scroll horizontal y controles existentes. */
+.traceability-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #D8E8DF;
+  border-radius: 9px;
+  background: #F2FAF5;
+  color: #475467;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.traceability-note mat-icon { flex: 0 0 19px; width: 19px; height: 19px; font-size: 19px; color: var(--green); }
+.traceability-note strong { color: #12633F; }
+.table-card table { min-width: 1350px; }
+.origin-column { min-width: 150px; }
+.analyzed-specialist { color: #12633F; white-space: normal; overflow-wrap: anywhere; }
+.origin-label { display: inline-block; color: #344054; font-weight: 600; }
+.origin-label.origin-task { color: #9A3412; }
+.origin-label.origin-mixed { color: #12633F; }
+.origin-cell small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+

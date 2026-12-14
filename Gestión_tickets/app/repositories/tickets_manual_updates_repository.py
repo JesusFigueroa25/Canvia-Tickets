@@ -323,7 +323,7 @@ def cargar_base_paralelos(
         "SELECT * FROM #canvia_pa_Padres;\n"
         "SELECT * FROM #canvia_pa_IntervalosConsolidados;\n"
         "SELECT Report_Time_ID, Ticket_Padre, Tipo_Padre, "
-        "Resolutor, Inicio, Fin "
+        "Resolutor, Inicio, Fin, Ticket_Origen, Tipo_Origen "
         "FROM #canvia_pa_Intervalos;\n"
         + (PROFILE_SELECT if profile else "")
         + _DROP_TEMP
@@ -539,3 +539,4 @@ def obtener_evidencias_por_ids(
     )
 
     return resultado
+

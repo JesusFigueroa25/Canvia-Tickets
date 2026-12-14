@@ -6,7 +6,7 @@
   <header class="table-header">
     <div class="table-title">
       <h3>Resumen Mensual de Tickets en Paralelo por Proyecto</h3>
-      <p>Tickets en paralelo por cliente y mes de coincidencia registrada.</p>
+      <p>Tickets padre propios distintos por proyecto y mes, con coincidencias del mismo resolutor en atención directa o mediante tareas propias.</p>
     </div>
     <div class="table-actions">
       <label class="metric-control"><span>Tipo de ticket</span>
@@ -68,7 +68,7 @@
                 (click)="ordenar(periodo)">{{ formatearPeriodo(periodo) }} <span>{{ indicadorOrden(periodo)
                   }}</span></button></th>
             <th class="total-column" scope="col" [attr.aria-sort]="ariaOrden('total')"><button type="button"
-                class="sort-button numeric-sort" (click)="ordenar('total')">TOTAL <span>{{ indicadorOrden('total')
+                class="sort-button numeric-sort" (click)="ordenar('total')">ACUMULADO <span>{{ indicadorOrden('total')
                   }}</span></button></th>
           </tr>
         </thead>
@@ -89,7 +89,7 @@
         </tbody>
         <tfoot *ngIf="filasVisibles.length">
           <tr>
-            <td class="name-column">TOTAL VISIBLE</td>
+            <td class="name-column">SUMA VISIBLE</td>
             <td class="alp-column"></td>
             <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column">{{
               formatearNumero(totalesMes[periodo] ?? 0) }}</td>
@@ -114,7 +114,9 @@
       </div>
     </footer>
   </ng-container>
-  <div class="methodology-note">Total visible: suma de las celdas de esta página. Un ticket puede contabilizarse en
-    varios meses; no es un conteo distinto global. El ALP no agrupa proyectos con nombres diferentes.</div>
+  <div class="methodology-note">El proyecto corresponde al ticket padre. Cada padre propio cuenta una vez por proyecto y mes; su resolutor de
+    atención debe coincidir con el responsable del consolidado. La suma visible suma las celdas de esta página; un padre puede repetirse entre meses.
+    No equivale al KPI global. El ALP no agrupa proyectos con nombres diferentes.</div>
   <p *ngIf="errorPantallaCompleta" class="table-status error-status" role="alert">{{ errorPantallaCompleta }}</p>
 </article>
+

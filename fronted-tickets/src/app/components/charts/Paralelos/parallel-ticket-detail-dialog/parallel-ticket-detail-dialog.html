@@ -10,7 +10,7 @@
       <p>
         <span class="ticket-id">{{ ticket.ticket_id }}</span>
         · {{ nombreTipo(ticket.ticket_type) }}
-        · {{ ticket.resolutor }}
+        · Resolutor: {{ ticket.resolutor }}
       </p>
     </div>
 
@@ -39,15 +39,36 @@
   </header>
   <div class="dialog-body" [attr.aria-busy]="cargando">
     <section class="detail-block" aria-label="Información del ticket seleccionado" *ngIf="ticketVisible as t">
-      <h3>Ticket seleccionado</h3>
+      <h3>Ticket padre seleccionado</h3>
+      <!--   
+        <p class="traceability-note"><mat-icon aria-hidden="true">info_outline</mat-icon>
+        <span>Las coincidencias se calculan entre tickets propios del resolutor. Su identidad nominal debe coincidir
+          con el responsable del padre registrado en el consolidado.
+        </span>
+      </p>
+        -->
       <dl class="ticket-grid">
         <div>
           <dt>Tipo</dt>
           <dd>{{ nombreTipo(t.ticket_type) }}</dd>
         </div>
-        <div>
+        <div class="specialist-field">
           <dt>Resolutor</dt>
-          <dd>{{ t.resolutor }}</dd>
+          <dd class="green">{{ t.resolutor }}</dd>
+        </div>
+        <!--   
+     <div>
+          <dt>Responsable del padre</dt>
+          <dd>{{ nombreResponsable(t.resolutor_padre) }}</dd>
+        </div>
+        -->
+        <div>
+          <dt>Origen de atención</dt>
+          <dd>{{ t.origen_atencion || 'No determinado' }}</dd>
+        </div>
+        <div>
+          <dt>Tareas distintas con coincidencias</dt>
+          <dd>{{ t.cantidad_tareas_paralelas ?? '—' }}</dd>
         </div>
         <div>
           <dt>Proyecto</dt>
@@ -101,10 +122,12 @@
       <button type="button" class="outline-btn" (click)="solicitarReintento()">Reintentar</button>
     </div>
     <section class="detail-block" *ngIf="!cargando && !error && datos as respuesta">
-      <h3>Tickets relacionados en paralelo</h3>
-      <p class="note">Cada fila representa un intervalo de coincidencia. Un mismo ticket relacionado puede aparecer en
-        varias filas. Los compañeros pueden pertenecer a otros tipos, proyectos o prioridades aunque el ticket
-        seleccionado esté filtrado.</p>
+      <h3>Coincidencias entre tickets propios</h3>
+      <p class="note">Cada fila representa un intervalo de coincidencia entre tickets padre propios atendidos por su
+        mismo resolutor.
+        Los tickets origen muestran las acciones directas o tareas con intersección temporal en ese intervalo.
+        Un mismo padre puede aparecer en varias filas; los relacionados pueden corresponder a otros tipos, proyectos o
+        prioridades, siempre del mismo resolutor.</p>
       <p class="status" *ngIf="respuesta.coincidencias.length === 0">No se encontraron coincidencias para el ticket y
         resolutor.</p>
       <div class="table-scroll" tabindex="0" aria-label="Intervalos de coincidencia"
@@ -112,16 +135,19 @@
         <table class="relations-table">
           <thead>
             <tr>
-              <th scope="col">Ticket relacionado</th>
+              <th scope="col">Ticket padre relacionado</th>
               <th scope="col">Tipo</th>
               <th scope="col">Proyecto / ALP</th>
               <th scope="col">Prioridad</th>
               <th scope="col">Resolutor</th>
+              <th scope="col">Origen seleccionado</th>
+              <th scope="col">Origen relacionado</th>
               <th scope="col">Inicio paralelo</th>
               <th scope="col">Fin paralelo</th>
               <th scope="col">Duración</th>
               <th scope="col">Descripción</th>
-              <th scope="col">Evidencias</th>
+              <!-- <th scope="col">Evidencias</th> -->
+
             </tr>
           </thead>
           <tbody>
@@ -133,24 +159,41 @@
                     *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small></td>
                 <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada ||
                     '—' }}</span></td>
-                <td class="wrap-cell">{{ c.resolutor }}</td>
+                <td class="wrap-cell green">{{ c.resolutor }}</td>
+                <td class="origin-list-cell">
+                  <div class="origin-entry" *ngFor="let o of origenesPorCoincidencia[i]?.seleccionado">
+                    <span class="ticket-id">{{ o.ticket }}</span><small>{{ o.tipo }}</small>
+                  </div>
+                  <span *ngIf="!origenesPorCoincidencia[i]?.seleccionado?.length">Sin evidencia</span>
+                </td>
+                <td class="origin-list-cell">
+                  <div class="origin-entry" *ngFor="let o of origenesPorCoincidencia[i]?.relacionado">
+                    <span class="ticket-id">{{ o.ticket }}</span><small>{{ o.tipo }}</small>
+                  </div>
+                  <span *ngIf="!origenesPorCoincidencia[i]?.relacionado?.length">Sin evidencia</span>
+                </td>
                 <td class="date-cell">{{ formatearFecha(c.inicio_paralelo) }}</td>
                 <td class="date-cell">{{ formatearFecha(c.fin_paralelo) }}</td>
                 <td class="green date-cell" [title]="c.segundos_paralelo + ' segundos'">{{
                   formatearDuracion(c.segundos_paralelo) }}</td>
                 <td class="wrap-cell description">{{ c.descripcion_relacionada || '—' }}</td>
-                <td><button type="button" class="outline-btn" [attr.aria-expanded]="expandidos.has(i)"
+                <!--  <td>
+                  <button type="button" class="outline-btn" [attr.aria-expanded]="expandidos.has(i)"
                     [attr.aria-controls]="'parallel-evidence-' + i" (click)="alternarEvidencia(i)">{{ expandidos.has(i)
-                    ? 'Ocultar' : 'Ver' }} ({{ c.evidencia.length }})</button></td>
+                    ? 'Ocultar' : 'Ver' }} ({{ c.evidencia.length }})
+                  </button>
+                </td> -->
+
+
               </tr>
               <tr class="evidence-row" *ngIf="expandidos.has(i)">
-                <td colspan="10" [id]="'parallel-evidence-' + i">
+                <td colspan="12" [id]="'parallel-evidence-' + i">
                   <div class="evidence-panel">
                     <h4>Evidencia original de Report Times · {{ c.ticket_relacionado }}</h4>
                     <p class="note">Motivo relacionado: {{ c.motivo_relacionado || '—' }} · Fuente de metadatos: {{
                       c.fuente_metadatos }}</p>
                     <p class="note">Las acciones originales pueden comenzar antes o terminar después de la coincidencia.
-                      Una tarea puede estar atribuida a su ticket padre.</p>
+                      Las tareas se atribuyen a su ticket padre propio; se conserva su ID de origen.</p>
                     <p *ngIf="!c.evidencia.length" class="note">No se devolvieron registros originales para esta
                       coincidencia.</p>
                     <div class="evidence-scroll" tabindex="0" aria-label="Registros de evidencia original"

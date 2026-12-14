@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
 import { TicketsParallelTicketItem, TicketsParallelDetailOut, TicketsParallelEvidenceItem } from '../../../../models/tickets-manual-updates';
 import { fechaParalela, tipoParalelo, duracionParalela } from '../parallel-ticket-view.utils';
+import { responsableParalelo, origenesCruce, type OrigenCruceParalelo } from '../parallel-ticket-traceability.utils';
 
 @Component({
   selector: 'app-parallel-ticket-detail-dialog',
@@ -18,6 +19,8 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   @ViewChild('dialogo') dialogo?: ElementRef<HTMLDialogElement>;
   readonly formatearFecha = fechaParalela;
   readonly nombreTipo = tipoParalelo;
+  readonly nombreResponsable = responsableParalelo;
+  origenesPorCoincidencia: { seleccionado: OrigenCruceParalelo[]; relacionado: OrigenCruceParalelo[] }[] = [];
   readonly formatearDuracion = duracionParalela;
   readonly identificarEvidencia = (_: number, e: TicketsParallelEvidenceItem) => JSON.stringify([e.rol, e.report_time_id]);
   expandidos = new Set<number>();
@@ -26,7 +29,13 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
 
   get ticketVisible(): TicketsParallelTicketItem { return this.datos?.ticket ?? this.ticket; }
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['datos'] || changes['ticket']) this.expandidos.clear();
+    if (changes['datos'] || changes['ticket']) {
+      this.expandidos.clear();
+      this.origenesPorCoincidencia = (this.datos?.coincidencias ?? []).map(c => ({
+        seleccionado: origenesCruce(c.evidencia, 'Seleccionado'),
+        relacionado: origenesCruce(c.evidencia, 'Relacionado'),
+      }));
+    }
   }
   ngAfterViewInit(): void {
     const elemento = this.dialogo?.nativeElement;
@@ -58,3 +67,4 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     this.pantallaCompleta = !this.pantallaCompleta;
   }
 }
+

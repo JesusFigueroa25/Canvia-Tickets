@@ -63,19 +63,19 @@ export class ParallelResolverRankingChart implements OnChanges {
         backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', padding: 12, cornerRadius: 12,
         callbacks: {
           title: items => this.registrosVisibles[items[0]?.dataIndex ?? -1]?.nombre ?? '',
-          label: c => `${c.dataset.label}: ${Number(c.parsed.x ?? 0).toLocaleString('es-PE')} tickets`,
+          label: c => `${c.dataset.label}: ${Number(c.parsed.x ?? 0).toLocaleString('es-PE')} tickets propios distintos`,
           afterBody: items => {
             const item = items[0];
             if (!item) return [];
             const total = item.chart.data.datasets.reduce((s, d, i) => s + (item.chart.isDatasetVisible(i) ? Number(d.data[item.dataIndex] ?? 0) : 0), 0);
-            return [`Total de meses visibles: ${total.toLocaleString('es-PE')}`];
+            return [`Acumulado de meses visibles: ${total.toLocaleString('es-PE')}`];
           }
         }
       }
     },
     scales: {
       x: {
-      border: { dash: [2, 5] }, stacked: true, beginAtZero: true, grace: '15%', grid: { color: '#DCE8E2' }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo (acumulado mensual)', color: '#667085', font: { size: 11 } } },
+      border: { dash: [2, 5] }, stacked: true, beginAtZero: true, grace: '15%', grid: { color: '#DCE8E2' }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets propios en paralelo (acumulado mensual)', color: '#667085', font: { size: 11 } } },
       y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false, color: '#475467', font: { size: 11 } } }
     }
   };
@@ -132,5 +132,7 @@ export class ParallelResolverRankingChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
+
 
 

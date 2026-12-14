@@ -739,3 +739,24 @@ button:focus-visible,
     transition: none;
   }
 }
+
+/* Trazabilidad de los intervalos registrados, sin alterar el diálogo ni su maximización. */
+.traceability-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #D8E8DF;
+  border-radius: 9px;
+  background: #F2FAF5;
+  color: #475467;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.traceability-note mat-icon { flex: 0 0 19px; width: 19px; height: 19px; font-size: 19px; color: var(--green); }
+.ticket-grid .specialist-field { background: #F0FAF5; border-color: #A8DCC2; }
+.relations-table { min-width: 1800px; }
+.origin-list-cell { min-width: 130px; }
+.origin-entry + .origin-entry { margin-top: 8px; }
+.origin-entry small { margin-top: 3px; }

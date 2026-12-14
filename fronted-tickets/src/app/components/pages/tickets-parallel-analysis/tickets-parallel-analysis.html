@@ -4,13 +4,12 @@
     <div class="page-header-content canvia-hero-copy">
       <span class="canvia-hero-kicker" aria-hidden="true">CANVIA / ANALÍTICA</span>
       <h1>Análisis de Atención Paralela de Tickets</h1>
-      <p>Seguimiento de incidentes y requerimientos con intervalos de atención coincidentes por especialista, proyecto y
-        mes.</p>
+      <p>Analiza coincidencias de atención entre tickets propios de cada resolutor. </p>
     </div>
     <!-- NAVEGACIÓN POR SECCIONES -->
     <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
       <button type="button" (click)="irASeccion('pa-resumen-ejecutivo')">Resumen Ejecutivo</button>
-      <button type="button" (click)="irASeccion('pa-resolutor')">Resolutor</button>
+      <button type="button" (click)="irASeccion('pa-resolutor')">Resolutores</button>
       <button type="button" (click)="irASeccion('pa-explorador-tickets')">Explorador de Tickets</button>
       <button type="button" (click)="irASeccion('pa-proyecto')">Proyecto</button>
     </nav>
@@ -140,7 +139,8 @@
 
   <section class="status-card canvia-extension-sr" *ngIf="cargandoFiltros" role="status">
     <mat-icon>hourglass_top</mat-icon>Cargando opciones
-    de filtros...</section>
+    de filtros...
+  </section>
   <section class="status-card error-card" *ngIf="errorFiltros" role="alert"><mat-icon>error_outline</mat-icon><span>{{
       errorFiltros }}</span><button mat-button type="button"
       (click)="cargarOpcionesFiltros(!filtrosActuales.desde)">Reintentar</button></section>
@@ -178,19 +178,19 @@
   </section>
 
   <section class="kpis-section" *ngIf="kpis as datos">
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets en Paralelo"
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tickets propios en paralelo"
       [valor]="datos.total_tickets_paralelos" icono="confirmation_number" color="orange"></app-kpi-card>
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Resolutores" [valor]="datos.total_resolutores"
-      icono="groups" color="green"></app-kpi-card>
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="datos.total_proyectos"
-      icono="business" color="orange"></app-kpi-card>
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Resolutores con atención paralela"
+      [valor]="datos.total_resolutores" icono="groups" color="green"></app-kpi-card>
+    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Proyectos con atención paralela"
+      [valor]="datos.total_proyectos" icono="business" color="orange"></app-kpi-card>
   </section>
 
   <!-- SECCIÓN: RESUMEN EJECUTIVO -->
   <header id="pa-resumen-ejecutivo"
     class="analysis-section-header parallel-overview-header canvia-dashboard-heading canvia-heading-sunset">
     <h2>Resumen Ejecutivo</h2>
-    <p>Evolución mensual de incidentes y requerimientos evaluados y en paralelo.</p>
+    <p>Evolución mensual de tickets propios evaluados y atendidos en paralelo por su resolutor.</p>
   </header>
 
   <section class="chart-full-width chart-expandable" id="fullscreen-parallel-summary" #resumenFs>
@@ -218,8 +218,8 @@
         [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.resumen.cargando && !estados.resumen.error)) ? '' : null">
         <div class="chart-header-content">
           <h2>Resumen Ejecutivo Mensual</h2>
-          <p>Incidentes y requerimientos evaluados y en paralelo por mes. Selecciona un mes para actualizar los
-            indicadores y los análisis detallados.</p>
+          <p>Incidentes y requerimientos propios distintos por mes, atendidos directamente o mediante tareas propias.
+            Selecciona un mes para actualizar los indicadores y los análisis detallados.</p>
         </div>
         <div class="volumen-month-control">
           <label class="volumen-month-label" for="parallel-mes">Mes de análisis</label>
@@ -240,25 +240,24 @@
           <button mat-button type="button" (click)="reintentarDashboard()">Reintentar</button>
         </div>
         <div class="chart-viewport"><canvas #resumenCanvas role="img"
-            aria-label="Incidentes y requerimientos evaluados y en paralelo por mes"
+            aria-label="Tickets propios evaluados y en paralelo por mes"
             [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.resumen.cargando && !estados.resumen.error)"
             [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.resumen.cargando && !estados.resumen.error)) ? '' : null"></canvas>
         </div>
         <div class="chart-message"
           *ngIf="!(cargandoFiltros && !filtrosActuales.desde) && (filtrosActuales.desde && !estados.resumen.cargando && !estados.resumen.error && !hayResumen)">
           No se
-          encontraron intervalos de atención para los filtros aplicados.</div>
+          encontraron intervalos de atención de tickets propios para los filtros aplicados.</div>
         <p class="chart-message error-text" *ngIf="errorPantallaCompleta" role="alert">{{ errorPantallaCompleta }}</p>
-        <p class="filter-note">Los tickets que abarcan más de un mes pueden aparecer en varios períodos. El KPI es un
-          conteo distinto del rango aplicado.</p>
+       
       </div>
     </div>
   </section>
 
   <section id="pa-resolutor" class="analysis-section" aria-label="Análisis por resolutor">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
-      <h2>Análisis de Tickets en Paralelo por Resolutor</h2>
-      <p>Distribución mensual y ranking de especialistas.</p>
+      <h2>Análisis de Tickets Propios en Paralelo por Resolutor</h2>
+    
     </header>
     <div class="canvia-extension-slot canvia-extension-host">
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
@@ -310,7 +309,8 @@
   <section id="pa-explorador-tickets" class="analysis-section" aria-label="Explorador de tickets">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Explorador de Tickets en Paralelo</h2>
-      <p>Consulta por ticket y especialista con evidencia de coincidencias registradas.</p>
+      <p>Consulta los tickets propios de cada resolutor y revisa la trazabilidad de sus coincidencias, de forma directa o
+        mediante tareas propias.</p>
     </header>
 
     <div class="canvia-extension-slot canvia-extension-host">
@@ -351,7 +351,8 @@
   <section id="pa-proyecto" class="analysis-section" aria-label="Análisis por proyecto">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Análisis de Tickets en Paralelo por Proyecto</h2>
-      <p>Distribución mensual por denominación completa del cliente.</p>
+      <p>Tickets padre propios distintos por proyecto y mes, con coincidencias entre tickets del mismo resolutor.
+        El proyecto corresponde al ticket padre.</p>
     </header>
     <div class="canvia-extension-slot canvia-extension-host">
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
