@@ -45,6 +45,28 @@ def _search_key(value: str | None) -> str:
     ).casefold().strip()
 
 
+def ownership_name_key(value: str | None) -> str:
+    """Nombre completo para pertenencia; admite «Apellidos, Nombres».
+
+    No ordena palabras ni utiliza coincidencias parciales. Conserva la ñ
+    y otras distinciones ortográficas salvo acentos agudos en vocales.
+    Sin identificador de usuario, la igualdad es nominal, no biométrica.
+    """
+    if not isinstance(value, str):
+        return ""
+    name = normalize_actor(value)
+    if "," in name:
+        if name.count(",") != 1:
+            return ""
+        last, first = (part.strip() for part in name.split(","))
+        if not last or not first:
+            return ""
+        name = f"{first} {last}"
+    # Solo eliminar el acento agudo de las vocales españolas.
+    name = normalize("NFC", name).casefold().translate(str.maketrans("áéíóú", "aeiou"))
+    return normalize("NFC", name)
+
+
 def normalize_alp(alp: str | None, proyecto: str | None) -> str | None:
     raw = str(alp).strip() if alp is not None else ""
     if raw and re.fullmatch(r"\d+\.0+", raw):
@@ -136,12 +158,39 @@ def max_simultaneous(relations: list[Relation]) -> int:
 class ParallelSnapshot:
     def __init__(self, desde, hasta, parents, consolidated, originals):
         self.months = months_between(desde, hasta)
-        self.parents = {_key(row): dict(row) for row in parents}
-        self.relations = detect_relations(consolidated)
+        # Regla de cartera propia: únicamente un padre confirmado cuyo
+        # responsable coincide con el actor de Report Times es evaluable.
+        # Aplicarla ANTES de calcular relaciones, denominadores y rankings.
+        catalog = {_key(row): dict(row) for row in parents}
+        owners = {
+            key: ownership_name_key(row.get("Resolutor_Padre"))
+            for key, row in catalog.items()
+            if row.get("Fuente_Metadatos") == "Consolidado"
+        }
+        actor_names = {}
+        eligible_actor_keys = set()
+        eligible_intervals = []
+        for row in consolidated:
+            if row["Inicio"] >= row["Fin"]:
+                continue
+            key = _actor_key(row)
+            owner = owners.get(key[:2])
+            if not owner:
+                continue
+            actor = key[2]
+            if actor not in actor_names:
+                actor_names[actor] = ownership_name_key(actor)
+            if owner != actor_names[actor]:
+                continue
+            eligible_actor_keys.add(key)
+            eligible_intervals.append(row)
+        eligible_parents = {key[:2] for key in eligible_actor_keys}
+        self.parents = {key: row for key, row in catalog.items() if key in eligible_parents}
+        self.relations = detect_relations(eligible_intervals)
         self.evaluated = defaultdict(set)
         self.parallel = defaultdict(set)
         self.originals = defaultdict(list)
-        for row in consolidated:
+        for row in eligible_intervals:
             for month in interval_months(row["Inicio"], row["Fin"]):
                 self.evaluated[month].add(_actor_key(row))
         for key, relations in self.relations.items():
@@ -232,9 +281,51 @@ class ParallelSnapshot:
             out.append(row)
         return out
 
+    def _origen_atencion(self, key, relations):
+        """Clasifica solo referencias propias que intersectan algún cruce.
+
+        Unir ventanas de coincidencia evita comparar cada registro con cada
+        relación. No altera las relaciones ni carga evidencias completas.
+        """
+        ventanas = []
+        for rel in relations:  # detect_relations devuelve relaciones ordenadas.
+            if ventanas and rel.start <= ventanas[-1][1]:
+                ventanas[-1] = (ventanas[-1][0], max(ventanas[-1][1], rel.end))
+            else:
+                ventanas.append((rel.start, rel.end))
+
+        directa = False
+        tareas = set()
+        incompleta = False
+        idx = 0
+        filas = sorted(self.originals.get(key, ()), key=lambda r: (r["Inicio"], r["Fin"]))
+        for fila in filas:
+            while idx < len(ventanas) and ventanas[idx][1] <= fila["Inicio"]:
+                idx += 1
+            if idx == len(ventanas):
+                break
+            if fila["Fin"] <= ventanas[idx][0]:
+                continue
+            tipo, origen = fila.get("Tipo_Origen"), fila.get("Ticket_Origen")
+            if _text_key(tipo) == "task ticket" and origen:
+                tareas.add(origen)
+            elif _text_key(tipo) == _text_key(key[1]) and origen == key[0]:
+                directa = True
+            else:
+                incompleta = True
+
+        # No inferir atención directa o por tareas si faltan datos de origen.
+        if incompleta or not (directa or tareas):
+            return None, None
+        origen = "Mixta" if directa and tareas else "Directa" if directa else "Mediante tareas"
+        return origen, len(tareas)
+
     def _ticket(self, key, relations):
         p = self.parents[key[:2]]
+        origen, cantidad_tareas = self._origen_atencion(key, relations)
         return dict(ticket_id=key[0], ticket_type=key[1], resolutor=key[2],
+                    resolutor_padre=p.get("Resolutor_Padre"), origen_atencion=origen,
+                    cantidad_tareas_paralelas=cantidad_tareas,
                     proyecto=p.get("Proyecto"), alp=normalize_alp(p.get("ALP"), p.get("Proyecto")),
                     prioridad=p.get("Prioridad"), motivo=p.get("Motivo"), descripcion=p.get("Descripcion"),
                     fuente_metadatos=p["Fuente_Metadatos"], otros_tickets_paralelos=len({r.other for r in relations}),
@@ -318,9 +409,12 @@ class ParallelSnapshot:
             evidence.sort(key=lambda r: (r["rol"], r["inicio_original"], r["report_time_id"]))
             seconds = int((rel.end - rel.start).total_seconds())
             out.append(dict(ticket_relacionado=rel.other[0], tipo_relacionado=rel.other[1],
+                            resolutor_padre_relacionado=p.get("Resolutor_Padre"),
                             proyecto_relacionado=p.get("Proyecto"), alp_relacionado=normalize_alp(p.get("ALP"), p.get("Proyecto")),
                             prioridad_relacionada=p.get("Prioridad"), motivo_relacionado=p.get("Motivo"),
                             descripcion_relacionada=p.get("Descripcion"), fuente_metadatos=p["Fuente_Metadatos"],
                             resolutor=key[2], inicio_paralelo=rel.start, fin_paralelo=rel.end,
                             segundos_paralelo=seconds, minutos_paralelo=round(seconds / 60, 2), evidencia=evidence))
         return dict(ticket=self.explorer[key], coincidencias=out)
+
+

@@ -73,8 +73,7 @@
     <div class="summary-item"><span>Tickets distintos</span><strong>{{ r.tickets_distintos | number:'1.0-0' }}</strong>
     </div>
     <div class="summary-item"><span>Intervenciones</span><strong>{{ r.acciones | number:'1.0-0' }}</strong></div>
-    <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ r.horas_totales | number:'1.2-2'
-        }} h</strong></div>
+    <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ formatearTiempo(r.segundos_totales, r.horas_totales) }}</strong></div>
     <div class="summary-item"><span>Segundos</span><strong>{{ r.segundos_totales | number:'1.0-0' }}</strong></div>
   </div>
 
@@ -97,7 +96,7 @@
           <th>Inicio de intervención</th>
           <th>Fin de intervención</th>
           <th class="numeric">Segundos</th>
-          <th class="numeric">Horas</th>
+          <th class="numeric">Tiempo</th>
           <th>Prioridad</th>
           <th>Estado</th>
           <th>Detalle</th>
@@ -112,7 +111,7 @@
           <td>{{ formatearFecha(accion.Action_Start_Date) }}</td>
           <td>{{ formatearFecha(accion.Action_End_Date) }}</td>
           <td class="numeric">{{ accion.Segundos | number:'1.0-2' }}</td>
-          <td class="numeric hours">{{ accion.Horas | number:'1.2-2' }} h</td>
+          <td class="numeric hours">{{ formatearTiempo(accion.Segundos, accion.Horas) }}</td>
           <td><span class="chip">{{ accion.Prioridad || '—' }}</span></td>
           <td><span class="chip">{{ accion.Estado || '—' }}</span></td>
           <td>

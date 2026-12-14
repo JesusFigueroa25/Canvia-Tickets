@@ -487,7 +487,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
               },
               title: {
                 display: true,
-                text: 'Tickets'
+                text: 'Tickets propios'
               },
               grid: {
                 color: '#DCE8E2'
@@ -553,3 +553,5 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
   }
 }
+
+

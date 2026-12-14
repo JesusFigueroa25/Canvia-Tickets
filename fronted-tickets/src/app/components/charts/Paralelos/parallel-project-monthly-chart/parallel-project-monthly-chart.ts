@@ -60,7 +60,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
           title: items => nombreMesProyecto(this.periodos[items[0]?.dataIndex ?? -1] ?? ''),
           label: c => {
             const fila = this.seriesVisibles[c.datasetIndex];
-            return [`Proyecto: ${fila?.nombre ?? ''}`, `ALP: ${fila?.alp ?? 'Sin especificar'}`, `Tickets en paralelo: ${Number(c.parsed.y ?? 0).toLocaleString('es-PE')}`];
+            return [`Proyecto: ${fila?.nombre ?? ''}`, `ALP: ${fila?.alp ?? 'Sin especificar'}`, `Tickets propios distintos en paralelo: ${Number(c.parsed.y ?? 0).toLocaleString('es-PE')}`];
           },
           afterLabel: c => `Acumulado mensual del proyecto: ${(this.seriesVisibles[c.datasetIndex]?.total ?? 0).toLocaleString('es-PE')}`
         }
@@ -69,7 +69,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
     scales: {
       x: { stacked: false, grid: { display: false }, border: { display: false }, ticks: { color: '#667085', maxRotation: 0, autoSkip: false, font: { size: 11 } } },
       y: { stacked: false, beginAtZero: true, grace: '20%', grid: { color: '#DCE8E2' }, border: {
-      dash: [2, 5], display: false }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets en paralelo', color: '#667085', font: { size: 11 } } }
+      dash: [2, 5], display: false }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets propios en paralelo', color: '#667085', font: { size: 11 } } }
     }
   };
 
@@ -127,5 +127,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
+
 
 

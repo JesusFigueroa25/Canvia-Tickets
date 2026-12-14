@@ -197,7 +197,9 @@ SELECT
     i.Motivo_Estado AS I_Motivo,
     q.Motivo_Estado AS Q_Motivo,
     i.Descripcion AS I_Descripcion,
-    q.Descripcion AS Q_Descripcion
+    q.Descripcion AS Q_Descripcion,
+    i.Nombre_Resolutor AS I_Resolutor,
+    q.Nombre_Resolutor AS Q_Resolutor
 INTO #canvia_pa_CatalogoPadres
 FROM #canvia_pa_Candidatos k
 LEFT JOIN dbo.incident_consolidated i
@@ -218,6 +220,8 @@ INCLUDE (Incidente_ID, Requerimiento_ID);
 SELECT
     b.Report_Time_ID,
     b.Ticket_Padre,
+    b.Ticket_Origen,
+    b.Tipo_Origen,
     b.Resolutor,
     b.Inicio_Original,
     b.Fin_Original,
@@ -360,6 +364,12 @@ SELECT
     c.Ticket_Padre,
     c.Tipo_Padre,
 
+    NULLIF(LTRIM(RTRIM(CASE
+        WHEN c.Tipo_Padre = N'Incident' AND cat.Incidente_ID IS NOT NULL THEN cat.I_Resolutor
+        WHEN c.Tipo_Padre = N'Service Request' AND cat.Requerimiento_ID IS NOT NULL THEN cat.Q_Resolutor
+        ELSE NULL
+    END)), N'') AS Resolutor_Padre,
+
     NULLIF(
         LTRIM(RTRIM(
             CASE
@@ -468,6 +478,8 @@ SELECT
     m.Report_Time_ID,
     m.Ticket_Padre,
     m.Tipo_Padre,
+    m.Ticket_Origen,
+    m.Tipo_Origen,
     m.Resolutor,
     m.Inicio,
     m.Fin
@@ -478,7 +490,11 @@ FROM #canvia_pa_Mapeo m
 
 INNER JOIN #canvia_pa_Padres p
     ON p.Ticket_Padre = m.Ticket_Padre
-    AND p.Tipo_Padre = m.Tipo_Padre;
+    AND p.Tipo_Padre = m.Tipo_Padre
+WHERE p.Fuente_Metadatos = N'Consolidado'
+  AND p.Resolutor_Padre IS NOT NULL;
+-- La igualdad nominal responsable/actor se verifica en ParallelSnapshot
+-- antes del barrido. No usar comparaciones parciales ni duplicar normalización.
 
 
 CREATE INDEX IX_Intervalos_Padre
@@ -650,3 +666,5 @@ def profiled_sql_base() -> str:
         end = marks[index + 1].start() if index + 1 < len(marks) else len(SQL_BASE)
         chunks.extend((SQL_BASE[mark.start():end], checkpoint(index + 1)))
     return "".join(chunks)
+
+

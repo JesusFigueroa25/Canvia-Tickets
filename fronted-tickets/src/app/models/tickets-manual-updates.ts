@@ -74,7 +74,13 @@ export interface TicketsParallelProjectItem extends TicketsParallelCountItem {
 export interface TicketsParallelTicketItem {
     ticket_id: string;
     ticket_type: TipoTicketParalelo;
+    /** Resolutor de Report Times cuya identidad nominal coincide con el responsable del padre en el consolidado. */
     resolutor: string;
+    /** Responsable del consolidado. Se conserva el formato original para trazabilidad y el contrato nullable de la API. */
+    resolutor_padre?: string | null;
+    origen_atencion?: 'Directa' | 'Mediante tareas' | 'Mixta' | null;
+    /** Tareas distintas del propio ticket padre, atendidas por su responsable, que intersectan alguna coincidencia. */
+    cantidad_tareas_paralelas?: number | null;
     proyecto: string | null;
     alp: string | null;
     prioridad: string | null;
@@ -121,6 +127,7 @@ export interface TicketsParallelEvidenceItem {
 export interface TicketsParallelDetailItem {
     ticket_relacionado: string;
     tipo_relacionado: TipoTicketParalelo;
+    resolutor_padre_relacionado?: string | null;
     proyecto_relacionado: string | null;
     alp_relacionado: string | null;
     prioridad_relacionada: string | null;
@@ -139,3 +146,5 @@ export interface TicketsParallelDetailOut {
     ticket: TicketsParallelTicketItem;
     coincidencias: TicketsParallelDetailItem[];
 }
+
+

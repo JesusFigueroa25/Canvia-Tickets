@@ -9,7 +9,7 @@ from collections import defaultdict
 from time import monotonic
 
 from app.schemas.tickets_manual_updates_schema import TicketsParallelFilters
-from app.services.tickets_parallel_engine import ParallelSnapshot
+from app.services.tickets_parallel_engine import ParallelSnapshot, ownership_name_key
 from app.services.tickets_parallel_cache import get_parallel_snapshot
 from app.core.cache import dashboard_cache
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
@@ -583,6 +583,18 @@ def obtener_detalle_paralelos(
             evidencia_desactualizada()
 
 
+        # La clasificación del explorador usa estas referencias ligeras.
+        # No presentar evidencia cuyo ticket o tipo cambió tras el snapshot.
+        if (evidencia["Ticket_Origen"] != referencia.get("Ticket_Origen")
+                or evidencia["Tipo_Origen"] != referencia.get("Tipo_Origen")):
+            evidencia_desactualizada()
+
+        # Una reasignación del registro de trabajo invalida la evidencia,
+        # incluso si conserva el mismo ID, tipo y límites temporales.
+        actor_snapshot = ownership_name_key(referencia["Resolutor"])
+        if not actor_snapshot or ownership_name_key(evidencia.get("Resolutor_Original")) != actor_snapshot:
+            evidencia_desactualizada()
+
         fila_completa = {
             **evidencia,
             **referencia
@@ -654,5 +666,7 @@ def obtener_paralelos_proyectos(db: Session, filtros: TicketsParallelFilters,
                                pagina: int | None = None, tamano: int | None = None):
     s = _snapshot(db, filtros)
     return _paginar_grupos(s.grouped(s.eligible(filtros), by_project=True), "proyecto", pagina, tamano)
+
+
 
 

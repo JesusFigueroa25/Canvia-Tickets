@@ -8,7 +8,7 @@
       <span class="title-accent" aria-hidden="true"></span>
       <div>
         <h3>Explorador de Tickets en Paralelo</h3>
-        <p>Tickets con coincidencias de atención registrada para un mismo especialista.</p>
+        <p>Tickets propios con atención simultánea registrada por su resolutor, de forma directa o mediante tareas propias.</p>
       </div>
     </div>
     <label class="type-control">Tipo de ticket
@@ -35,7 +35,7 @@
 
           <mat-icon>search</mat-icon>
 
-          <input id="buscar-resolutor-paralelo" type="text" placeholder="Buscar por nombre del resolutor..."
+          <input id="buscar-resolutor-paralelo" type="text" placeholder="Nombre del resolutor..."
             autocomplete="off" maxlength="300" [value]="busquedaResolutorPendiente" [disabled]="controlesDeshabilitados"
             (input)="buscarResolutor($event)" (keydown.enter)="$event.preventDefault(); confirmarBusquedaResolutor()">
 
@@ -60,7 +60,7 @@
     <span class="local-search-count" *ngIf="busquedaResolutor && !cargando && !error && datos">
 
       {{ totalRegistros | number:'1.0-0' }}
-      registros encontrados
+      registros de tickets propios encontrados
 
     </span>
 
@@ -69,18 +69,24 @@
 
   <div class="table-summary" *ngIf="!cargando && !error && datos">
     <div class="summary-left"><span class="summary-indicator"></span>
-      <span><strong>{{ totalRegistros | number:'1.0-0' }}</strong> registros ticket–resolutor</span>
+      <span><strong>{{ totalRegistros | number:'1.0-0' }}</strong> registros de tickets propios</span>
     </div>
     <span class="summary-note">Orden: máximo simultáneo, otros tickets y coincidencias.</span>
+  </div>
+  <div class="traceability-note">
+    <mat-icon aria-hidden="true">info_outline</mat-icon>
+    <span><strong>Resolutor:</strong> responsable del ticket padre en el consolidado y quien registró los tiempos de
+      atención. Solo se incluyen coincidencias entre tickets propios de ese mismo resolutor.</span>
   </div>
   <div class="table-wrapper" tabindex="0" aria-label="Tickets con coincidencias de atención"
     [attr.aria-busy]="cargando">
     <table>
       <thead>
         <tr>
-          <th scope="col">Ticket ID</th>
+          <th scope="col">Ticket padre</th>
           <th scope="col">Tipo</th>
           <th scope="col" class="resolver-column">Resolutor</th>
+          <th scope="col" class="origin-column">Origen de atención</th>
           <th scope="col" class="project-column">Proyecto / ALP</th>
           <th scope="col">Prioridad</th>
           <th scope="col">Primera coincidencia</th>
@@ -95,7 +101,14 @@
         <tr *ngFor="let fila of filas; trackBy: identificarFila">
           <td><span class="ticket-badge">{{ fila.ticket_id }}</span></td>
           <td>{{ nombreTipo(fila.ticket_type) }}</td>
-          <td><span class="resolver-name" [title]="fila.resolutor">{{ fila.resolutor }}</span></td>
+          <td><span class="resolver-name analyzed-specialist" [title]="fila.resolutor">{{ fila.resolutor }}</span></td>
+          <td class="origin-cell">
+            <span class="origin-label" [class.origin-task]="fila.origen_atencion === 'Mediante tareas'"
+              [class.origin-mixed]="fila.origen_atencion === 'Mixta'">{{ fila.origen_atencion || 'No determinado' }}</span>
+            <small *ngIf="fila.cantidad_tareas_paralelas != null && fila.cantidad_tareas_paralelas > 0">
+              {{ fila.cantidad_tareas_paralelas }} {{ fila.cantidad_tareas_paralelas === 1 ? 'tarea distinta' : 'tareas distintas' }}
+            </small>
+          </td>
           <td class="project-cell"><span class="project-name" [title]="fila.proyecto ?? 'Sin especificar'">{{
               fila.proyecto || 'Sin especificar' }}</span>
             <span class="alp-label" *ngIf="fila.alp">ALP: {{ fila.alp }}</span>
@@ -111,7 +124,7 @@
               <mat-icon>visibility</mat-icon> Ver detalle</button></td>
         </tr>
         <tr *ngIf="!cargando && !error && filas.length === 0">
-          <td colspan="11" class="empty-cell">
+          <td colspan="12" class="empty-cell">
             <div class="empty-content"><strong>{{ datos ? 'Sin resultados' : 'Sin consulta aplicada' }}</strong>
               <span>{{ datos ? 'No existen coincidencias para los filtros seleccionados.' : 'Aplica los filtros para
                 consultar el explorador.' }}</span>
@@ -146,11 +159,11 @@
         (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">›</button>
     </div>
   </footer>
-  <div class="methodology-note"><span>Otros tickets: compañeros distintos. Máximo simultáneo: incluye el ticket
-      seleccionado.</span>
-    <span>Primera y última coincidencia son extremos, no un intervalo continuo. El tipo y la paginación se consultan en
-      el servidor.</span>
+  <div class="methodology-note"><span>Otros tickets: tickets padre propios distintos con coincidencias del mismo resolutor. Máximo simultáneo: incluye el ticket seleccionado.</span>
+    <span>Primera y última coincidencia son extremos, no un intervalo continuo. Los filtros de presentación no eliminan
+      los cruces válidos con otros tickets propios fuera de esos filtros.</span>
   </div>
   <!-- El modal proyectado queda dentro del elemento de pantalla completa. -->
   <ng-content></ng-content>
 </article>
+

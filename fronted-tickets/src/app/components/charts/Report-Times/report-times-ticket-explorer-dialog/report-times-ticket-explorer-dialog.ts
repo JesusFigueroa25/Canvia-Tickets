@@ -18,6 +18,7 @@ import {
   TicketsReportTimesExploradorOut,
 } from '../../../../models/tickets-report-times';
 import { TicketsReportTimesService } from '../../../../services/tickets-report-times.service';
+import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 
 @Component({
   selector: 'app-report-times-ticket-explorer-dialog',
@@ -31,7 +32,7 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
   readonly tamanosPagina = [10, 25, 50, 100];
   readonly columnas = [
     'Ticket ID', 'Tipo', 'Proyecto', 'Resolutor',
-    'Inicio', 'Fin', 'Segundos', 'Horas', 'Prioridad', 'Estado', 'Detalle'
+    'Inicio', 'Fin', 'Segundos', 'Tiempo', 'Prioridad', 'Estado', 'Detalle'
   ];
 
   readonly filtrosBase: TicketsReportTimesDashboardFilters;
@@ -195,6 +196,11 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.dialogRef.close();
   }
 
+  /** Mismo criterio de visualización de la tabla mensual por resolutor. */
+  formatearTiempo(segundos: number, horas: number): string {
+    return formatearTiempo(segundos, horas);
+  }
+
   formatearFecha(valor: string | null | undefined): string {
     if (!valor) return 'No disponible';
     const fecha = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/.exec(valor);
@@ -213,3 +219,4 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     return accion.Report_Time_ID;
   }
 }
+

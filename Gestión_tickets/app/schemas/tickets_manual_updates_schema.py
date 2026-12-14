@@ -75,6 +75,9 @@ class TicketsParallelTicketItem(BaseModel):
     ticket_id: str
     ticket_type: TipoTicketParalelo
     resolutor: str
+    resolutor_padre: str | None = None
+    origen_atencion: Literal["Directa", "Mediante tareas", "Mixta"] | None = None
+    cantidad_tareas_paralelas: int | None = Field(default=None, ge=0)
     proyecto: str | None = None
     alp: str | None = None
     prioridad: str | None = None
@@ -113,6 +116,7 @@ class TicketsParallelEvidenceItem(BaseModel):
 class TicketsParallelDetailItem(BaseModel):
     ticket_relacionado: str
     tipo_relacionado: TipoTicketParalelo
+    resolutor_padre_relacionado: str | None = None
     proyecto_relacionado: str | None = None
     alp_relacionado: str | None = None
     prioridad_relacionada: str | None = None
@@ -144,3 +148,4 @@ class TicketsParallelProjectPage(BaseModel):
     total: int = Field(ge=0, description="Número de proyectos distintos")
     pagina: int = Field(ge=1)
     tamano: int = Field(ge=1)
+

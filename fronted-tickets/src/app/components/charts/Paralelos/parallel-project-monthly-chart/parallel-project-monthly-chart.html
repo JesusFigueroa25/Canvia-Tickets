@@ -5,7 +5,7 @@
   <header class="chart-header canvia-chart-header-v2">
     <div class="header-content"><div class="title-row"><span class="title-accent"></span><div>
       <h3>Tickets en Paralelo por Proyecto y Mes</h3>
-      <p>Comparación mensual de tickets en paralelo por proyecto o cliente.</p>
+      <p>Comparación mensual de tickets padre propios distintos en paralelo por proyecto</p>
     </div></div></div>
     <div class="chart-actions">
       <div class="chart-controls">
@@ -35,7 +35,9 @@
     <span>Período: {{ textoPeriodo }}</span>
     <span *ngIf="!cargando && !error">{{ seriesVisibles.length }} de {{ totalCoincidentes }} proyectos · Top {{ limiteRanking }} por acumulado mensual</span>
   </footer>
-  <div class="methodology-note">Cada barra representa tickets distintos del proyecto en el mes. Los acumulados mensuales pueden incluir un ticket en varios meses. La búsqueda y el tipo de ticket solo modifican este gráfico. Pulsa la leyenda para ocultar o mostrar proyectos.</div>
+  <div class="methodology-note">Cada barra cuenta tickets padre propios distintos del proyecto en el mes, con coincidencias entre tickets del mismo resolutor. Los acumulados pueden repetir un padre entre meses. La búsqueda y el tipo de ticket solo modifican este gráfico. Pulsa la leyenda para ocultar o mostrar proyectos.</div>
   <p *ngIf="errorPantallaCompleta" class="error-message" role="alert">{{ errorPantallaCompleta }}</p>
 </article>
+
+
 

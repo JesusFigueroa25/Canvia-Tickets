@@ -147,3 +147,5 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
     }
   }
 }
+
+
