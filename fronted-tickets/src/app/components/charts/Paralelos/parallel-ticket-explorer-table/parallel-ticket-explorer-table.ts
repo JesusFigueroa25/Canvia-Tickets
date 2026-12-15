@@ -28,6 +28,7 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   @Output() busquedaResolutorChange = new EventEmitter<string>();
 
   busquedaResolutorPendiente = '';
+  busquedaTicket = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['busquedaResolutor']) {
@@ -39,7 +40,29 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   private destruido = false;
 
   get filas(): TicketsParallelTicketItem[] {
-    return this.datos?.items ?? [];
+    const filas = this.datos?.items ?? [];
+    const busqueda = this.busquedaTicket.trim().toLowerCase();
+
+    if (!busqueda) {
+      return filas;
+    }
+
+    return filas.filter(fila =>
+      fila.ticket_id.toLowerCase().includes(busqueda)
+    );
+  }
+
+  buscarTicket(evento: Event): void {
+    this.busquedaTicket =
+      (evento.target as HTMLInputElement).value;
+  }
+
+  limpiarBusquedaTicket(): void {
+    this.busquedaTicket = '';
+  }
+
+  get totalTicketsEncontrados(): number {
+    return this.filas.length;
   }
 
   private normalizarTexto(valor: string): string {
@@ -83,20 +106,26 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   get paginaActual(): number { return this.datos?.pagina ?? this.pagina; }
   get tamanoActual(): number { return this.datos?.tamano ?? this.tamano; }
   get totalPaginas(): number { return Math.ceil(this.totalRegistros / this.tamanoActual); }
+
   get primerRegistro(): number {
-    return this.filas.length
+    const cantidad = this.datos?.items.length ?? 0;
+
+    return cantidad
       ? (this.paginaActual - 1) * this.tamanoActual + 1
       : 0;
   }
 
   get ultimoRegistro(): number {
-    return this.filas.length
+    const cantidad = this.datos?.items.length ?? 0;
+
+    return cantidad
       ? Math.min(
         this.totalRegistros,
-        this.primerRegistro + this.filas.length - 1
+        this.primerRegistro + cantidad - 1
       )
       : 0;
   }
+
   get controlesDeshabilitados(): boolean { return this.cargando || !this.datos || !!this.error; }
 
   constructor(private cdr: ChangeDetectorRef) { }

@@ -1,0 +1,78 @@
+:host {
+  display: block;
+  width: 100%; min-width: 0; min-height: 100%;
+  --n1-bg: var(--canvia-surface-page, #F7F9FB);
+  --n1-card: var(--canvia-surface-card, #FFFFFF);
+  --n1-card-translucent: var(--canvia-surface-card-translucent, rgba(255,255,255,.94));
+  --n1-text: var(--canvia-text-primary, #101828);
+  --n1-muted: var(--canvia-text-secondary, #475467);
+  --n1-border: var(--canvia-border-default, #E5E9EE);
+  --n1-green: var(--canvia-text-brand, #12633F);
+  --n1-orange: #FF620F;
+  --n1-focus: var(--canvia-focus, #12633F);
+}
+.n1-cedsp-page { box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; padding: 24px; background: var(--n1-bg); color: var(--n1-text); }
+.page-header.canvia-page-hero { display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 10px 16px; align-items: start; margin: 0 0 20px; padding: 4px 0 0; }
+.canvia-hero-icon { display: grid; place-items: center; width: 52px; height: 52px; box-sizing: border-box; border: 1px solid var(--n1-border); border-radius: 17px; background: var(--n1-card); color: var(--n1-green); box-shadow: var(--canvia-elevation-1, 0 5px 14px rgba(0,52,33,.09)); }
+.canvia-hero-icon mat-icon { width: 26px; height: 26px; font-size: 26px; }
+.canvia-hero-kicker { display: block; margin-bottom: 5px; color: var(--n1-green); font-size: 10px; font-weight: 700; letter-spacing: .095em; }
+.canvia-hero-copy { min-width: 0; }
+.canvia-hero-copy h1 { margin: 0; color: var(--n1-text); font-size: clamp(25px,2.25vw,34px); font-weight: 700; line-height: 1.18; letter-spacing: -.035em; }
+.canvia-hero-copy p { margin: 5px 0 0; color: var(--n1-green); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.canvia-hero-copy p.hero-description { font-weight: 400; color: var(--n1-muted); font-size: 13px; line-height: 1.5; }
+.canvia-hero-nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 16px; background: var(--n1-card-translucent); border: 1px solid var(--n1-border); }
+.canvia-hero-nav button { min-height: 38px; padding: 7px 13px; border: 1px solid transparent; background: transparent; border-radius: 11px; color: var(--n1-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.canvia-hero-nav button:hover { color: var(--n1-green); border-color: var(--n1-border); background: var(--n1-bg); }
+.filters-card, .panel-slot, .applied-strip { min-width: 0; box-sizing: border-box; border: 1px solid var(--n1-border); border-radius: var(--canvia-radius-lg,16px); background: var(--n1-card-translucent); box-shadow: var(--canvia-elevation-1,0 2px 8px rgba(16,24,40,.06)); }
+.filters-card { padding: 20px; }
+.filters-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 12px 16px; align-items: start; }
+.filter-field { display: grid; min-width: 0; align-content: start; }
+.filter-field label { margin: 0 0 6px; color: var(--n1-muted); font-size: 12px; font-weight: 600; line-height: 18px; }
+.filter-field mat-form-field { width: 100%; min-width: 0; }
+:host ::ng-deep .canvia-filter-form .mat-mdc-form-field-infix { min-height: 44px; padding-top: 10px !important; padding-bottom: 10px !important; box-sizing: border-box; }
+.filter-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 24px; align-items: flex-start; }
+.filter-actions button { flex: 1 1 78px; min-height: 44px; padding: 0 8px; border-radius: 12px !important; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.clear-button:not(:disabled) { color: var(--n1-green) !important; background: var(--n1-bg) !important; border: 1px solid var(--n1-border) !important; }
+.apply-button:not(:disabled) { color: #FFFFFF !important; background: var(--n1-orange) !important; }
+.filter-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--n1-muted); }
+.filter-footer span { display: inline-flex; align-items: center; gap: 6px; }
+.filter-footer mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--n1-green); }
+.validation-line, .draft-line { margin: 8px 0 0; font-size: 12px; line-height: 1.5; }
+.validation-line, .error-line { color: var(--canvia-state-error-text,#B42318); }
+.draft-line { color: var(--n1-muted); }
+/* Estilo del panel overlay exclusivo del combo N1. */
+::ng-deep .n1-cedsp-project-panel .combo-search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; position: sticky; top: 0; z-index: 1; background: var(--canvia-surface-card,#FFFFFF); border-bottom: 1px solid var(--canvia-border-default,#E5E9EE); }
+::ng-deep .n1-cedsp-project-panel .combo-search input { flex: 1; width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--canvia-border-default,#E5E9EE); border-radius: 8px; font: inherit; font-size: 13px; color: var(--canvia-text-primary,#101828); background: var(--canvia-surface-card,#FFFFFF); }
+::ng-deep .n1-cedsp-project-panel .combo-search mat-icon { color: var(--canvia-text-brand,#12633F); }
+::ng-deep .n1-cedsp-project-panel .combo-clear { background: transparent; border: 0; display: grid; place-items: center; cursor: pointer; padding: 4px; }
+.applied-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; margin-top: 16px; }
+.applied-strip strong { display: block; font-size: 12px; }
+.applied-strip span { display: inline-block; font-size: 12px; color: var(--n1-muted); line-height: 1.5; }
+.dashboard-section { margin-top: 26px; scroll-margin-top: 24px; min-width: 0; }
+.section-header { border-inline-start: 3px solid var(--n1-orange); padding-inline-start: 13px; margin-bottom: 12px; }
+.section-header h2 { margin: 0; font-size: clamp(19px,1.65vw,24px); font-weight: 650; letter-spacing: -.025em; }
+.section-header p { margin: 5px 0 0; color: var(--n1-muted); font-size: 13px; line-height: 1.5; }
+.kpis-section { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 14px; margin: 0 0 16px; align-items: stretch; }
+.kpis-section > * { min-width: 0; }
+.panel-slot { padding: 20px; margin: 12px 0; min-height: 116px; }
+.panel-slot h3 { font-size: 18px; font-weight: 650; margin: 0 0 12px; color: var(--n1-text); }
+.panel-slot p { font-size: 13px; color: var(--n1-muted); margin: 8px 0; line-height: 1.5; }
+.phase-note, .methodology-note { display: block; font-size: 12px; color: var(--n1-muted); line-height: 1.6; margin-top: 8px; }
+.status-line, .error-line, .empty-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.status-line, .empty-line { color: var(--n1-muted); }
+.spinner { display: inline-block !important; flex-shrink: 0; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--n1-border); border-top-color: var(--n1-orange); border-radius: 50%; animation: n1-spin .8s linear infinite; }
+@keyframes n1-spin { to { transform: rotate(360deg); } }
+button:focus-visible { outline: 2px solid var(--n1-focus); outline-offset: 2px; }
+@media(max-width: 1400px) { .kpis-section { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width: 900px) { .kpis-section { grid-template-columns: repeat(2,minmax(0,1fr)); } .n1-cedsp-page { padding: 18px; } }
+@media(max-width: 600px) { .n1-cedsp-page { padding: 14px; } .filters-card,.panel-slot { padding: 15px; } .filters-form,.kpis-section { grid-template-columns: minmax(0,1fr); } .filter-actions { padding-top: 0; } }
+@media(prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* Fase 4A: contenedor de pantalla completa sin duplicar la tarjeta del hijo. */
+.n1-expandable { position:relative; min-width:0; margin:12px 0; }
+.n1-expand-btn { position:absolute; top:20px; right:20px; z-index:6; display:grid; place-items:center; width:36px; height:36px; border:1px solid #B7DCCA; border-radius:12px; background:#EAF7EF; color:#12633F; cursor:pointer; }
+.n1-expand-btn:hover { background:#D1FAE5; }
+.n1-expandable:fullscreen { display:flex; flex-direction:column; box-sizing:border-box; margin:0; padding:12px; overflow:auto; background:var(--n1-card,#FFFFFF); }
+.n1-expandable:fullscreen > :not(button) { flex:1 1 auto; min-height:0; }
+.n1-expandable:fullscreen .n1-expand-btn { top:30px; right:32px; }
+@media(max-width:768px) { .n1-expand-btn { top:14px; right:14px; } }

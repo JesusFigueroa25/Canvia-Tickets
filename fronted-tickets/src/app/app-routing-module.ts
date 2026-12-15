@@ -19,6 +19,7 @@ import { TicketsReportTimes } from './components/pages/tickets-report-times/tick
 import { ChangeConsolidated } from './components/pages/change-consolidated/change-consolidated';
 import { TicketsParallelAnalysis } from './components/pages/tickets-parallel-analysis/tickets-parallel-analysis';
 import { Ocupability } from './components/pages/ocupability/ocupability';
+import { N1Cedsp } from './components/pages/n1-cedsp/n1-cedsp';
 
 const routes: Routes = [
 
@@ -47,7 +48,8 @@ const routes: Routes = [
       { path: 'tickets-report-times', component: TicketsReportTimes },
       { path: 'cambios-consolidados', component: ChangeConsolidated },
       { path: 'tickets-parallel-analysis', component: TicketsParallelAnalysis },
-      { path: 'ocupability', component: Ocupability }
+      { path: 'ocupability', component: Ocupability },
+      { path: 'n1-cedsp', component: N1Cedsp }
     ]
   },
 

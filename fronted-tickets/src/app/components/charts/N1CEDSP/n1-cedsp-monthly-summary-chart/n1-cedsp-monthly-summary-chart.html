@@ -1,0 +1,27 @@
+<section class="chart-card canvia-chart-v2" [attr.aria-busy]="cargando">
+  <header class="chart-header canvia-chart-header-v2">
+    <div class="header-content">
+      <h3>Resumen Ejecutivo Mensual</h3>
+      <p>Tickets distintos y tiempo registrado según el inicio de intervención. Selecciona un mes para filtrar todo el dashboard.</p>
+    </div>
+    <div class="chart-controls">
+      <label class="control-label" for="n1-mes-global">Mes de análisis</label>
+      <select id="n1-mes-global" [value]="mesActivo" [disabled]="cargando || !!error || !datos?.length" (change)="seleccionarMes($any($event.target).value)">
+        <option value="" [selected]="!mesActivo">Todos los meses</option>
+        <option *ngFor="let d of datos ?? []" [value]="d.periodo" [selected]="mesActivo === d.periodo">{{ nombreMes(d.periodo) }}</option>
+      </select>
+    </div>
+  </header>
+  <div *ngIf="cargando" class="chart-status" role="status"><span class="loading-spinner"></span>Cargando resumen ejecutivo...</div>
+  <div *ngIf="!cargando && error" class="chart-status error" role="alert">{{error}} <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button></div>
+  <div *ngIf="!cargando && !error && sinDatos" class="chart-status">Sin intervenciones para los filtros aplicados.</div>
+  <div class="chart-scroll" *ngIf="!cargando && !error && !sinDatos">
+    <div class="chart-viewport" [style.min-width.px]="(datos?.length || 0)*125">
+      <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img" aria-label="Tickets y horas por mes"></canvas>
+    </div>
+  </div>
+  <footer class="chart-footer">
+    <span>El gráfico conserva el rango base completo. El mes activo filtra los KPIs y las demás secciones.</span>
+    <span>Los tickets acumulados por mes pueden repetirse entre meses. Tiempo registrado, no ocupabilidad neta.</span>
+  </footer>
+</section>

@@ -39,7 +39,7 @@
   </header>
   <div class="dialog-body" [attr.aria-busy]="cargando">
     <section class="detail-block" aria-label="Información del ticket seleccionado" *ngIf="ticketVisible as t">
-      <h3>Ticket padre seleccionado</h3>
+      <h3>Ticket seleccionado</h3>
       <!--   
         <p class="traceability-note"><mat-icon aria-hidden="true">info_outline</mat-icon>
         <span>Las coincidencias se calculan entre tickets propios del resolutor. Su identidad nominal debe coincidir
@@ -121,6 +121,22 @@
     <div *ngIf="!cargando && error" class="status error" role="alert">{{ error }}
       <button type="button" class="outline-btn" (click)="solicitarReintento()">Reintentar</button>
     </div>
+    <section class="detail-block timeline-block" *ngIf="!cargando && !error && datos as detalleLinea">
+      <div class="timeline-header">
+        <div>
+          <h3>Línea de tiempo de simultaneidad</h3>
+          <p class="note">Visualiza los intervalos originales y las coincidencias del ticket seleccionado.</p>
+        </div>
+        <button type="button" class="timeline-button" (click)="alternarLineaTiempo()"
+          [disabled]="!detalleLinea.coincidencias.length" [attr.aria-expanded]="mostrarLineaTiempo"
+          [attr.aria-controls]="mostrarLineaTiempo ? 'parallel-timeline-content' : null">
+          <mat-icon aria-hidden="true">{{ mostrarLineaTiempo ? 'expand_less' : 'bar_chart' }}</mat-icon>
+          {{ mostrarLineaTiempo ? 'Ocultar línea de tiempo' : 'Generar línea de tiempo' }}
+        </button>
+      </div>
+      <app-parallel-ticket-timeline-chart *ngIf="mostrarLineaTiempo" id="parallel-timeline-content"
+        [datos]="detalleLinea"></app-parallel-ticket-timeline-chart>
+    </section>
     <section class="detail-block" *ngIf="!cargando && !error && datos as respuesta">
       <h3>Coincidencias entre tickets propios</h3>
       <p class="note">Cada fila representa un intervalo de coincidencia entre tickets padre propios atendidos por su
@@ -135,8 +151,9 @@
         <table class="relations-table">
           <thead>
             <tr>
-              <th scope="col">Ticket padre relacionado</th>
+              <th scope="col">Ticket relacionado</th>
               <th scope="col">Tipo</th>
+              <th scope="col">Duración</th>
               <th scope="col">Proyecto / ALP</th>
               <th scope="col">Prioridad</th>
               <th scope="col">Resolutor</th>
@@ -144,10 +161,8 @@
               <th scope="col">Origen relacionado</th>
               <th scope="col">Inicio paralelo</th>
               <th scope="col">Fin paralelo</th>
-              <th scope="col">Duración</th>
-              <th scope="col">Descripción</th>
+              <!-- <th scope="col">Descripción</th> -->
               <!-- <th scope="col">Evidencias</th> -->
-
             </tr>
           </thead>
           <tbody>
@@ -155,6 +170,10 @@
               <tr>
                 <td><span class="ticket-id">{{ c.ticket_relacionado }}</span></td>
                 <td>{{ nombreTipo(c.tipo_relacionado) }}</td>
+
+                <td class="green date-cell" [title]="c.segundos_paralelo + ' segundos'">
+                  {{ formatearDuracion(c.segundos_paralelo) }}
+                </td>
                 <td class="wrap-cell">{{ c.proyecto_relacionado || 'Sin especificar' }}<small
                     *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small></td>
                 <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada ||
@@ -174,9 +193,12 @@
                 </td>
                 <td class="date-cell">{{ formatearFecha(c.inicio_paralelo) }}</td>
                 <td class="date-cell">{{ formatearFecha(c.fin_paralelo) }}</td>
-                <td class="green date-cell" [title]="c.segundos_paralelo + ' segundos'">{{
-                  formatearDuracion(c.segundos_paralelo) }}</td>
-                <td class="wrap-cell description">{{ c.descripcion_relacionada || '—' }}</td>
+
+                <!--
+                  <td class="wrap-cell description">
+                    {{ c.descripcion_relacionada || '—' }}
+                  </td>
+                  -->
                 <!--  <td>
                   <button type="button" class="outline-btn" [attr.aria-expanded]="expandidos.has(i)"
                     [attr.aria-controls]="'parallel-evidence-' + i" (click)="alternarEvidencia(i)">{{ expandidos.has(i)
@@ -186,54 +208,8 @@
 
 
               </tr>
-              <tr class="evidence-row" *ngIf="expandidos.has(i)">
-                <td colspan="12" [id]="'parallel-evidence-' + i">
-                  <div class="evidence-panel">
-                    <h4>Evidencia original de Report Times · {{ c.ticket_relacionado }}</h4>
-                    <p class="note">Motivo relacionado: {{ c.motivo_relacionado || '—' }} · Fuente de metadatos: {{
-                      c.fuente_metadatos }}</p>
-                    <p class="note">Las acciones originales pueden comenzar antes o terminar después de la coincidencia.
-                      Las tareas se atribuyen a su ticket padre propio; se conserva su ID de origen.</p>
-                    <p *ngIf="!c.evidencia.length" class="note">No se devolvieron registros originales para esta
-                      coincidencia.</p>
-                    <div class="evidence-scroll" tabindex="0" aria-label="Registros de evidencia original"
-                      *ngIf="c.evidencia.length">
-                      <table class="evidence-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Rol</th>
-                            <th scope="col">Report Time ID</th>
-                            <th scope="col">Ticket padre</th>
-                            <th scope="col">Ticket origen</th>
-                            <th scope="col">Tipo origen</th>
-                            <th scope="col">Resolutor original / grupo</th>
-                            <th scope="col">Inicio original</th>
-                            <th scope="col">Fin original</th>
-                            <th scope="col">Estado / motivo</th>
-                            <th scope="col">Descripción original</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr *ngFor="let e of c.evidencia; trackBy: identificarEvidencia">
-                            <td><span [class.role-base]="e.rol === 'Seleccionado'" class="role">{{ e.rol }}</span></td>
-                            <td>{{ e.report_time_id }}</td>
-                            <td>{{ e.ticket_padre }}</td>
-                            <td>{{ e.ticket_origen }}</td>
-                            <td>{{ e.tipo_origen }}</td>
-                            <td class="wrap-cell">{{ e.resolutor_original }}<small>{{ e.grupo_resolutor || '—'
-                                }}</small></td>
-                            <td class="date-cell">{{ formatearFecha(e.inicio_original) }}</td>
-                            <td class="date-cell">{{ formatearFecha(e.fin_original) }}</td>
-                            <td class="wrap-cell">{{ e.estado_origen || '—' }}<small>{{ e.motivo_origen || '—'
-                                }}</small></td>
-                            <td class="wrap-cell description">{{ e.descripcion_origen || '—' }}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </td>
-              </tr>
+             
+
             </ng-container>
           </tbody>
         </table>

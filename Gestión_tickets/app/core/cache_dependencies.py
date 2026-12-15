@@ -4,7 +4,14 @@ from logging import getLogger
 from app.core.cache import dashboard_cache, DashboardCache
 
 SOURCE_DEPENDENCIES = MappingProxyType({
-    'tickets_report_times': frozenset({'change_consolidated', 'requirement_ocupabilidad', 'tickets_manual_updates', 'tickets_ocupabilidad', 'tickets_report_times'}),
+    'tickets_report_times': frozenset({
+        'change_consolidated',
+        'requirement_ocupabilidad',
+        'tickets_manual_updates',
+        'tickets_ocupabilidad',
+        'tickets_report_times',
+        'n1_cedsp'
+    }),
     'tickets_manual_updates': frozenset({'requirement_manual_updates', 'tickets_ocupabilidad'}),
     'project_catalog': frozenset({'requirement_ocupabilidad'}),
     'incident_consolidated': frozenset({'daily_report', 'home', 'incident_consolidated', 'tickets_manual_updates'}),

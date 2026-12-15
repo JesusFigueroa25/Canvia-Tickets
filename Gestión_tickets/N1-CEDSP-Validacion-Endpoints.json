@@ -1,0 +1,703 @@
+{
+  "fecha": "2026-12-14T18:33:35.838264",
+  "desde": "2026-01-01",
+  "hasta": "2026-12-13",
+  "totales": {
+    "PASS": 84,
+    "FAIL": 0,
+    "WARN": 0
+  },
+  "pruebas": [
+    {
+      "name": "HTTP filters dinamico",
+      "status": "PASS",
+      "detail": "200 (1260.19 ms), esperado 200"
+    },
+    {
+      "name": "Catalogo oficial",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Fechas dinamicas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP filters",
+      "status": "PASS",
+      "detail": "200 (673.43 ms), esperado 200"
+    },
+    {
+      "name": "HTTP filters repetido",
+      "status": "PASS",
+      "detail": "200 (4.03 ms), esperado 200"
+    },
+    {
+      "name": "filters respuesta identica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP kpis",
+      "status": "PASS",
+      "detail": "200 (1883.41 ms), esperado 200"
+    },
+    {
+      "name": "HTTP kpis repetido",
+      "status": "PASS",
+      "detail": "200 (9.23 ms), esperado 200"
+    },
+    {
+      "name": "kpis respuesta identica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP volumen-mensual",
+      "status": "PASS",
+      "detail": "200 (824.17 ms), esperado 200"
+    },
+    {
+      "name": "HTTP volumen-mensual repetido",
+      "status": "PASS",
+      "detail": "200 (30.66 ms), esperado 200"
+    },
+    {
+      "name": "volumen-mensual respuesta identica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP tiempos-resolutores-matriz",
+      "status": "PASS",
+      "detail": "200 (3334.67 ms), esperado 200"
+    },
+    {
+      "name": "HTTP tiempos-resolutores-matriz repetido",
+      "status": "PASS",
+      "detail": "200 (28.14 ms), esperado 200"
+    },
+    {
+      "name": "tiempos-resolutores-matriz respuesta identica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP tiempos-proyectos-matriz",
+      "status": "PASS",
+      "detail": "200 (23389.49 ms), esperado 200"
+    },
+    {
+      "name": "HTTP tiempos-proyectos-matriz repetido",
+      "status": "PASS",
+      "detail": "200 (13.09 ms), esperado 200"
+    },
+    {
+      "name": "tiempos-proyectos-matriz respuesta identica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP explorador-tickets",
+      "status": "PASS",
+      "detail": "200 (3820.85 ms), esperado 200"
+    },
+    {
+      "name": "Fechas explicitas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Filtros vs proyectos de matriz",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "KPIs formulas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Volumen calendario",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Volumen segundos",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Volumen intervenciones",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Volumen tickets mensuales",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Volumen conversion horas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor dimension y filas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor resumen global",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor totales mensuales iguales al volumen",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor calendario y acumulado de cada fila",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor segundos e intervenciones por columna",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "resolutor conteos acumulados independientes",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto dimension y filas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto resumen global",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto totales mensuales iguales al volumen",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto calendario y acumulado de cada fila",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto segundos e intervenciones por columna",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "proyecto conteos acumulados independientes",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "11 filas del catalogo y proyectos distintos",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador resumen global",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador inicial paginacion",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador inicial orden e IDs",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador inicial tiempos y trazabilidad",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Linea base SQL historica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP filters APLICACIONES SAP",
+      "status": "PASS",
+      "detail": "200 (789.53 ms), esperado 200"
+    },
+    {
+      "name": "HTTP kpis APLICACIONES SAP",
+      "status": "PASS",
+      "detail": "200 (5873.20 ms), esperado 200"
+    },
+    {
+      "name": "HTTP matriz APLICACIONES SAP",
+      "status": "PASS",
+      "detail": "200 (9265.64 ms), esperado 200"
+    },
+    {
+      "name": "APLICACIONES SAP catalogo y matriz",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "APLICACIONES SAP resumen",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP filters BASE DE DATOS Y EBS",
+      "status": "PASS",
+      "detail": "200 (783.22 ms), esperado 200"
+    },
+    {
+      "name": "HTTP kpis BASE DE DATOS Y EBS",
+      "status": "PASS",
+      "detail": "200 (2058.90 ms), esperado 200"
+    },
+    {
+      "name": "HTTP matriz BASE DE DATOS Y EBS",
+      "status": "PASS",
+      "detail": "200 (7425.46 ms), esperado 200"
+    },
+    {
+      "name": "BASE DE DATOS Y EBS catalogo y matriz",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "BASE DE DATOS Y EBS resumen",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Torres particion de acciones y segundos",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP dos torres orden invertido",
+      "status": "PASS",
+      "detail": "200 (3.31 ms), esperado 200"
+    },
+    {
+      "name": "Seleccion multiple de torres",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP kpis proyecto individual",
+      "status": "PASS",
+      "detail": "200 (1080.89 ms), esperado 200"
+    },
+    {
+      "name": "Filtro proyecto vs fila",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP explorador pagina 2",
+      "status": "PASS",
+      "detail": "200 (2522.69 ms), esperado 200"
+    },
+    {
+      "name": "Explorador pagina 2 paginacion",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador pagina 2 orden e IDs",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador pagina 2 tiempos y trazabilidad",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Paginas sin IDs repetidos y mismo resumen",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP explorador resolutor y mes",
+      "status": "PASS",
+      "detail": "200 (1445.99 ms), esperado 200"
+    },
+    {
+      "name": "Explorador local paginacion",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador local orden e IDs",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador local tiempos y trazabilidad",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Explorador local vs celda",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP busqueda ticket",
+      "status": "PASS",
+      "detail": "200 (1106.15 ms), esperado 200"
+    },
+    {
+      "name": "Busqueda ticket paginacion",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Busqueda ticket orden e IDs",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Busqueda ticket tiempos y trazabilidad",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Busqueda devuelve ticket solicitado",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP kpis sin resultados",
+      "status": "PASS",
+      "detail": "200 (835.30 ms), esperado 200"
+    },
+    {
+      "name": "KPIs vacios",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "HTTP rango invertido",
+      "status": "PASS",
+      "detail": "422 (14.05 ms), esperado 422"
+    },
+    {
+      "name": "HTTP torre invalida",
+      "status": "PASS",
+      "detail": "422 (3.08 ms), esperado 422"
+    },
+    {
+      "name": "HTTP proyectos contradictorios",
+      "status": "PASS",
+      "detail": "422 (14.91 ms), esperado 422"
+    },
+    {
+      "name": "HTTP rango mayor a 120 meses",
+      "status": "PASS",
+      "detail": "422 (30.98 ms), esperado 422"
+    },
+    {
+      "name": "HTTP tamano invalido",
+      "status": "PASS",
+      "detail": "422 (14.59 ms), esperado 422"
+    },
+    {
+      "name": "HTTP periodo invalido",
+      "status": "PASS",
+      "detail": "422 (14.69 ms), esperado 422"
+    },
+    {
+      "name": "HTTP resolutor fuera de torre",
+      "status": "PASS",
+      "detail": "422 (296.12 ms), esperado 422"
+    }
+  ],
+  "solicitudes": [
+    {
+      "endpoint": "filters",
+      "scenario": "filters dinamico",
+      "status": 200,
+      "ms": 1260.19,
+      "sha256": "f736de39a96f0e022c07340ad2ff0f53a079e0d11f0e93a79a83b8d9f8b40539"
+    },
+    {
+      "endpoint": "filters",
+      "scenario": "filters",
+      "status": 200,
+      "ms": 673.43,
+      "sha256": "f736de39a96f0e022c07340ad2ff0f53a079e0d11f0e93a79a83b8d9f8b40539"
+    },
+    {
+      "endpoint": "filters",
+      "scenario": "filters repetido",
+      "status": 200,
+      "ms": 4.03,
+      "sha256": "f736de39a96f0e022c07340ad2ff0f53a079e0d11f0e93a79a83b8d9f8b40539"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis",
+      "status": 200,
+      "ms": 1883.41,
+      "sha256": "ff75bf16dca8f46995b366b5c7c437ad9769840dfcb0c176bd77867b4b085734"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis repetido",
+      "status": 200,
+      "ms": 9.23,
+      "sha256": "ff75bf16dca8f46995b366b5c7c437ad9769840dfcb0c176bd77867b4b085734"
+    },
+    {
+      "endpoint": "volumen-mensual",
+      "scenario": "volumen-mensual",
+      "status": 200,
+      "ms": 824.17,
+      "sha256": "d2c9a4020178bc5a7f04eaf08215e239029914a24595d392b948ec402246ac19"
+    },
+    {
+      "endpoint": "volumen-mensual",
+      "scenario": "volumen-mensual repetido",
+      "status": 200,
+      "ms": 30.66,
+      "sha256": "d2c9a4020178bc5a7f04eaf08215e239029914a24595d392b948ec402246ac19"
+    },
+    {
+      "endpoint": "tiempos-resolutores-matriz",
+      "scenario": "tiempos-resolutores-matriz",
+      "status": 200,
+      "ms": 3334.67,
+      "sha256": "1d50b07773fdd45de801de93fe8512b8529d2e218cf975dcdd730b486d7ad5c7"
+    },
+    {
+      "endpoint": "tiempos-resolutores-matriz",
+      "scenario": "tiempos-resolutores-matriz repetido",
+      "status": 200,
+      "ms": 28.14,
+      "sha256": "1d50b07773fdd45de801de93fe8512b8529d2e218cf975dcdd730b486d7ad5c7"
+    },
+    {
+      "endpoint": "tiempos-proyectos-matriz",
+      "scenario": "tiempos-proyectos-matriz",
+      "status": 200,
+      "ms": 23389.49,
+      "sha256": "a54f60fa8203af6e2be405b624fbb466fce08a272d7e10dbc2f53d385132ee38"
+    },
+    {
+      "endpoint": "tiempos-proyectos-matriz",
+      "scenario": "tiempos-proyectos-matriz repetido",
+      "status": 200,
+      "ms": 13.09,
+      "sha256": "a54f60fa8203af6e2be405b624fbb466fce08a272d7e10dbc2f53d385132ee38"
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "explorador-tickets",
+      "status": 200,
+      "ms": 3820.85,
+      "sha256": "4177b53aa41cd83b577c2b6e0a452a6dfc0679e9043aa5ee514d542057d76832"
+    },
+    {
+      "endpoint": "filters",
+      "scenario": "filters APLICACIONES SAP",
+      "status": 200,
+      "ms": 789.53,
+      "sha256": "909b2288f023c434676e084a1f52b2449f8f3f67962ef16c305b6420c59aba13"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis APLICACIONES SAP",
+      "status": 200,
+      "ms": 5873.2,
+      "sha256": "0dc98c476f691503cab8c4aecef77889032b1614199a184834bf3d09719b046c"
+    },
+    {
+      "endpoint": "tiempos-resolutores-matriz",
+      "scenario": "matriz APLICACIONES SAP",
+      "status": 200,
+      "ms": 9265.64,
+      "sha256": "a82595ad58e4b658f47c0d1beeab752675fdb412d8a021ef0b604b43b7939d0a"
+    },
+    {
+      "endpoint": "filters",
+      "scenario": "filters BASE DE DATOS Y EBS",
+      "status": 200,
+      "ms": 783.22,
+      "sha256": "0ffd0e27473eaeac5d8f614795c8b0a147f1524c73320a27bb903c3622c364b9"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis BASE DE DATOS Y EBS",
+      "status": 200,
+      "ms": 2058.9,
+      "sha256": "4137079b69ef1597944c906a19cad9e57273cc004c013381d28dce12efdbc86d"
+    },
+    {
+      "endpoint": "tiempos-resolutores-matriz",
+      "scenario": "matriz BASE DE DATOS Y EBS",
+      "status": 200,
+      "ms": 7425.46,
+      "sha256": "1e692d3f53f42a8762acd8c824e40b14b413beff60a68f449f0d73c97741f860"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "dos torres orden invertido",
+      "status": 200,
+      "ms": 3.31,
+      "sha256": "ff75bf16dca8f46995b366b5c7c437ad9769840dfcb0c176bd77867b4b085734"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis proyecto individual",
+      "status": 200,
+      "ms": 1080.89,
+      "sha256": "b8559449a32314216e5e0aefc011a9d9a718948cc5c1c5e1dd1d4e35130f64c0"
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "explorador pagina 2",
+      "status": 200,
+      "ms": 2522.69,
+      "sha256": "f30e71cdf290ff5aa661e64dc8b68070e79b17c2f6a44d351dafd84353a6f108"
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "explorador resolutor y mes",
+      "status": 200,
+      "ms": 1445.99,
+      "sha256": "d3d10ae3abe6f8d8a9e717391fa6e1e9ce0e935b940445bc3cbb4d213c258186"
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "busqueda ticket",
+      "status": 200,
+      "ms": 1106.15,
+      "sha256": "aaa1db02fe23d54867e3f056ff087351106e8db4cf908fffca7f79185c06bc21"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "kpis sin resultados",
+      "status": 200,
+      "ms": 835.3,
+      "sha256": "a70e1214531854cce315ac7130e7f37159a2afb5fcc127e07546999b5d5d57cf"
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "rango invertido",
+      "status": 422,
+      "ms": 14.05,
+      "sha256": null
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "torre invalida",
+      "status": 422,
+      "ms": 3.08,
+      "sha256": null
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "proyectos contradictorios",
+      "status": 422,
+      "ms": 14.91,
+      "sha256": null
+    },
+    {
+      "endpoint": "kpis",
+      "scenario": "rango mayor a 120 meses",
+      "status": 422,
+      "ms": 30.98,
+      "sha256": null
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "tamano invalido",
+      "status": 422,
+      "ms": 14.59,
+      "sha256": null
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "periodo invalido",
+      "status": 422,
+      "ms": 14.69,
+      "sha256": null
+    },
+    {
+      "endpoint": "explorador-tickets",
+      "scenario": "resolutor fuera de torre",
+      "status": 422,
+      "ms": 296.12,
+      "sha256": null
+    }
+  ],
+  "linea_base": {
+    "total_tickets": {
+      "expected": 8390,
+      "actual": 8390,
+      "match": true
+    },
+    "total_intervenciones": {
+      "expected": 9811,
+      "actual": 9811,
+      "match": true
+    },
+    "segundos_totales": {
+      "expected": 37935321,
+      "actual": 37935321.0,
+      "match": true
+    },
+    "total_resolutores": {
+      "expected": 11,
+      "actual": 11,
+      "match": true
+    },
+    "total_proyectos": {
+      "expected": 60,
+      "actual": 60,
+      "match": true
+    },
+    "meses_con_actividad": {
+      "expected": 12,
+      "actual": 12,
+      "match": true
+    },
+    "tickets_acumulados_mes": {
+      "expected": 8424,
+      "actual": 8424,
+      "match": true
+    },
+    "promedio_tickets": {
+      "expected": 702,
+      "actual": 702.0,
+      "match": true
+    },
+    "horas_totales": {
+      "expected": 10537.589166666667,
+      "actual": 10537.589166666667,
+      "match": true
+    },
+    "promedio_horas": {
+      "expected": 878.1324305555555,
+      "actual": 878.1324305555555,
+      "match": true
+    }
+  }
+}

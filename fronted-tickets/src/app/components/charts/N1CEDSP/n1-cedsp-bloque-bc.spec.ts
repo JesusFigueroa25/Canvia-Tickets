@@ -1,0 +1,46 @@
+import '../../../app-module';
+import { ChangeDetectorRef, SimpleChange } from '@angular/core';
+import { MatDialogRef } from '@angular/material/dialog';
+import { Subject } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { N1CedspMatrizOut, N1CedspMatrizFila, N1CedspResumen, N1CedspVolumenItem, N1CedspExploradorOut, N1CedspEspecialista, N1CedspIntervencion } from '../../../models/n1-cedsp';
+import { N1CedspService } from '../../../services/n1-cedsp.service';
+import { N1CedspProjectChart } from './n1-cedsp-project-chart/n1-cedsp-project-chart';
+import { N1CedspProjectTable } from './n1-cedsp-project-table/n1-cedsp-project-table';
+import { N1CedspTicketExplorer, N1CedspExploradorDialogData } from './n1-cedsp-ticket-explorer/n1-cedsp-ticket-explorer';
+
+const periodos = ['2026-01', '2026-02'];
+const resumen = (tickets: number, s: number, acciones: number): N1CedspResumen => ({ tickets_distintos: tickets, segundos_totales: s, horas_totales: s/3600, acciones, proyectos_distintos: acciones ? 1 : 0, resolutores_distintos: acciones ? 1 : 0 });
+const mes = (p: string, tickets: number, s: number, acciones: number): N1CedspVolumenItem => ({ periodo: p, anio: 2026, mes: Number(p.slice(5)), tickets, segundos_totales: s, horas_totales: s/3600, acciones, resolutores_distintos: acciones ? 1 : 0, proyectos_distintos: acciones ? 1 : 0 });
+const fila = (nombre: string, s: number): N1CedspMatrizFila => ({ clave: nombre, nombre, resolutor_id: null, torre_operativa: null, cargo: null, total: resumen(1,s,2), tickets_acumulados_mes: 2, mensual: [mes(periodos[0],1,s-5,1),mes(periodos[1],1,5,1)] });
+const filas = Array.from({length: 12}, (_,i) => fila(`100001 Proyecto ${i === 0 ? 'Álvaro' : i}`, 3600*(i+1)+5));
+const segundos = filas.reduce((s,f) => s+f.total.segundos_totales,0);
+const matriz: N1CedspMatrizOut = { dimension:'proyecto', desde:'2026-01-01', hasta:'2026-02-28', periodos, resumen:resumen(1,segundos,24), totales_mensuales:[mes(periodos[0],1,segundos-60,12),mes(periodos[1],1,60,12)], tickets_acumulados_mes:2, tickets_acumulados_celdas:24, filas, total:12 };
+const evento = (value:string):Event => ({target:{value}} as unknown as Event);
+const cambio = {datos:new SimpleChange(null,matriz,true)};
+function grafico() {const c=new N1CedspProjectChart();c.datos=matriz;c.ngOnChanges(cambio);return c;}
+function tabla() {const t=new N1CedspProjectTable();t.datos=matriz;t.ngOnChanges(cambio);return t;}
+const especialistas: N1CedspEspecialista[] = [{id:7,nombre:'Pedro',torre_operativa:'BASE DE DATOS Y EBS',cargo:'DBO'},{id:11,nombre:'Nemberk',torre_operativa:'BASE DE DATOS Y EBS',cargo:'Practicante PRO'}];
+function modal() {
+  const peticiones: Subject<N1CedspExploradorOut>[]=[];
+  const servicio={obtenerExplorador:vi.fn(()=>{const s=new Subject<N1CedspExploradorOut>();peticiones.push(s);return s;})};
+  const ref={close:vi.fn()};
+  const contexto:N1CedspExploradorDialogData={filtros:{desde:'2026-02-01',hasta:'2026-02-13',grupo_resolutor:['BASE DE DATOS Y EBS'],proyectos:['100001 Proyecto 1'],todos_proyectos:false},resolutorInicial:11,periodoInicial:'2026-02',resolutores:especialistas,periodos:['2026-02']};
+  const m=new N1CedspTicketExplorer(servicio as unknown as N1CedspService,ref as unknown as MatDialogRef<N1CedspTicketExplorer>,contexto,{markForCheck:vi.fn()} as unknown as ChangeDetectorRef);
+  return {m,servicio,peticiones,contexto,ref};
+}
+const respuesta:N1CedspExploradorOut={resumen:resumen(1,5,1),items:[],total:1,pagina:1,tamano:25,total_paginas:1,periodos_disponibles:['2026-02'],resolutores_disponibles:[especialistas[1]]};
+
+describe('N1 CEDSP — proyectos',()=>{
+  it('top 10 ordenado y calendario completo a partir de segundos',()=>{const c=grafico();expect(c.seriesVisibles.length).toBe(10);expect(c.seriesVisibles[0].nombre).toBe(filas[11].nombre);expect(c.chartData.datasets[0].data).toEqual([12,5/3600]);expect(c.rankingCompleto.length).toBe(12);expect(c.chartData.labels?.length).toBe(2);});
+  it('permite elegir un proyecto fuera del top 10 y reinicia si desaparece',()=>{const c=grafico();c.seleccionarProyecto(evento(filas[0].nombre));expect(c.seriesVisibles.length).toBe(1);expect(c.chartData.datasets[0].data).toEqual([1,5/3600]);c.datos={...matriz,filas:[filas[1]]};c.ngOnChanges(cambio);expect(c.proyectoActivo).toBe('');});
+  it('tabla conserva todos los proyectos, meses y segundos',()=>{const t=tabla();expect(t.filasVisibles.length).toBe(12);expect(t.periodos).toEqual(periodos);expect(t.totalVisibleSegundos).toBe(segundos);expect(t.totalMesSegundos(periodos[1])).toBe(60);});
+  it('tickets independientes: total global, mensual y por fila',()=>{const t=tabla();t.cambiarMetrica(evento('tickets'));expect(t.totalVisible).toBe(1);expect(t.totalMes(periodos[0])).toBe(1);expect(t.obtenerTotal(filas[0])).toBe(1);expect(t.etiquetaTotal).toBe('TOTAL ÚNICO');});
+  it('búsqueda por ALP y acentos, subtotal sin deduplicación inventada',()=>{const t=tabla();t.buscar(evento('100001'));expect(t.filasVisibles.length).toBe(12);t.cambiarMetrica(evento('tickets'));t.buscar(evento('alvaro'));expect(t.filasVisibles.length).toBe(1);expect(t.etiquetaTotal).toBe('SUMA POR PROYECTO');expect(t.totalVisible).toBe(1);});
+});
+describe('N1 CEDSP — explorador modal',()=>{
+  it('consulta inicial con resolutor y mes; conserva contexto global',()=>{const {m,servicio,contexto}=modal();m.ngOnInit();expect(servicio.obtenerExplorador).toHaveBeenLastCalledWith(contexto.filtros,{resolutor_id:11,periodo:'2026-02',buscar_ticket:'',pagina:1,tamano:25});m.ngOnDestroy();});
+  it('opciones de navegación no quedan restringidas por respuesta del resolutor',()=>{const {m,peticiones,servicio}=modal();m.ngOnInit();peticiones[0].next(respuesta);expect(m.resolutoresDisponibles.length).toBe(2);m.cambiarResolutor(evento('7'));expect(servicio.obtenerExplorador).toHaveBeenLastCalledWith(m.filtrosBase,{resolutor_id:7,periodo:'2026-02',buscar_ticket:'',pagina:1,tamano:25});m.ngOnDestroy();});
+  it('paginación servidor, búsqueda y cancelación de consultas anteriores',()=>{const {m,peticiones,servicio}=modal();m.ngOnInit();m.cambiarPagina({pageIndex:1,pageSize:50,length:100});expect(peticiones[0].observed).toBe(false);expect(m.pagina).toBe(2);m.actualizarBusqueda(evento(' 100-123 '));m.aplicarBusqueda();expect(servicio.obtenerExplorador).toHaveBeenLastCalledWith(m.filtrosBase,{resolutor_id:11,periodo:'2026-02',buscar_ticket:'100-123',pagina:1,tamano:50});m.ngOnDestroy();expect(peticiones[2].observed).toBe(false);});
+  it('detalle y formato civil; duración pequeña no desaparece',()=>{const {m}=modal();const a={Report_Time_ID:5} as N1CedspIntervencion;m.alternarDetalle(a);expect(m.accionSeleccionada).toBe(a);m.alternarDetalle(a);expect(m.accionSeleccionada).toBe(null);expect(m.formatearFecha('2026-02-13T15:20:00')).toBe('13/02/2026 15:20:00');expect(m.formatearTiempo(5,0)).not.toBe('0.00 min');m.ngOnDestroy();});
+});

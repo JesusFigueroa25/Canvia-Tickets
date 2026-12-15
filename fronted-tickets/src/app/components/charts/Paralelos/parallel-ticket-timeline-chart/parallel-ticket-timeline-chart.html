@@ -1,0 +1,36 @@
+<section class="timeline-card" aria-label="Gráfico de simultaneidad">
+  <p class="empty" *ngIf="!episodios.length">No existen intervalos de coincidencia válidos para generar el gráfico.</p>
+  <ng-container *ngIf="episodios.length">
+    <div class="toolbar">
+      <label>Periodo de coincidencia
+        <select [value]="indice" (change)="cambiarEpisodio($event)">
+          <option *ngFor="let ep of episodios; let i = index" [value]="i">{{ i + 1 }}. {{ fecha(ep.inicio) }} — {{
+            fecha(ep.fin) }}</option>
+        </select>
+      </label>
+      <button type="button" (click)="cambiarVista()" [attr.aria-pressed]="completo">{{ completo ? 'Centrar en
+        coincidencia' : 'Ver intervalos completos' }}</button>
+    </div>
+    <div class="metrics">
+      <div><span>Tickets en este periodo</span><strong>{{ cantidadTickets }}</strong></div>
+      <div><span>Máximo simultáneo del periodo</span><strong>{{ maximo }}</strong></div>
+      <div><span>Tiempo con coincidencia (sin duplicar)</span><strong>{{ tiempo(duracion) }}</strong></div>
+      <div><span>Tiempo en el máximo simultáneo</span><strong>{{ tiempo(duracionMaxima) }}</strong></div>
+    </div>
+    <div class="legend">
+      <span><i class="base"></i>Ticket seleccionado</span><span><i class="related"></i>Tickets relacionados</span>
+      <span><i class="overlap"></i>Coincidencias verificadas</span><span><i class="peak"></i>Máxima simultaneidad</span>
+    </div>
+
+    <p class="note warning" *ngIf="incompleto || faltantes.length">Algunas evidencias originales no están disponibles o
+      no son válidas. No se inventan intervalos. {{ faltantes.length ? 'Sin barras: ' + faltantes.join(', ') : '' }}</p>
+    <div class="scroll" tabindex="0" aria-label="Línea de tiempo desplazable">
+      <div class="plot" [style.height.px]="altoGrafico">
+        <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"
+          aria-label="Intervalos originales por ticket padre y coincidencias verificadas"></canvas>
+      </div>
+    </div>
+  
+
+  </ng-container>
+</section>

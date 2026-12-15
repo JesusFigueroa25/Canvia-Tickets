@@ -1,0 +1,135 @@
+<div class="n1-cedsp-page">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>groups</mat-icon></span>
+    <div class="canvia-hero-copy">
+      <span class="canvia-hero-kicker">CANVIA / ANALÍTICA</span>
+      <h1>N1 CEDSP</h1>
+      <p>{{ opcionesFiltros?.torre_n1 || torreOficial }}</p>
+      <p class="hero-description">Análisis de tickets y tiempo registrado por los especialistas de Aplicaciones SAP y Base de Datos y EBS.</p>
+    </div>
+    <nav class="canvia-hero-nav" aria-label="Navegación por secciones N1 CEDSP">
+      <button type="button" (click)="irASeccion('n1-resumen')">Resumen Ejecutivo</button>
+      <button type="button" (click)="irASeccion('n1-resolutores')">Resolutores</button>
+      <button type="button" (click)="irASeccion('n1-proyectos')">Proyectos</button>
+    </nav>
+  </header>
+
+  <section class="filters-card canvia-filter-card" aria-label="Filtros globales" [attr.aria-busy]="cargandoFiltros">
+    <div class="status-line" *ngIf="cargandoFiltros" role="status"><span class="spinner"></span> Cargando catálogo y fechas disponibles...</div>
+    <div *ngIf="errorFiltros" class="error-line" role="alert">
+      {{ errorFiltros }} <button type="button" mat-button (click)="inicializar()">Reintentar</button>
+    </div>
+    <form [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()" class="filters-form canvia-filter-form">
+      <div class="filter-field">
+        <label for="n1-desde">Desde</label>
+        <mat-form-field appearance="outline" class="canvia-tokens canvia-material-project canvia-datepicker-field">
+          <input id="n1-desde" matInput [matDatepicker]="pickerDesde" formControlName="desde" placeholder="Seleccionar fecha" />
+          <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
+          <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+        </mat-form-field>
+      </div>
+      <div class="filter-field">
+        <label for="n1-hasta">Hasta</label>
+        <mat-form-field appearance="outline" class="canvia-tokens canvia-material-project canvia-datepicker-field">
+          <input id="n1-hasta" matInput [matDatepicker]="pickerHasta" formControlName="hasta" placeholder="Seleccionar fecha" />
+          <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
+          <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+        </mat-form-field>
+      </div>
+      <div class="filter-field">
+        <label id="n1-torres-label">Grupo Resolutor</label>
+        <mat-form-field appearance="outline" class="canvia-tokens canvia-material-project">
+          <mat-select formControlName="grupo_resolutor" multiple aria-labelledby="n1-torres-label" placeholder="Seleccionar torres"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            <mat-select-trigger>{{ filtrosForm.controls.grupo_resolutor.value.length === 2 ? 'Ambas torres' : (filtrosForm.controls.grupo_resolutor.value[0] || 'Sin selección') }}</mat-select-trigger>
+            <mat-option *ngFor="let torre of opcionesFiltros?.grupos_resolutores ?? []" [value]="torre">{{ torre }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter-field project-filter">
+        <label id="n1-proyectos-label">Proyectos</label>
+        <mat-form-field appearance="outline" class="canvia-tokens canvia-material-project">
+          <mat-select formControlName="proyectos" multiple aria-labelledby="n1-proyectos-label" placeholder="Seleccionar proyectos"
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel n1-cedsp-project-panel"
+            (selectionChange)="cambiarProyectos($event.value)" (openedChange)="limpiarBusquedaProyecto()">
+            <mat-select-trigger>{{ todosProyectos ? 'Todos los proyectos' : filtrosForm.controls.proyectos.value.length + ' seleccionados' }}</mat-select-trigger>
+            <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="$event.key !== 'Escape' && $event.key !== 'Tab' && $event.stopPropagation()">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input type="search" aria-label="Buscar proyecto o código ALP" placeholder="Buscar proyecto o ALP..." [value]="busquedaProyecto" (input)="buscarProyecto($event)" />
+              <button *ngIf="busquedaProyecto" type="button" class="combo-clear" aria-label="Limpiar búsqueda" (click)="limpiarBusquedaProyecto($event)"><mat-icon>close</mat-icon></button>
+            </div>
+            <mat-option [value]="opcionTodosProyectos" [style.display]="busquedaProyecto ? 'none' : null">Todos los proyectos</mat-option>
+            <!-- Las opciones permanecen montadas para preservar selecciones al buscar. -->
+            <mat-option *ngFor="let proyecto of proyectosDisponibles" [value]="proyecto" [title]="proyecto" [style.display]="coincideProyecto(proyecto) ? null : 'none'">{{ proyecto }}</mat-option>
+            <mat-option *ngIf="busquedaProyecto && !hayProyectosCoincidentes" disabled>No se encontraron proyectos</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter-actions">
+        <button mat-button type="button" class="clear-button" [disabled]="!opcionesFiltros || cargandoFiltros" (click)="limpiarFiltros()"><mat-icon>restart_alt</mat-icon>Limpiar</button>
+        <button mat-flat-button type="submit" class="apply-button" [disabled]="!opcionesFiltros || cargandoFiltros || !!errorFormulario"><mat-icon>filter_alt</mat-icon>Aplicar</button>
+      </div>
+    </form>
+    <div *ngIf="opcionesFiltros as opciones" class="filter-footer">
+      <span><mat-icon>date_range</mat-icon> Histórico disponible: {{ opciones.fecha_min || '—' }} a {{ opciones.fecha_max || '—' }}</span>
+      <span>Proyectos del catálogo histórico de N1 CEDSP.</span>
+      <button mat-button type="button" (click)="inicializar()" [disabled]="cargandoFiltros" title="Recargar catálogo y restablecer filtros">Recargar catálogo</button>
+    </div>
+    <p *ngIf="opcionesFiltros && errorFormulario" class="validation-line" role="status">{{ errorFormulario }}</p>
+    <p *ngIf="filtrosModificados" class="draft-line" role="status">Filtros modificados. Pulsa Aplicar para actualizar los resultados.</p>
+  </section>
+
+  <div class="applied-strip" *ngIf="filtrosAplicados as f">
+    <div><strong>Filtros aplicados</strong><span>{{ f.desde }} a {{ f.hasta }} · {{ f.grupo_resolutor?.join(' / ') }} · {{ f.todos_proyectos ? 'Todos los proyectos' : (f.proyectos?.length || 0) + ' proyectos' }}</span></div>
+    <span *ngIf="periodoSeleccionado && filtrosEfectivos as efectivo" class="status-line">Mes activo: {{ periodoSeleccionado }} · {{ efectivo.desde }} a {{ efectivo.hasta }}</span>
+    <span *ngIf="cargandoDashboard" class="status-line" role="status"><span class="spinner"></span> Actualizando paneles...</span>
+  </div>
+
+  <section id="n1-resumen" class="dashboard-section" aria-labelledby="n1-resumen-titulo">
+    <header class="section-header canvia-dashboard-heading"><h2 id="n1-resumen-titulo">Resumen Ejecutivo</h2><p>Indicadores del equipo en el período aplicado.</p></header>
+    <ng-container *ngTemplateOutlet="estadoPanel; context: { panel: kpis, key: 'kpis' }"></ng-container>
+    <div class="kpis-section" *ngIf="kpis.datos as datos">
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Tickets" [valor]="datos.total_tickets.toLocaleString('en-US')" icono="confirmation_number" color="orange"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado" [valor]="formatearTiempo(datos.segundos_totales, datos.horas_totales)" icono="schedule" color="green"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores" [valor]="datos.total_resolutores" icono="groups" color="orange"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes" [valor]="formatearTiempo(datos.promedio_segundos, datos.promedio_horas)" icono="access_time" color="green"></app-kpi-card>
+      <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes" [valor]="formatearDecimal(datos.promedio_tickets)" icono="analytics" color="orange"></app-kpi-card>
+    </div>
+    <p class="empty-line" *ngIf="sinDatos" role="status">No existen intervenciones para los filtros aplicados.</p>
+    <div class="n1-expandable" #n1_cedsp_monthly_summary_chart>
+      <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_monthly_summary_chart)" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
+      <app-n1-cedsp-monthly-summary-chart [datos]="volumen.datos" [cargando]="volumen.cargando" [error]="volumen.error" [mesActivo]="periodoSeleccionado || ''" (mesSeleccionado)="cambiarPeriodo($event)" (reintentar)="reintentarPanel('volumen')"></app-n1-cedsp-monthly-summary-chart>
+    </div>
+  </section>
+
+  <section id="n1-resolutores" class="dashboard-section" aria-labelledby="n1-resolutores-titulo">
+    <header class="section-header canvia-dashboard-heading"><h2 id="n1-resolutores-titulo">Análisis por Resolutor</h2><p>Tiempo registrado y tickets por especialista del catálogo.</p></header>
+    <div class="n1-expandable" #n1_cedsp_resolver_chart>
+      <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_resolver_chart)" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
+      <app-n1-cedsp-resolver-chart [datos]="matrizResolutores.datos" [cargando]="matrizResolutores.cargando" [error]="matrizResolutores.error" (reintentar)="reintentarPanel('resolutores')"></app-n1-cedsp-resolver-chart>
+    </div>
+    <div class="n1-expandable" #n1_cedsp_resolver_table>
+      <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_resolver_table)" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
+      <app-n1-cedsp-resolver-table [datos]="matrizResolutores.datos" [cargando]="matrizResolutores.cargando" [error]="matrizResolutores.error" (reintentar)="reintentarPanel('resolutores')" (detalleResolutor)="abrirDetalleResolutor($event)"></app-n1-cedsp-resolver-table>
+    </div>
+  </section>
+
+  <section id="n1-proyectos" class="dashboard-section" aria-labelledby="n1-proyectos-titulo">
+    <header class="section-header canvia-dashboard-heading"><h2 id="n1-proyectos-titulo">Análisis por Proyecto</h2><p>Distribución mensual de tiempo registrado por proyecto.</p></header>
+    <div class="n1-expandable" #n1_cedsp_project_chart>
+      <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_project_chart)" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
+      <app-n1-cedsp-project-chart [datos]="matrizProyectos.datos" [cargando]="matrizProyectos.cargando" [error]="matrizProyectos.error" (reintentar)="reintentarPanel('proyectos')"></app-n1-cedsp-project-chart>
+    </div>
+    <div class="n1-expandable" #n1_cedsp_project_table>
+      <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_project_table)" aria-label="Alternar pantalla completa" title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
+      <app-n1-cedsp-project-table [datos]="matrizProyectos.datos" [cargando]="matrizProyectos.cargando" [error]="matrizProyectos.error" (reintentar)="reintentarPanel('proyectos')"></app-n1-cedsp-project-table>
+    </div>
+  </section>
+  <footer class="methodology-note">Fuente: tickets_report_times · Fecha de inicio de intervención · Tiempo calculado a partir de segundos efectivos. El tiempo registrado no representa ocupabilidad neta.</footer>
+
+  <ng-template #estadoPanel let-panel="panel" let-key="key">
+    <p *ngIf="panel.cargando" class="status-line" role="status"><span class="spinner"></span> Cargando datos...</p>
+    <div *ngIf="panel.error" class="error-line" role="alert">{{ panel.error }} <button mat-button type="button" (click)="reintentarPanel(key)">Reintentar</button></div>
+  </ng-template>
+</div>
+
