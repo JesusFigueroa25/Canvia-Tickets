@@ -1,14 +1,15 @@
+import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores, filtrosVisualesReporte, filtrosConsultaReporte, claveReporteConGrupos, type SolicitudReporteConGrupos } from '../../../utils/grupos-resolutores';
 
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedTicketsOut } from '../../../models/incident-consolidated';
+import { IncidentConsolidatedFilters, IncidentConsolidatedMultiDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedTicketsOut } from '../../../models/incident-consolidated';
 import { IncidentConsolidatedService, clasificarErrorReporteIA } from '../../../services/incident-consolidated.service';
 import type { IncidentReportIAOut, IncidentReportNarrativeMetadata, IncidentReportR01IAIn, IncidentReportIAFallbackCode } from '../../../models/incident-report-ai';
 import {
   IncidentConsolidatedDiagnosticoIAOut,
   IncidentConsolidatedMitigacionIAOut,
   IncidentConsolidatedExplicacionProyectoIA,
-  IncidentConsolidatedDashboardFilters as FiltrosSnapshotIA
+  IncidentConsolidatedMultiDashboardFilters as FiltrosSnapshotIA
 } from '../../../models/incident-consolidated';
 import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } from 'chart.js';
@@ -77,8 +78,25 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   // feat/mejoras-analisis-incidentes-gpt
   private readonly grupoResolutorPorDefecto = 'BASE DE DATOS Y EBS';
+
+  get gruposResolutoresSeleccionados(): string[] {
+    return normalizarGruposResolutores(this.filtrosForm?.get('grupo_resolutor')?.value);
+  }
+
+  get resumenGruposResolutores(): string {
+    return etiquetaGruposResolutores(this.gruposResolutoresSeleccionados);
+  }
+
+  limpiarSeleccionGruposResolutores(event: MouseEvent): void {
+    event.stopPropagation();
+    const control = this.filtrosForm.get('grupo_resolutor');
+    control?.setValue([]);
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+
   filtrosForm!: FormGroup;
-  filtrosActuales: IncidentConsolidatedDashboardFilters = {
+  filtrosActuales: IncidentConsolidatedMultiDashboardFilters = {
     grupo_resolutor: this.grupoResolutorPorDefecto
   };
 
@@ -367,7 +385,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   exportandoReporteMensual = false;
   private versionReporteMensual = 0;
   private reporteMensualDestruido = false;
-  private fuenteReporteMensual: IncidentReportR01IAIn | null = null;
+  private fuenteReporteMensual: SolicitudReporteConGrupos<IncidentReportR01IAIn> | null = null;
   private consultaReporteMensualIA?: Subscription;
   private capturaMensualActiva = false;
   private descargarAlRenderMensual = false;
@@ -442,7 +460,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     // Reconstruir siempre el respaldo a partir del GET original, nunca de una narrativa IA previa.
     let local: IncidentMonthlyReportData;
     try {
-      local = crearReporteMensual(solicitud.datos.volumen.map(fila => ({ ...fila })), solicitud.filtros,
+      local = crearReporteMensual(solicitud.datos.volumen.map(fila => ({ ...fila })), filtrosVisualesReporte(solicitud.filtros),
         solicitud.datos.disponibilidad, version, anterior.solicitud, new Date().toISOString());
     } catch {
       this.errorReporteMensual = 'No se pudieron validar los datos del reporte mensual. Reintenta la consulta.';
@@ -546,7 +564,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   get puedeGenerarReporteProyectos(): boolean {
     return !this.reporteProyectosDestruido && !this.cargandoFiltros && !this.exportandoReporteProyectos &&
-      rangoProyectosValido(filtrosReporteProyectos(this.filtrosActuales));
+      rangoProyectosValido(filtrosReporteProyectos(filtrosVisualesReporte(this.filtrosActuales)));
   }
 
   private invalidarReporteProyectos(): void {
@@ -560,37 +578,38 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
   private sincronizarReporteProyectos(): void {
-    if (this.claveReporteProyectos !== null && this.claveReporteProyectos !== claveFiltrosProyectos(this.filtrosActuales)) {
+    if (this.claveReporteProyectos !== null && this.claveReporteProyectos !== claveReporteConGrupos(claveFiltrosProyectos(filtrosVisualesReporte(this.filtrosActuales)), this.filtrosActuales.grupo_resolutor)) {
       this.invalidarReporteProyectos();
     }
   }
 
   private reporteProyectosVigente(version: number): boolean {
     return !this.reporteProyectosDestruido && version === this.versionReporteProyectos &&
-      this.claveReporteProyectos === claveFiltrosProyectos(this.filtrosActuales);
+      this.claveReporteProyectos === claveReporteConGrupos(claveFiltrosProyectos(filtrosVisualesReporte(this.filtrosActuales)), this.filtrosActuales.grupo_resolutor);
   }
 
   generarReporteProyectos(): void {
     if (!this.puedeGenerarReporteProyectos) return;
     this.invalidarReporteProyectos();
     const version = this.versionReporteProyectos;
-    const filtros = filtrosReporteProyectos(this.filtrosActuales);
+    const filtros = filtrosReporteProyectos(filtrosVisualesReporte(this.filtrosActuales));
+    const filtrosConsulta = filtrosConsultaReporte(filtros, this.filtrosActuales.grupo_resolutor);
     const disponibilidad = { fecha_min: this.opcionesFiltros.fecha_min, fecha_max: this.opcionesFiltros.fecha_max };
-    this.claveReporteProyectos = claveFiltrosProyectos(filtros);
+    this.claveReporteProyectos = claveReporteConGrupos(claveFiltrosProyectos(filtros), this.filtrosActuales.grupo_resolutor);
     this.estadoReporteProyectos = 'cargando';
     this.exportandoReporteProyectos = true;
     this.consultaReporteProyectos = forkJoin({
-      kpis: this.incidentConsolidatedService.obtenerKpis(filtros).pipe(timeout(30000)),
-      proyectos: this.incidentConsolidatedService.obtenerProyectos(filtros).pipe(timeout(30000)),
-      top: this.incidentConsolidatedService.obtenerTopProyectos(filtros).pipe(timeout(30000)),
-      volumen: this.incidentConsolidatedService.obtenerVolumenMensual(filtros).pipe(timeout(30000)),
+      kpis: this.incidentConsolidatedService.obtenerKpis(filtrosConsulta).pipe(timeout(30000)),
+      proyectos: this.incidentConsolidatedService.obtenerProyectos(filtrosConsulta).pipe(timeout(30000)),
+      top: this.incidentConsolidatedService.obtenerTopProyectos(filtrosConsulta).pipe(timeout(30000)),
+      volumen: this.incidentConsolidatedService.obtenerVolumenMensual(filtrosConsulta).pipe(timeout(30000)),
     }).pipe(
       catchError(() => throwError(() => new Error('No se pudieron completar las cuatro consultas de Reporte 2. Reintenta la preparación.'))),
       switchMap(respuestas => {
         if (!this.reporteProyectosVigente(version)) { this.sincronizarReporteProyectos(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
         const solicitud = structuredClone({ reporte: 'R02' as const,
-          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
           datos: { ...respuestas, disponibilidad } });
         const local = crearReporteProyectos(respuestas, filtros, disponibilidad, version, new Date().toISOString());
         if (!local.total) return of(local);
@@ -705,7 +724,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   get puedeGenerarReporteProyectoMensual(): boolean {
     return !this.proyectoMensualDestruido && !this.cargandoFiltros && !this.exportandoReporteProyectoMensual &&
-      seleccionProyectoMensualValida(filtrosReporteProyectoMensual(this.filtrosActuales, this.proyectoSeleccionado));
+      seleccionProyectoMensualValida(filtrosReporteProyectoMensual(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado));
   }
   private invalidarReporteProyectoMensual(): void {
     ++this.versionProyectoMensual;
@@ -715,30 +734,31 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     this.exportandoReporteProyectoMensual = this.capturaProyectoMensualActiva;
   }
   private sincronizarReporteProyectoMensual(): void {
-    if (this.claveReporteProyectoMensual !== null && this.claveReporteProyectoMensual !== claveProyectoMensual(this.filtrosActuales, this.proyectoSeleccionado)) this.invalidarReporteProyectoMensual();
+    if (this.claveReporteProyectoMensual !== null && this.claveReporteProyectoMensual !== claveReporteConGrupos(claveProyectoMensual(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado), this.filtrosActuales.grupo_resolutor)) this.invalidarReporteProyectoMensual();
   }
   private proyectoMensualVigente(version: number): boolean {
     return !this.proyectoMensualDestruido && version === this.versionProyectoMensual &&
-      this.claveReporteProyectoMensual === claveProyectoMensual(this.filtrosActuales, this.proyectoSeleccionado);
+      this.claveReporteProyectoMensual === claveReporteConGrupos(claveProyectoMensual(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado), this.filtrosActuales.grupo_resolutor);
   }
   generarReporteProyectoMensual(): void {
     if (!this.puedeGenerarReporteProyectoMensual) return;
     this.invalidarReporteProyectoMensual();
     const version = this.versionProyectoMensual;
-    const filtros = filtrosReporteProyectoMensual(this.filtrosActuales, this.proyectoSeleccionado);
+    const filtros = filtrosReporteProyectoMensual(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado);
+    const filtrosConsulta = filtrosConsultaReporte(filtros, this.filtrosActuales.grupo_resolutor);
     const disponibilidad = { fecha_min: this.opcionesFiltros.fecha_min, fecha_max: this.opcionesFiltros.fecha_max };
-    this.claveReporteProyectoMensual = claveProyectoMensual(filtros, filtros.proyecto);
+    this.claveReporteProyectoMensual = claveReporteConGrupos(claveProyectoMensual(filtros, filtros.proyecto), this.filtrosActuales.grupo_resolutor);
     this.estadoReporteProyectoMensual = 'cargando'; this.exportandoReporteProyectoMensual = true;
     this.consultaProyectoMensual = forkJoin({
-      kpis: this.incidentConsolidatedService.obtenerKpis(filtros).pipe(timeout(30000)),
-      top: this.incidentConsolidatedService.obtenerTopProyectos(filtros).pipe(timeout(30000)),
+      kpis: this.incidentConsolidatedService.obtenerKpis(filtrosConsulta).pipe(timeout(30000)),
+      top: this.incidentConsolidatedService.obtenerTopProyectos(filtrosConsulta).pipe(timeout(30000)),
     }).pipe(
       catchError(() => throwError(() => new Error('No se pudieron completar las consultas de Reporte 3. Reintenta la preparación.'))),
       switchMap(respuestas => {
         if (!this.proyectoMensualVigente(version)) { this.sincronizarReporteProyectoMensual(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
         const solicitud = structuredClone({ reporte: 'R03' as const,
-          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
           datos: { ...respuestas, disponibilidad } });
         const local = crearReporteProyectoMensual(respuestas, filtros, disponibilidad, version, new Date().toISOString());
         if (!local.mensual.total) return of(local);
@@ -845,7 +865,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   get puedeGenerarReporteAlertas(): boolean {
     return !this.reporteAlertasDestruido && !this.cargandoFiltros && !this.exportandoReporteAlertas &&
-      filtrosReporteAlertasValidos(filtrosReporteAlertas(this.filtrosActuales, this.proyectoSeleccionado));
+      filtrosReporteAlertasValidos(filtrosReporteAlertas(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado));
   }
   private invalidarReporteAlertas(): void {
     ++this.versionReporteAlertas; this.consultaReporteAlertas?.unsubscribe();
@@ -854,26 +874,27 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     this.exportandoReporteAlertas = this.capturaAlertasActiva;
   }
   private sincronizarReporteAlertas(): void {
-    if (this.claveFiltrosReporteAlertas !== null && this.claveFiltrosReporteAlertas !== claveReporteAlertas(this.filtrosActuales, this.proyectoSeleccionado)) this.invalidarReporteAlertas();
+    if (this.claveFiltrosReporteAlertas !== null && this.claveFiltrosReporteAlertas !== claveReporteConGrupos(claveReporteAlertas(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado), this.filtrosActuales.grupo_resolutor)) this.invalidarReporteAlertas();
   }
   private alertasVigentes(version: number): boolean {
     return !this.reporteAlertasDestruido && version === this.versionReporteAlertas &&
-      this.claveFiltrosReporteAlertas === claveReporteAlertas(this.filtrosActuales, this.proyectoSeleccionado);
+      this.claveFiltrosReporteAlertas === claveReporteConGrupos(claveReporteAlertas(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado), this.filtrosActuales.grupo_resolutor);
   }
   generarReporteAlertas(): void {
     if (!this.puedeGenerarReporteAlertas) return;
     this.invalidarReporteAlertas();
     const version = this.versionReporteAlertas;
-    const filtros = filtrosReporteAlertas(this.filtrosActuales, this.proyectoSeleccionado);
-    this.claveFiltrosReporteAlertas = claveReporteAlertas(filtros, filtros.proyecto ?? null);
+    const filtros = filtrosReporteAlertas(filtrosVisualesReporte(this.filtrosActuales), this.proyectoSeleccionado);
+    const filtrosConsulta = filtrosConsultaReporte(filtros, this.filtrosActuales.grupo_resolutor);
+    this.claveFiltrosReporteAlertas = claveReporteConGrupos(claveReporteAlertas(filtros, filtros.proyecto ?? null), this.filtrosActuales.grupo_resolutor);
     this.estadoReporteAlertas = 'cargando'; this.exportandoReporteAlertas = true;
-    this.consultaReporteAlertas = forkJoin({ alertas: this.incidentConsolidatedService.obtenerIncidentesPorcentajes(filtros, 5).pipe(timeout(30000)) }).pipe(
+    this.consultaReporteAlertas = forkJoin({ alertas: this.incidentConsolidatedService.obtenerIncidentesPorcentajes(filtrosConsulta, 5).pipe(timeout(30000)) }).pipe(
       catchError(() => throwError(() => new Error('No se pudieron consultar las alertas para Reporte 4. Reintenta la preparación.'))),
       switchMap(respuestas => {
         if (!this.alertasVigentes(version)) { this.sincronizarReporteAlertas(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
         const solicitud = structuredClone({ reporte: 'R04' as const,
-          filtros: { ...filtros, desde: filtros.desde!, hasta: filtros.hasta! },
+          filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
           datos: { porcentajes: respuestas.alertas } });
         const local = crearReporteAlertas(respuestas.alertas, filtros, version, new Date().toISOString());
         if (!local.total) return of(local);
@@ -1097,6 +1118,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   private snapshotFiltrosIA(): FiltrosSnapshotIA {
     return {
       ...this.filtrosActuales,
+      grupo_resolutor: filtroGruposResolutores(this.filtrosActuales.grupo_resolutor),
       proyectos_excluidos: [...(this.filtrosActuales.proyectos_excluidos ?? [])],
       tipo_incidente: [...(this.filtrosActuales.tipo_incidente ?? [])]
     };
@@ -1275,7 +1297,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       motivo_estado: [null],
       motivo_resolucion: [null],
       // feat/mejoras-analisis-incidentes-gpt
-      grupo_resolutor: [this.grupoResolutorPorDefecto]
+      grupo_resolutor: this.formBuilder.control([this.grupoResolutorPorDefecto], Validators.maxLength(200))
     });
     console.log(
       'Controles del formulario:',
@@ -1324,7 +1346,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       prioridad: valores.prioridad || undefined,
       motivo_estado: valores.motivo_estado || undefined,
       motivo_resolucion: valores.motivo_resolucion || undefined,
-      grupo_resolutor: valores.grupo_resolutor || undefined,
+      grupo_resolutor: filtroGruposResolutores(valores.grupo_resolutor),
 
       // CONSERVAR PROYECTOS EXCLUIDOS
       proyectos_excluidos: this.proyectosExcluidos.length > 0
@@ -1357,7 +1379,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       prioridad: null,
       motivo_estado: null,
       motivo_resolucion: null,
-      grupo_resolutor: this.grupoResolutorPorDefecto
+      grupo_resolutor: [this.grupoResolutorPorDefecto]
     });
 
     // feat/mejoras-analisis-incidentes-gpt
@@ -1434,14 +1456,15 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     const versionReporte = this.versionReporteMensual;
     this.cargandoVolumenMensual = true;
 
-    const filtrosBase = filtrosReporteMensual(this.filtrosActuales);
+    const filtrosBase = filtrosReporteMensual(filtrosVisualesReporte(this.filtrosActuales));
+    const filtrosConsulta = filtrosConsultaReporte(filtrosBase, this.filtrosActuales.grupo_resolutor);
     const disponibilidad = {
       fecha_min: this.opcionesFiltros.fecha_min,
       fecha_max: this.opcionesFiltros.fecha_max,
     };
 
     this.incidentConsolidatedService
-      .obtenerVolumenMensual(filtrosBase)
+      .obtenerVolumenMensual(filtrosConsulta)
       .pipe(timeout(30000))
       .subscribe({
 
@@ -1455,7 +1478,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
           this.volumenMensual = data;
           this.cargandoVolumenMensual = false;
           try {
-            const fuente: IncidentReportR01IAIn = structuredClone({ reporte: 'R01' as const, filtros: filtrosBase,
+            const fuente: SolicitudReporteConGrupos<IncidentReportR01IAIn> = structuredClone({ reporte: 'R01' as const, filtros: filtrosConsulta,
               datos: { volumen: data, disponibilidad } });
             const reporte = crearReporteMensual(data, filtrosBase, disponibilidad, versionReporte, solicitudActual, new Date().toISOString());
             this.fuenteReporteMensual = reporte.total > 0 ? fuente : null;
@@ -1524,7 +1547,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
     this.cargandoTipos = true;
 
-    const filtrosBase: IncidentConsolidatedDashboardFilters = {
+    const filtrosBase: IncidentConsolidatedMultiDashboardFilters = {
       ...this.filtrosActuales,
       tipo_incidente: undefined
     };
@@ -1665,7 +1688,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
     const solicitudActual = ++this.solicitudOpcionesProyectos;
 
-    const filtrosBase: IncidentConsolidatedDashboardFilters = {
+    const filtrosBase: IncidentConsolidatedMultiDashboardFilters = {
       ...this.filtrosActuales,
       proyecto: undefined,
       proyectos_excluidos: undefined,
@@ -1959,7 +1982,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
 
     // EXCLUIR SOLO EL FILTRO PROPIO DE LA TABLA
-    const filtrosBase: IncidentConsolidatedDashboardFilters = {
+    const filtrosBase: IncidentConsolidatedMultiDashboardFilters = {
       ...this.filtrosActuales,
       detalle_id: undefined
     };
@@ -2717,6 +2740,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
 
 
 

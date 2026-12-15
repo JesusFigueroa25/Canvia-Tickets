@@ -1,3 +1,4 @@
+import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores, incluyeGrupoDBA } from '../../../utils/grupos-resolutores';
 
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
@@ -17,6 +18,23 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
 
   // feat/mejoras-analisis-incidentes-gpt
   private readonly grupoResolutorPorDefecto = 'BASE DE DATOS Y EBS';
+
+  get gruposResolutoresSeleccionados(): string[] {
+    return normalizarGruposResolutores(this.filtrosForm?.get('grupo_resolutor')?.value);
+  }
+
+  get resumenGruposResolutores(): string {
+    return etiquetaGruposResolutores(this.gruposResolutoresSeleccionados);
+  }
+
+  limpiarSeleccionGruposResolutores(event: MouseEvent): void {
+    event.stopPropagation();
+    const control = this.filtrosForm.get('grupo_resolutor');
+    control?.setValue([]);
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+
 
   // PRD 06: rendimiento y tickets mensuales por resolutor.
   rendimientoResolutores: ResolutorRendimientoOut | null = null;
@@ -52,9 +70,12 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   private readonly cancelarHorasPorTipo$ = new Subject<void>();
   private readonly cancelarHorasClientesTipos$ = new Subject<void>();
 
+  get gruposResolutoresAplicadosMultiples(): boolean {
+    return normalizarGruposResolutores(this.filtrosActuales.grupo_resolutor).length > 1;
+  }
+
   get ocupabilidadDisponible(): boolean {
-    const grupo = this.filtrosActuales.grupo_resolutor?.trim();
-    return !grupo || grupo.toUpperCase() === this.grupoResolutorPorDefecto;
+    return incluyeGrupoDBA(this.filtrosActuales.grupo_resolutor);
   }
 
   get cargandoOcupabilidad(): boolean {
@@ -275,7 +296,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       motivo_resolucion: [null],
 
       // feat/mejoras-analisis-incidentes-gpt
-      grupo_resolutor: [this.grupoResolutorPorDefecto]
+      grupo_resolutor: this.formBuilder.control([this.grupoResolutorPorDefecto], Validators.maxLength(200))
     });
   }
 
@@ -325,7 +346,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       prioridad: valores.prioridad || undefined,
       motivo_estado: valores.motivo_estado || undefined,
       motivo_resolucion: valores.motivo_resolucion || undefined,
-      grupo_resolutor: valores.grupo_resolutor || undefined,
+      grupo_resolutor: filtroGruposResolutores(valores.grupo_resolutor),
 
       // Conservar proyectos excluidos
       proyectos_excluidos: this.proyectosExcluidos.length > 0
@@ -364,7 +385,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       prioridad: null,
       motivo_estado: null,
       motivo_resolucion: null,
-      grupo_resolutor: this.grupoResolutorPorDefecto
+      grupo_resolutor: [this.grupoResolutorPorDefecto]
     });
     this.filtrosActuales = {
       grupo_resolutor: this.grupoResolutorPorDefecto
@@ -1542,5 +1563,6 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       });
   }
 }
+
 
 

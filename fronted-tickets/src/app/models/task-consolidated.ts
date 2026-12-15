@@ -1,9 +1,11 @@
+import type { GrupoResolutorFiltro } from '../utils/grupos-resolutores';
+
 export interface TaskConsolidatedDashboardFilters {
   desde?: string;
   hasta?: string;
   prioridad?: string;
   motivo_estado?: string;
-  grupo_resolutor?: string;
+  grupo_resolutor?: GrupoResolutorFiltro;
   proyecto?: string;
   proyectos_excluidos?: string[];
   periodo?: string;
@@ -121,3 +123,4 @@ export interface TaskConsolidatedTicketsOut {
   tamano: number;
   total_paginas: number;
 }
+

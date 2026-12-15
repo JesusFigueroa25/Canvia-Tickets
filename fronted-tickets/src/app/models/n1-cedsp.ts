@@ -151,3 +151,43 @@ export interface N1CedspDetalleResolutor {
   resolutor_id: number;
   periodo?: string;
 }
+
+
+
+export interface N1CedspTicketAgrupado {
+  Ticket_ID: string;
+  Ticket_type: string | null;
+  proyecto_agrupado: string;
+  resolutor: string;
+  acciones: number;
+  primer_inicio: string;
+  ultimo_fin: string | null;
+  segundos_totales: number;
+  horas_totales: number;
+  Prioridad: string | null;
+  Estado: string | null;
+}
+
+export interface N1CedspExploradorAgrupadoConsulta extends N1CedspExploradorConsulta {
+  tipo_ticket?: string;
+}
+
+export interface N1CedspExploradorAgrupadoOut extends Omit<N1CedspExploradorOut, 'items'> {
+  items: N1CedspTicketAgrupado[];
+  tipos_ticket_disponibles?: string[];
+}
+
+export interface N1CedspDetalleTicketOut {
+  ticket_id: string;
+  resumen: N1CedspResumen;
+  items: N1CedspIntervencion[];
+  total: number;
+  pagina: number;
+  tamano: number;
+  total_paginas: number;
+}
+
+export interface N1CedspDetalleTicketConsulta extends Omit<N1CedspExploradorConsulta, 'buscar_ticket'> {
+  ticket_id: string;
+  tipo_ticket?: string;
+}

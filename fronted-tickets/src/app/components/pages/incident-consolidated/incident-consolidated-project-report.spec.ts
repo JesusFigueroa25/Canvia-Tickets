@@ -208,5 +208,17 @@ describe('R02: consultas, filtros y captura independiente', () => {
     expect(pagina.datosReporteProyectos?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_TIMEOUT' });
   });
 
+  it('R02 conserva los grupos reales en las cuatro consultas y en IA', () => {
+    const grupos = ['BASE DE DATOS Y EBS', 'N1 Cross Enterprise Data & SAP Platforms'];
+    pagina.filtrosActuales.grupo_resolutor = [...grupos].reverse();
+    pagina.generarReporteProyectos();
+    expect(peticiones).toHaveLength(4);
+    peticiones.forEach(p => expect(p.filtros).toMatchObject({ grupo_resolutor: grupos }));
+    responder();
+    expect(ia.mock.calls[0][0].filtros.grupo_resolutor).toEqual(grupos);
+    expect(pagina.datosReporteProyectos?.filtros.grupo_resolutor).toBe(grupos.join(' / '));
+  });
+
 });
+
 

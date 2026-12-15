@@ -3,6 +3,7 @@
 from datetime import date, datetime
 
 from pydantic import BaseModel, Field
+from app.core.grupos_resolutores import GrupoResolutorFiltro
 
 
 class TaskConsolidatedDashboardFilters(BaseModel):
@@ -12,7 +13,7 @@ class TaskConsolidatedDashboardFilters(BaseModel):
     hasta: date | None = None
     prioridad: str | None = None
     motivo_estado: str | None = None
-    grupo_resolutor: str | None = None
+    grupo_resolutor: GrupoResolutorFiltro = None
 
     # Filtros interactivos entre componentes
     proyecto: str | None = None
@@ -132,3 +133,4 @@ class TaskConsolidatedTicketsOut(BaseModel):
     pagina: int
     tamano: int
     total_paginas: int
+

@@ -7,6 +7,7 @@ from app.schemas.n1_cedsp_schema import (
     N1CedspEspecialista, N1CedspExploradorOut, N1CedspFiltersOut,
     N1CedspFiltros, N1CedspIntervencion, N1CedspKPIOut, N1CedspMatrizFila,
     N1CedspMatrizOut, N1CedspResumen, N1CedspVolumenItem,
+    N1CedspTicketAgrupado, N1CedspExploradorAgrupadoOut, N1CedspDetalleTicketOut,
 )
 
 # Límite defensivo para no construir matrices arbitrariamente grandes.
@@ -156,8 +157,7 @@ def obtener_matriz(db, filtros, dimension):
                             filas=filas, total=len(filas))
 
 
-def obtener_explorador(db, filtros, *, resolutor_id=None, buscar_ticket='',
-                         periodo=None, pagina=1, tamano=25):
+def _filtros_explorador(db, filtros, resolutor_id, periodo):
     f = _resolver_fechas(db, filtros)
     if periodo and int(periodo[:4]) == 0:
         raise FiltrosInvalidos('El año del período no puede ser cero')
@@ -165,10 +165,10 @@ def obtener_explorador(db, filtros, *, resolutor_id=None, buscar_ticket='',
         raise FiltrosInvalidos('Resolutor fuera del catálogo N1 CEDSP')
     if resolutor_id is not None and POR_ID[resolutor_id].torre_operativa not in f.grupo_resolutor:
         raise FiltrosInvalidos('Resolutor fuera de las torres seleccionadas')
-    raw, filas, periodos, ids = repo.explorar(
-        db, f, resolutor_id=resolutor_id, buscar_ticket=buscar_ticket.strip(),
-        periodo=periodo, pagina=pagina, tamano=tamano,
-    )
+    return f
+
+
+def _intervenciones(filas):
     items = []
     for row in filas:
         p = POR_ID[row['resolutor_id']]
@@ -183,9 +183,62 @@ def obtener_explorador(db, filtros, *, resolutor_id=None, buscar_ticket='',
             'Minutos_Originales': row['minutos_originales'],
             'Horas_Originales': row['horas_originales'],
         }))
+    return items
+
+
+def obtener_explorador(db, filtros, *, resolutor_id=None, buscar_ticket='',
+                         periodo=None, pagina=1, tamano=25):
+    f = _filtros_explorador(db, filtros, resolutor_id, periodo)
+    raw, filas, periodos, ids = repo.explorar(
+        db, f, resolutor_id=resolutor_id, buscar_ticket=buscar_ticket.strip(),
+        periodo=periodo, pagina=pagina, tamano=tamano,
+    )
+    items = _intervenciones(filas)
     total = raw['acciones']
     return N1CedspExploradorOut(resumen=_resumen(raw), items=items, total=total,
                                  pagina=pagina, tamano=tamano,
                                  total_paginas=(total + tamano - 1) // tamano,
                                  periodos_disponibles=[f'{int(a):04d}-{int(m):02d}' for a, m in periodos],
                                  resolutores_disponibles=[N1CedspEspecialista.model_validate(POR_ID[i]) for i in ids])
+
+
+
+def obtener_explorador_agrupado(db, filtros, *, resolutor_id=None, buscar_ticket='',
+                                 periodo=None, pagina=1, tamano=25, tipo_ticket=None):
+    f = _filtros_explorador(db, filtros, resolutor_id, periodo)
+    raw, filas, periodos, ids, tipos = repo.explorar_agrupado(
+        db, f, resolutor_id=resolutor_id, buscar_ticket=buscar_ticket.strip(),
+        periodo=periodo, pagina=pagina, tamano=tamano,
+        tipo_ticket=(tipo_ticket or '').strip() or None)
+    items = []
+    for row in filas:
+        segundos = _segundos(row)
+        items.append(N1CedspTicketAgrupado(
+            Ticket_ID=row['Ticket_ID'], Ticket_type=row['Ticket_type'],
+            proyecto_agrupado=(row['proyecto'] if row['proyecto_min'] == row['proyecto_max'] else 'Varios proyectos'),
+            resolutor=(POR_ID[row['resolutor_id']].nombre if row['resolutor_min'] == row['resolutor_max'] else 'Varios resolutores'),
+            acciones=row['acciones'], primer_inicio=row['primer_inicio'], ultimo_fin=row['ultimo_fin'],
+            segundos_totales=float(segundos), horas_totales=float(segundos / 3600),
+            Prioridad=row['Prioridad'], Estado=row['Estado']))
+    total = raw['tickets']
+    return N1CedspExploradorAgrupadoOut(
+        resumen=_resumen(raw), items=items, total=total, pagina=pagina, tamano=tamano,
+        total_paginas=(total + tamano - 1) // tamano,
+        periodos_disponibles=[f'{int(a):04d}-{int(m):02d}' for a, m in periodos],
+        resolutores_disponibles=[N1CedspEspecialista.model_validate(POR_ID[i]) for i in ids],
+        tipos_ticket_disponibles=tipos)
+
+
+def obtener_detalle_ticket(db, filtros, *, ticket_id, resolutor_id=None,
+                           periodo=None, pagina=1, tamano=25, tipo_ticket=None):
+    f = _filtros_explorador(db, filtros, resolutor_id, periodo)
+    ticket_id = ticket_id.strip()
+    if not ticket_id:
+        raise FiltrosInvalidos('Ticket ID requerido')
+    raw, filas = repo.detalle_ticket(db, f, ticket_id=ticket_id, resolutor_id=resolutor_id,
+                                   periodo=periodo, pagina=pagina, tamano=tamano,
+                                   tipo_ticket=(tipo_ticket or '').strip() or None)
+    total = raw['acciones']
+    return N1CedspDetalleTicketOut(ticket_id=ticket_id, resumen=_resumen(raw),
+        items=_intervenciones(filas), total=total, pagina=pagina, tamano=tamano,
+        total_paginas=(total + tamano - 1) // tamano)

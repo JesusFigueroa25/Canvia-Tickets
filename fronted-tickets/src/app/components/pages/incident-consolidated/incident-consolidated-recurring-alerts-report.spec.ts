@@ -192,5 +192,17 @@ describe('R04: consulta única, ambos modos y captura independiente', () => {
     expect(pagina.datosReporteAlertas?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_TIMEOUT' });
   });
 
+  it('R04 conserva los grupos reales en la consulta y el POST de IA', () => {
+    const grupos = ['BASE DE DATOS Y EBS', 'N1 Cross Enterprise Data & SAP Platforms'];
+    pagina.filtrosActuales.grupo_resolutor = [...grupos].reverse();
+    pagina.generarReporteAlertas();
+    expect(peticiones).toHaveLength(1);
+    expect(peticiones[0].filtros).toMatchObject({ grupo_resolutor: grupos });
+    responder();
+    expect(ia.mock.calls[0][0].filtros.grupo_resolutor).toEqual(grupos);
+    expect(pagina.datosReporteAlertas?.filtros.grupo_resolutor).toBe(grupos.join(' / '));
+  });
+
 });
+
 

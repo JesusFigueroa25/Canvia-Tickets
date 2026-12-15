@@ -1,3 +1,4 @@
+import { normalizarGruposResolutores } from '../utils/grupos-resolutores';
 import { Injectable } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../models/resolutor-dashboard';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -35,7 +36,6 @@ export class TaskConsolidatedService {
       | 'hasta'
       | 'prioridad'
       | 'motivo_estado'
-      | 'grupo_resolutor'
       | 'proyecto'
       | 'periodo'
       | 'ticket_id'
@@ -44,7 +44,6 @@ export class TaskConsolidatedService {
         'hasta',
         'prioridad',
         'motivo_estado',
-        'grupo_resolutor',
         'proyecto',
         'periodo',
         'ticket_id'
@@ -55,6 +54,10 @@ export class TaskConsolidatedService {
       if (valor) {
         params = params.set(campo, valor);
       }
+    }
+
+    for (const grupo of normalizarGruposResolutores(filtros.grupo_resolutor)) {
+      params = params.append('grupo_resolutor', grupo);
     }
 
     for (const campo of ['proyectos_excluidos', 'tipo_tarea'] as const) {
@@ -206,3 +209,4 @@ export class TaskConsolidatedService {
         );
     }
 }
+

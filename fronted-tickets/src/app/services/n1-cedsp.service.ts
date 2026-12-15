@@ -5,6 +5,7 @@ import {
   N1_CEDSP_TORRES, N1CedspDashboardFilters, N1CedspFiltersOut,
   N1CedspKPIOut, N1CedspVolumenItem, N1CedspMatrizOut,
   N1CedspExploradorConsulta, N1CedspExploradorOut,
+  N1CedspExploradorAgrupadoOut, N1CedspExploradorAgrupadoConsulta, N1CedspDetalleTicketConsulta, N1CedspDetalleTicketOut,
 } from '../models/n1-cedsp';
 
 @Injectable({ providedIn: 'root' })
@@ -57,5 +58,24 @@ export class N1CedspService {
     if (q.periodo) p = p.set('periodo', q.periodo);
     if (q.buscar_ticket?.trim()) p = p.set('buscar_ticket', q.buscar_ticket.trim());
     return this.http.get<N1CedspExploradorOut>(`${this.apiUrl}/explorador-tickets`, { params: p });
+  }
+
+  obtenerExploradorAgrupado(f: N1CedspDashboardFilters, q: N1CedspExploradorAgrupadoConsulta = {}): Observable<N1CedspExploradorAgrupadoOut> {
+    let p = this.construirParametros(f)
+      .set('pagina', String(q.pagina ?? 1)).set('tamano', String(q.tamano ?? 25));
+    if (q.resolutor_id !== undefined) p = p.set('resolutor_id', String(q.resolutor_id));
+    if (q.periodo) p = p.set('periodo', q.periodo);
+    if (q.buscar_ticket?.trim()) p = p.set('buscar_ticket', q.buscar_ticket.trim());
+    if (q.tipo_ticket?.trim()) p = p.set('tipo_ticket', q.tipo_ticket.trim());
+    return this.http.get<N1CedspExploradorAgrupadoOut>(`${this.apiUrl}/explorador-tickets-agrupados`, { params: p });
+  }
+
+  obtenerDetalleTicket(f: N1CedspDashboardFilters, q: N1CedspDetalleTicketConsulta): Observable<N1CedspDetalleTicketOut> {
+    let p = this.construirParametros(f)
+      .set('ticket_id', q.ticket_id).set('pagina', String(q.pagina ?? 1)).set('tamano', String(q.tamano ?? 25));
+    if (q.resolutor_id !== undefined) p = p.set('resolutor_id', String(q.resolutor_id));
+    if (q.periodo) p = p.set('periodo', q.periodo);
+    if (q.tipo_ticket?.trim()) p = p.set('tipo_ticket', q.tipo_ticket.trim());
+    return this.http.get<N1CedspDetalleTicketOut>(`${this.apiUrl}/explorador-tickets/detalle`, { params: p });
   }
 }

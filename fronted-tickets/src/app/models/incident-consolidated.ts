@@ -1,3 +1,5 @@
+import type { GrupoResolutorFiltro } from '../utils/grupos-resolutores';
+
 export interface IncidentConsolidatedFilters {
   fecha_min: string | null;
   fecha_max: string | null;
@@ -31,6 +33,11 @@ export interface IncidentConsolidatedDashboardFilters {
 }
 
 
+
+/** Contrato de consulta del dashboard y API. El tipo histórico se conserva para los PNG. */
+export type IncidentConsolidatedMultiDashboardFilters = Omit<IncidentConsolidatedDashboardFilters, 'grupo_resolutor'> & {
+  grupo_resolutor?: GrupoResolutorFiltro;
+};
 
 /*  TABLA PAGINADA - DETALLE DE TICKETS*/
 
@@ -410,7 +417,7 @@ export interface IncidentConsolidatedAnalisisEjecutivoIAOut {
 export type IncidentConsolidatedIAOrigen = 'ia' | 'reglas' | 'sin_datos';
 
 export interface IncidentConsolidatedDiagnosticoIAIn {
-  filtros: IncidentConsolidatedDashboardFilters;
+  filtros: IncidentConsolidatedMultiDashboardFilters;
   periodo_objetivo: string | null;
   alcance: 'global' | 'proyecto';
   limite_proyectos: number;
@@ -418,7 +425,7 @@ export interface IncidentConsolidatedDiagnosticoIAIn {
 }
 
 export interface IncidentConsolidatedMitigacionIAIn {
-  filtros: IncidentConsolidatedDashboardFilters;
+  filtros: IncidentConsolidatedMultiDashboardFilters;
   descripcion_objetivo: string | null;
   limite: number;
   buscar?: string | null;
@@ -609,5 +616,6 @@ export interface IncidentConsolidatedMitigacionIAOut {
   alertas: IncidentConsolidatedAlertaMitigacionIA[];
   metodologia: string;
 }
+
 
 

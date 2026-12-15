@@ -1,3 +1,5 @@
+from app.core.grupos_resolutores import MAX_GRUPOS_RESOLUTORES
+from typing import Annotated
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 import logging
 from datetime import date
@@ -67,7 +69,7 @@ def _obtener_filtros_dashboard(
     hasta: date | None = None,
     prioridad: str | None = None,
     motivo_estado: str | None = None,
-    grupo_resolutor: str | None = None,
+    grupo_resolutor: Annotated[list[str] | None, Query(max_length=MAX_GRUPOS_RESOLUTORES)] = None,
     proyecto: str | None = None,
     periodo: str | None = Query(
         default=None,
@@ -205,4 +207,5 @@ def obtener_tickets_por_resolutor(
     db: Session = Depends(get_sqlserver_db),
 ):
     return task_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+
 

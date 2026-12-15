@@ -16,6 +16,7 @@ from app.models.task_consolidated_model import (
     stg_task_consolidated_table,
 )
 from app.schemas.task_consolidated_schema import TaskConsolidatedDashboardFilters
+from app.core.grupos_resolutores import grupos_resolutores
 
 
 # IMPORTACION - STAGING / NEW / CHANGED
@@ -146,10 +147,10 @@ def aplicar_filtros_dashboard(consulta, filtros: TaskConsolidatedDashboardFilter
         consulta = consulta.where(
             func.trim(TaskConsolidated.Motivo_Estado) == filtros.motivo_estado.strip()
         )
-    if filtros.grupo_resolutor and filtros.grupo_resolutor.strip():
+    grupos = grupos_resolutores(filtros.grupo_resolutor)
+    if grupos:
         consulta = consulta.where(
-            func.trim(TaskConsolidated.Grupo_Resolutor)
-            == filtros.grupo_resolutor.strip()
+            func.trim(TaskConsolidated.Grupo_Resolutor).in_(grupos)
         )
 
     if filtros.proyecto and filtros.proyecto.strip():
@@ -378,3 +379,4 @@ def obtener_rendimiento_resolutores(db: Session, filtros: TaskConsolidatedDashbo
         resolutor=TaskConsolidated.Nombre_Resolutor,
         aplicar_filtros=aplicar_filtros_dashboard,
     )
+

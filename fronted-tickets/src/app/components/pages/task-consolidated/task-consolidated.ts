@@ -1,3 +1,4 @@
+import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores } from '../../../utils/grupos-resolutores';
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
@@ -24,6 +25,23 @@ export class TaskConsolidated implements OnInit, OnDestroy {
 
   //feat/mejoras-analisis-incidentes-gpt
   private readonly grupoResolutorPorDefecto = 'BASE DE DATOS Y EBS';
+
+  get gruposResolutoresSeleccionados(): string[] {
+    return normalizarGruposResolutores(this.filtrosForm?.get('grupo_resolutor')?.value);
+  }
+
+  get resumenGruposResolutores(): string {
+    return etiquetaGruposResolutores(this.gruposResolutoresSeleccionados);
+  }
+
+  limpiarSeleccionGruposResolutores(event: MouseEvent): void {
+    event.stopPropagation();
+    const control = this.filtrosForm.get('grupo_resolutor');
+    control?.setValue([]);
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+
 
   // PRD 06: rendimiento y tickets mensuales por resolutor.
   rendimientoResolutores: ResolutorRendimientoOut | null = null;
@@ -174,7 +192,7 @@ export class TaskConsolidated implements OnInit, OnDestroy {
         prioridad: [null],
         motivo_estado: [null],
         // feat/mejoras-analisis-incidentes-gpt
-        grupo_resolutor: [this.grupoResolutorPorDefecto],
+        grupo_resolutor: this.formBuilder.control([this.grupoResolutorPorDefecto], Validators.maxLength(200)),
         proyecto: [null]
       },
       { validators: this.validarRangoFechas }
@@ -259,7 +277,7 @@ export class TaskConsolidated implements OnInit, OnDestroy {
       hasta: this.formatearFecha(valores.hasta),
       prioridad: valores.prioridad || undefined,
       motivo_estado: valores.motivo_estado || undefined,
-      grupo_resolutor: valores.grupo_resolutor || undefined,
+      grupo_resolutor: filtroGruposResolutores(valores.grupo_resolutor),
       proyecto: proyecto ?? undefined,
       proyectos_excluidos: this.proyectosExcluidos.length
         ? [...this.proyectosExcluidos]
@@ -299,7 +317,7 @@ export class TaskConsolidated implements OnInit, OnDestroy {
         motivo_estado: null,
 
         // feat/mejoras-analisis-incidentes-gpt
-        grupo_resolutor: this.grupoResolutorPorDefecto,
+        grupo_resolutor: [this.grupoResolutorPorDefecto],
 
         proyecto: null
       },
@@ -817,4 +835,5 @@ export class TaskConsolidated implements OnInit, OnDestroy {
 
 
 }
+
 

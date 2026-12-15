@@ -1,3 +1,4 @@
+from app.core.grupos_resolutores import grupos_resolutores
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 from app.services.resolutor_dashboard_service import (construir_rendimiento_resolutores, construir_tickets_por_resolutor,)
@@ -1583,10 +1584,18 @@ def _ocup_resolver_filtros_tipos(
         }
     )
 
+    # Con varios grupos, el Top de Ocupabilidad se calcula sobre la
+    # intersección con DBA, no sobre las otras torres. Se conserva el
+    # comportamiento histórico para cero o un grupo seleccionado.
+    opciones_ranking = (
+        {"solo_dba": True}
+        if len(grupos_resolutores(filtros.grupo_resolutor)) > 1 else {}
+    )
     ranking = repo.obtener_tipos(
         db=db,
         filtros=filtros_ranking,
         limite=_OCUP_TOP_TIPOS,
+        **opciones_ranking,
     )
 
     # 3. Extraer los nombres del Top 10.
@@ -1606,3 +1615,4 @@ def _ocup_resolver_filtros_tipos(
 
     # 5. Conservar la agrupación de Checklist Diario.
     return _ocup_filtros_tipos(filtros_top)
+

@@ -72,11 +72,17 @@
       <div class="filter-field">
         <label for="task-grupo-resolutor">Grupo Resolutor</label>
         <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-          <mat-select id="task-grupo-resolutor" formControlName="grupo_resolutor" placeholder="Todos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
-            <mat-option [value]="null">Todos</mat-option>
+          <mat-select id="task-grupo-resolutor" formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores" placeholder="Todos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            <mat-select-trigger>{{ resumenGruposResolutores }}</mat-select-trigger>
             <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo" [title]="grupo">{{
               grupo }}</mat-option>
           </mat-select>
+          <button *ngIf="gruposResolutoresSeleccionados.length" mat-icon-button matSuffix type="button"
+              aria-label="Quitar selección de grupos (todos)" title="Todos los grupos"
+              (click)="limpiarSeleccionGruposResolutores($event)">
+              <mat-icon>close</mat-icon>
+          </button>
+          <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos. Sin selección se incluyen todos.</mat-error>
         </mat-form-field>
           <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
@@ -416,6 +422,7 @@
 
 
 </div>
+
 
 
 

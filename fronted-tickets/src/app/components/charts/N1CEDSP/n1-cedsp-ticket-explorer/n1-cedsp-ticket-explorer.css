@@ -506,3 +506,19 @@ input:focus-visible {
         max-width: none;
     }
 }
+
+
+
+/* Segundo MatDialog: misma plantilla y estilos del explorador existente. */
+.ticket-detail-dialog { max-height: 88dvh; }
+.detail-summary { margin-top: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ticket-detail-dialog .detail-scroll { max-height: 42dvh; flex: 0 1 auto; }
+.ticket-detail-dialog .detail-table { min-width: 1150px; }
+.ticket-detail-dialog .action-detail { flex-shrink: 0; }
+@media(max-width: 600px) {
+  .detail-summary { grid-template-columns: 1fr; }
+  .ticket-detail-dialog { padding: 14px; }
+}
+
+/* Selector local: conserva el diseño y permite cuatro filtros en una fila. */
+.type-filter { flex: 0.7 1 170px; min-width: 150px; }
