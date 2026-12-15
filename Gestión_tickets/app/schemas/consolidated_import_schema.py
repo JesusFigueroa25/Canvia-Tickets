@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from app.core.grupos_resolutores import GrupoResolutorFiltro
 from datetime import date, datetime
 
 class ConsolidatedImportOut(BaseModel):
@@ -181,7 +182,7 @@ class IncidentConsolidatedDashboardFilters(BaseModel):
     prioridad: str | None = None
     motivo_estado: str | None = None
     motivo_resolucion: str | None = None
-    grupo_resolutor: str | None = None
+    grupo_resolutor: GrupoResolutorFiltro = None
     proyecto: str | None = None
     proyectos_excluidos: list[str] = Field(
         default_factory=list
@@ -466,7 +467,7 @@ class RequirementConsolidatedDashboardFilters(BaseModel):
     prioridad: str | None = None
     motivo_estado: str | None = None
     motivo_resolucion: str | None = None
-    grupo_resolutor: str | None = None
+    grupo_resolutor: GrupoResolutorFiltro = None
     proyecto: str | None = None
     periodo: str | None = Field(
         default=None,
@@ -793,4 +794,5 @@ class RequirementOcupabilidadClientesOut(RequirementOcupabilidadPeriodoOut):
     total_horas_categorias: float
     total_horas_elegibles: float
     filtro_pam: Literal["todos", "con_pam", "sin_pam"]
+
 

@@ -206,3 +206,98 @@ def test_contratos_http(db):
         assert client.get(base + '/kpis', params={'grupo_resolutor': TORRE_N1}).status_code == 422
         assert client.get(base + '/explorador-tickets', params={'tamano': 101}).status_code == 422
         assert client.get(base + '/explorador-tickets', params={'periodo': '0000-01'}).status_code == 422
+
+
+
+
+def test_explorador_agrupado_antes_de_paginar(db):
+    e = service.obtener_explorador_agrupado(db, filtros(), pagina=1, tamano=1)
+    assert (e.total, e.total_paginas, e.resumen.acciones) == (3, 3, 6)
+    t = e.items[0]
+    assert (t.Ticket_ID, t.acciones, t.segundos_totales) == ('100-001', 4, 3635)
+    assert t.horas_totales == pytest.approx(3635/3600)
+    assert t.resolutor == 'Varios resolutores'
+    assert t.primer_inicio == datetime(2026, 1, 2, 8)
+    assert t.ultimo_fin == datetime(2026, 3, 31, 23, 59, 59)
+    otros = [service.obtener_explorador_agrupado(db, filtros(), pagina=p, tamano=1).items[0] for p in (2,3)]
+    assert len({x.Ticket_ID for x in [t,*otros]}) == 3
+    assert sum(x.segundos_totales for x in [t,*otros]) == e.resumen.segundos_totales == 5435
+    assert sum(x.acciones for x in [t,*otros]) == 6
+    assert service.obtener_explorador_agrupado(db, filtros(), pagina=99).items == []
+    assert service.obtener_explorador_agrupado(db, filtros(), buscar_ticket='%').total == 0
+
+
+def test_detalle_ticket_mismos_filtros_y_exactitud(db):
+    e = service.obtener_explorador_agrupado(db, filtros(), resolutor_id=1, periodo='2026-01', buscar_ticket='100-001')
+    assert (e.total,e.items[0].acciones,e.items[0].segundos_totales) == (1,2,3605)
+    d = service.obtener_detalle_ticket(db, filtros(), ticket_id='100-001', resolutor_id=1, periodo='2026-01', tamano=1)
+    assert (d.total,d.total_paginas,d.resumen.segundos_totales) == (2,2,3605)
+    assert d.items[0].Report_Time_ID == 2
+    d2 = service.obtener_detalle_ticket(db, filtros(), ticket_id='100-001', resolutor_id=1, periodo='2026-01', pagina=2,tamano=1)
+    assert d2.items[0].Segundos == 5 and d2.items[0].Horas_Originales == 0
+    assert d2.items[0].grupo_resolutor_original == 'CECOM'
+    assert service.obtener_detalle_ticket(db, filtros(), ticket_id='100-00').total == 0
+    assert service.obtener_detalle_ticket(db, filtros(), ticket_id='100-001', resolutor_id=11, periodo='2026-01').total == 0
+    assert service.obtener_detalle_ticket(db, filtros(proyectos=('Sin especificar',)), ticket_id='100-001').total == 0
+    assert service.obtener_detalle_ticket(db, filtros(), ticket_id='100-004').total == 0
+    with pytest.raises(service.FiltrosInvalidos):
+        service.obtener_detalle_ticket(db, filtros(grupo_resolutor=(SAP,)), ticket_id='100-001', resolutor_id=11)
+
+
+def test_nuevos_contratos_y_compilacion_mssql(db):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.controllers import n1_cedsp_controller as ctl
+    sql = str(repo._consulta_tickets_agrupados(filtros(), pagina=2, tamano=1).compile(dialect=mssql.dialect())).upper()
+    assert 'PARTITION BY' in sql and 'ROW_NUMBER' in sql and 'SUM(' in sql
+    app = FastAPI(); app.include_router(ctl.router)
+    app.dependency_overrides[ctl.get_sqlserver_db] = lambda: db
+    qs = {'desde':'2026-01-01','hasta':'2026-03-31'}
+    with TestClient(app) as client:
+        p = '/n1-cedsp/explorador-tickets'
+        assert client.get(p, params=qs).json()['total'] == 6
+        g = client.get(p+'-agrupados', params=qs)
+        assert g.status_code == 200, g.text
+        assert g.json()['total'] == 3
+        d = client.get(p+'/detalle', params={**qs,'ticket_id':'100-001'})
+        assert d.status_code == 200, d.text
+        assert d.json()['total'] == 4
+        assert d.json()['resumen']['segundos_totales'] == 3635
+        assert client.get(p+'/detalle', params=qs).status_code == 422
+        assert client.get(p+'/detalle', params={**qs,'ticket_id':'100-001','tamano':101}).status_code == 422
+
+
+
+def test_tipo_ticket_local_antes_de_paginar(db):
+    from sqlalchemy import update
+    db.execute(update(repo.M.Ticket_ID.table).where(repo.M.Ticket_ID == '100-002').values(Ticket_type='Service Request'))
+    e = service.obtener_explorador_agrupado(db, filtros(), tipo_ticket=' Task Ticket ', tamano=1)
+    assert e.total == 2 and e.total_paginas == 2
+    assert e.resumen.acciones == 5 and e.resumen.segundos_totales == 3635
+    assert set(e.tipos_ticket_disponibles) == {'Task Ticket', 'Service Request'}
+    assert e.items[0].Ticket_ID == '100-001' and e.items[0].acciones == 4
+    s = service.obtener_explorador_agrupado(db, filtros(), tipo_ticket='Service Request', tamano=1)
+    assert (s.total, s.resumen.acciones, s.resumen.segundos_totales) == (1, 1, 1800)
+    assert service.obtener_explorador_agrupado(db, filtros(), tipo_ticket='Incident').total == 0
+    d = service.obtener_detalle_ticket(db, filtros(), ticket_id='100-001', tipo_ticket='Task Ticket')
+    assert d.total == 4 and d.resumen.segundos_totales == 3635
+    assert service.obtener_detalle_ticket(db, filtros(), ticket_id='100-001', tipo_ticket='Service Request').total == 0
+    assert service.obtener_explorador_agrupado(db, filtros(), tipo_ticket='').total == 3
+    assert service.obtener_kpis(db, filtros()).total_tickets == 3
+
+
+def test_tipo_ticket_http(db):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.controllers import n1_cedsp_controller as ctl
+    app = FastAPI(); app.include_router(ctl.router)
+    app.dependency_overrides[ctl.get_sqlserver_db] = lambda: db
+    qs = {'desde':'2026-01-01','hasta':'2026-03-31','tipo_ticket':'Service Request'}
+    with TestClient(app) as client:
+        p = '/n1-cedsp/explorador-tickets'
+        g = client.get(p+'-agrupados', params=qs)
+        assert g.status_code == 200 and g.json()['total'] == 0
+        assert g.json()['tipos_ticket_disponibles'] == ['Task Ticket']
+        d = client.get(p+'/detalle', params={**qs,'ticket_id':'100-001'})
+        assert d.status_code == 200 and d.json()['total'] == 0
+        assert client.get(p+'-agrupados', params={**qs,'tipo_ticket':'x'*101}).status_code == 422

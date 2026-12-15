@@ -6,7 +6,7 @@ from app.core.n1_cedsp_catalog import TORRES, TorreOperativa
 from app.database.sqlserver import get_sqlserver_db
 from app.schemas.n1_cedsp_schema import (
     N1CedspExploradorOut, N1CedspFiltersOut, N1CedspFiltros, N1CedspKPIOut,
-    N1CedspMatrizOut, N1CedspVolumenItem,
+    N1CedspMatrizOut, N1CedspVolumenItem, N1CedspExploradorAgrupadoOut, N1CedspDetalleTicketOut,
 )
 from app.services import n1_cedsp_service as service
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
@@ -157,3 +157,34 @@ def obtener_explorador(
 ):
     return _ejecutar(service.obtener_explorador, db, filtros, resolutor_id=resolutor_id,
                      buscar_ticket=buscar_ticket, periodo=periodo, pagina=pagina, tamano=tamano)
+
+
+
+@router.get('/explorador-tickets-agrupados', response_model=N1CedspExploradorAgrupadoOut)
+def obtener_explorador_agrupado(
+    resolutor_id: int | None = Query(default=None, ge=1, le=11),
+    buscar_ticket: str = Query(default='', max_length=20),
+    periodo: str | None = Query(default=None, pattern=r'^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    tipo_ticket: str | None = Query(default=None, max_length=100),
+    pagina: int = Query(default=1, ge=1, le=100000),
+    tamano: int = Query(default=25, ge=1, le=100),
+    filtros: N1CedspFiltros = Depends(_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return _ejecutar(service.obtener_explorador_agrupado, db, filtros, resolutor_id=resolutor_id,
+                     buscar_ticket=buscar_ticket, periodo=periodo, pagina=pagina, tamano=tamano, tipo_ticket=tipo_ticket)
+
+
+@router.get('/explorador-tickets/detalle', response_model=N1CedspDetalleTicketOut)
+def obtener_detalle_ticket(
+    ticket_id: str = Query(min_length=1, max_length=20),
+    resolutor_id: int | None = Query(default=None, ge=1, le=11),
+    periodo: str | None = Query(default=None, pattern=r'^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    tipo_ticket: str | None = Query(default=None, max_length=100),
+    pagina: int = Query(default=1, ge=1, le=100000),
+    tamano: int = Query(default=25, ge=1, le=100),
+    filtros: N1CedspFiltros = Depends(_filtros_dashboard),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return _ejecutar(service.obtener_detalle_ticket, db, filtros, ticket_id=ticket_id,
+                     resolutor_id=resolutor_id, periodo=periodo, pagina=pagina, tamano=tamano, tipo_ticket=tipo_ticket)

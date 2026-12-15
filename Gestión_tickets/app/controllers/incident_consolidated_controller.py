@@ -1,3 +1,5 @@
+from app.core.grupos_resolutores import MAX_GRUPOS_RESOLUTORES
+from typing import Annotated
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from datetime import date
 from fastapi import (APIRouter,Depends,File,HTTPException, Query,UploadFile,)
@@ -55,7 +57,7 @@ def _obtener_filtros_dashboard(
     prioridad: str | None = None,
     motivo_estado: str | None = None,
     motivo_resolucion: str | None = None,
-    grupo_resolutor: str | None = None,
+    grupo_resolutor: Annotated[list[str] | None, Query(max_length=MAX_GRUPOS_RESOLUTORES)] = None,
     proyecto: str | None = None,
     nombre_resolutor: str | None = None,
     descripcion: str | None = None,
@@ -557,3 +559,4 @@ def generar_reporte_alertas_recurrentes_ia(
         solicitud=solicitud,
         db=db,
     )
+

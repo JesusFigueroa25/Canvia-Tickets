@@ -269,5 +269,18 @@ describe('R01: filtros, solicitudes y exportación PNG', () => {
     expect(toPng).not.toHaveBeenCalled();
   });
 
+  it('R01 conserva los grupos reales en GET y POST y solo combina texto en el PNG', async () => {
+    const grupos = ['BASE DE DATOS Y EBS', 'N1 Cross Enterprise Data & SAP Platforms'];
+    pagina.filtrosActuales.grupo_resolutor = [...grupos].reverse();
+    pagina.cargarVolumenMensual();
+    expect(peticiones.at(-1)!.filtros['grupo_resolutor']).toEqual(grupos);
+    preparar();
+    expect(pagina.datosReporteMensual?.filtros.grupo_resolutor).toBe(grupos.join(' / '));
+    await descargar();
+    expect(ia.mock.calls[0][0].filtros.grupo_resolutor).toEqual(grupos);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
 });
+
 

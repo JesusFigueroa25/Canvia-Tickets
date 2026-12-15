@@ -80,7 +80,7 @@ class Phase13CacheTests(TestCase):
         self.db.get_bind=lambda:'db2';self.read();self.read();self.assertEqual(self.loader.call_count,3)
 
     def test_dependencies_matrix(self):
-        expected={'tickets_report_times':{P,C,'tickets_report_times','tickets_ocupabilidad','requirement_ocupabilidad'},T:{P,T,C,'daily_report','home'},C:{C},I:{I,'home'},R:{R,'home'},IC:{P,IC,'daily_report','home'},RC:{P,RC,'requirement_ocupabilidad','requirement_manual_updates','daily_report','home','requirement_categorization_audit'}}
+        expected={'tickets_report_times':{P,C,'tickets_report_times','tickets_ocupabilidad','requirement_ocupabilidad','n1_cedsp'},T:{P,T,C,'daily_report','home'},C:{C},I:{I,'home'},R:{R,'home'},IC:{P,IC,'daily_report','home'},RC:{P,RC,'requirement_ocupabilidad','requirement_manual_updates','daily_report','home','requirement_categorization_audit'}}
         for source,invalidated in expected.items():
             with self.subTest(source=source):
                 self.cache.invalidate()

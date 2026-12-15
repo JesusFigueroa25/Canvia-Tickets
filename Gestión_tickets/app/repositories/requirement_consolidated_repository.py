@@ -1,3 +1,4 @@
+from app.core.grupos_resolutores import grupos_resolutores
 from app.repositories.resolutor_dashboard_repository import (
     normalizar_resolutor,
     obtener_nombres_resolutores as _nombres_resolutores,
@@ -172,11 +173,10 @@ def aplicar_filtros_dashboard(
         )
 
     # Grupo resolutor
-    if filtros.grupo_resolutor:
+    grupos = grupos_resolutores(filtros.grupo_resolutor)
+    if grupos:
         consulta = consulta.where(
-            func.trim(
-                RequirementConsolidated.Grupo_Resolutor
-            ) == filtros.grupo_resolutor
+            func.trim(RequirementConsolidated.Grupo_Resolutor).in_(grupos)
         )
 
     # Proyecto individual
@@ -445,7 +445,9 @@ def obtener_proyectos(
 def obtener_tipos(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters,
-    limite: int = 10
+    limite: int = 10,
+    *,
+    solo_dba: bool = False
 ):
     tipo = normalizar_tipo_requerimiento()
 
@@ -460,6 +462,12 @@ def obtener_tipos(
         consulta_base,
         filtros
     )
+
+    # El ranking interno de Ocupabilidad conserva su alcance DBA.
+    if solo_dba:
+        consulta_base = consulta_base.where(
+            func.trim(RequirementConsolidated.Grupo_Resolutor) == _OCUPABILIDAD_GRUPO
+        )
 
     datos = consulta_base.subquery()
 
@@ -1422,5 +1430,6 @@ def obtener_textos_ocupabilidad(db: Session, filtros, desde, hasta, tipos_reglas
     )
     filtro = filtros.model_copy(update={"desde": desde, "hasta": hasta, "periodo": None})
     return db.execute(aplicar_filtros_dashboard(consulta, filtro)).mappings().all()
+
 
 

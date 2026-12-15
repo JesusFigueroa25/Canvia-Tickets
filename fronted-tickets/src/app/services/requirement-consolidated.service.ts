@@ -1,3 +1,4 @@
+import { normalizarGruposResolutores } from '../utils/grupos-resolutores';
 import { Injectable } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../models/resolutor-dashboard';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -60,11 +61,8 @@ export class RequirementConsolidatedService {
         }
 
         // Grupo resolutor
-        if (filtros.grupo_resolutor) {
-            params = params.set(
-                'grupo_resolutor',
-                filtros.grupo_resolutor
-            );
+        for (const grupo of normalizarGruposResolutores(filtros.grupo_resolutor)) {
+            params = params.append('grupo_resolutor', grupo);
         }
 
         // Proyecto
@@ -420,4 +418,5 @@ export class RequirementConsolidatedService {
     }
 
 }
+
 

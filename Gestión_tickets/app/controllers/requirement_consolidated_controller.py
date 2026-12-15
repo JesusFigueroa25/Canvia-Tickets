@@ -1,3 +1,4 @@
+from app.core.grupos_resolutores import MAX_GRUPOS_RESOLUTORES
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 from datetime import date
@@ -11,7 +12,7 @@ from app.schemas.resolutor_dashboard_schema import (
     ResolverRendimientoOut, ResolverTicketsPorResolutorOut,
 )
 from app.services import (requirement_consolidated_service,)
-from typing import Literal
+from typing import Annotated, Literal
 from app.schemas.consolidated_import_schema import (
     RequirementProductividadOut,
     RequirementDotacionOut,
@@ -51,7 +52,7 @@ def _obtener_filtros_dashboard(
     prioridad: str | None = None,
     motivo_estado: str | None = None,
     motivo_resolucion: str | None = None,
-    grupo_resolutor: str | None = None,
+    grupo_resolutor: Annotated[list[str] | None, Query(max_length=MAX_GRUPOS_RESOLUTORES)] = None,
     proyecto: str | None = None,
     periodo: str | None = Query(
         default=None,
@@ -361,4 +362,5 @@ def obtener_horas_clientes_tipos(
         {'filtro_pam': filtro_pam, 'limite': limite},
         lambda: requirement_consolidated_service.obtener_horas_clientes_tipos(db, filtros, filtro_pam, limite),
     )
+
 

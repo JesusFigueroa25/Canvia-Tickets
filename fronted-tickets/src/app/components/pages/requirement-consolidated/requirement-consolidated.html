@@ -131,13 +131,19 @@
             <div class="filter-field">
                 <label>Grupo Resolutor </label>
                 <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-                    <mat-select formControlName="grupo_resolutor" placeholder="Todos"
+                    <mat-select formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores" placeholder="Todos"
                         panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
-                        <mat-option [value]="null">Todos </mat-option>
+                        <mat-select-trigger>{{ resumenGruposResolutores }}</mat-select-trigger>
                         <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo">
                             {{ grupo }}
                         </mat-option>
                     </mat-select>
+                    <button *ngIf="gruposResolutoresSeleccionados.length" mat-icon-button matSuffix type="button"
+                        aria-label="Quitar selección de grupos (todos)" title="Todos los grupos"
+                        (click)="limpiarSeleccionGruposResolutores($event)">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos. Sin selección se incluyen todos.</mat-error>
                 </mat-form-field>
                 <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
             </div>
@@ -661,6 +667,9 @@
             <mat-icon>info_outline</mat-icon> Esta sección corresponde únicamente a BASE DE DATOS Y EBS.
         </p>
         <ng-container *ngIf="ocupabilidadDisponible">
+            <p class="status-card" *ngIf="!cargandoFiltros && gruposResolutoresAplicadosMultiples">
+                <mat-icon>info_outline</mat-icon> Ocupabilidad DBA: solo se incluyen registros de BASE DE DATOS Y EBS.
+            </p>
             <div class="ocupabilidad-filtro-pam canvia-tokens"
                 [attr.aria-busy]="cargandoOcupabilidad || cargandoFiltros">
                 <div class="ocupabilidad-filtro-copy">

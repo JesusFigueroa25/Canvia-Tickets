@@ -195,5 +195,17 @@ describe('R03: selección, filtros efectivos, invalidación y captura independie
     expect(pagina.datosReporteProyectoMensual?.narrativa).toMatchObject({ origen: 'reglas', motivoFallback: 'REPORTE_IA_TIMEOUT' });
   });
 
+  it('R03 conserva los grupos reales y el proyecto seleccionado en GET y POST', () => {
+    const grupos = ['BASE DE DATOS Y EBS', 'N1 Cross Enterprise Data & SAP Platforms'];
+    pagina.filtrosActuales.grupo_resolutor = [...grupos].reverse();
+    pagina.generarReporteProyectoMensual();
+    expect(peticiones).toHaveLength(2);
+    peticiones.forEach(p => expect(p.filtros).toMatchObject({ grupo_resolutor: grupos, proyecto: f.proyecto }));
+    responder();
+    expect(ia.mock.calls[0][0].filtros.grupo_resolutor).toEqual(grupos);
+    expect(pagina.datosReporteProyectoMensual?.filtros.grupo_resolutor).toBe(grupos.join(' / '));
+  });
+
 });
+
 

@@ -1,3 +1,5 @@
+import type { GrupoResolutorFiltro } from '../utils/grupos-resolutores';
+
 
 export interface RequirementConsolidatedDashboardFilters {
   desde?: string;
@@ -5,7 +7,7 @@ export interface RequirementConsolidatedDashboardFilters {
   prioridad?: string;
   motivo_estado?: string;
   motivo_resolucion?: string;
-  grupo_resolutor?: string;
+  grupo_resolutor?: GrupoResolutorFiltro;
   proyecto?: string;
   proyectos_excluidos?: string[];
   periodo?: string;
@@ -433,4 +435,5 @@ export interface RequirementOcupabilidadClientesOut extends RequirementOcupabili
   total_horas_elegibles: number;
   filtro_pam: RequirementOcupabilidadFiltroPam;
 }
+
 

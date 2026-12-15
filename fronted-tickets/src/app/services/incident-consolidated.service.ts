@@ -1,8 +1,9 @@
+import { normalizarGruposResolutores, type SolicitudReporteConGrupos } from '../utils/grupos-resolutores';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, TimeoutError, map, timeout } from 'rxjs';
 import { IncidentConsolidatedDiagnosticoIAIn, IncidentConsolidatedDiagnosticoIAOut, IncidentConsolidatedMitigacionIAIn, IncidentConsolidatedMitigacionIAOut } from '../models/incident-consolidated';
-import { IncidentConsolidatedFilters, IncidentConsolidatedDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedTicketsOut, IncidentConsolidatedAnalisisEjecutivoIAOut } from '../models/incident-consolidated';
+import { IncidentConsolidatedFilters, IncidentConsolidatedMultiDashboardFilters, IncidentConsolidatedKPI, IncidentConsolidatedVolumenItem, IncidentConsolidatedProyectoItem, IncidentConsolidatedTipoItem, IncidentConsolidatedPrioridadItem, IncidentConsolidatedTopProyectos, IncidentConsolidatedPrioridadMensualItem, IncidentConsolidatedRendimientoOut, IncidentConsolidatedExploradorDescripcionesOut, IncidentConsolidatedDetalleEventosOut, IncidentConsolidatedIncidentesPorcentajesOut, IncidentConsolidatedTopDescripcionProyectoOut, IncidentConsolidatedTopDetallesOut, IncidentConsolidatedTicketsPorResolutorOut, IncidentConsolidatedTicketsOut, IncidentConsolidatedAnalisisEjecutivoIAOut } from '../models/incident-consolidated';
 import { ImportResultado } from '../models/import-result';
 
 import {
@@ -126,24 +127,24 @@ export class IncidentConsolidatedService {
     }
 
     // Reportes PNG R01–R04: llamar solo al solicitar la descarga.
-    generarReporteMensualIA(solicitud: IncidentReportR01IAIn): Observable<IncidentReportIAOut<'R01'>> {
+    generarReporteMensualIA(solicitud: SolicitudReporteConGrupos<IncidentReportR01IAIn>): Observable<IncidentReportIAOut<'R01'>> {
         return this.solicitarReporteIA('R01', solicitud);
     }
 
-    generarReporteProyectosIA(solicitud: IncidentReportR02IAIn): Observable<IncidentReportIAOut<'R02'>> {
+    generarReporteProyectosIA(solicitud: SolicitudReporteConGrupos<IncidentReportR02IAIn>): Observable<IncidentReportIAOut<'R02'>> {
         return this.solicitarReporteIA('R02', solicitud);
     }
 
-    generarReporteProyectoMensualIA(solicitud: IncidentReportR03IAIn): Observable<IncidentReportIAOut<'R03'>> {
+    generarReporteProyectoMensualIA(solicitud: SolicitudReporteConGrupos<IncidentReportR03IAIn>): Observable<IncidentReportIAOut<'R03'>> {
         return this.solicitarReporteIA('R03', solicitud);
     }
 
-    generarReporteAlertasRecurrentesIA(solicitud: IncidentReportR04IAIn): Observable<IncidentReportIAOut<'R04'>> {
+    generarReporteAlertasRecurrentesIA(solicitud: SolicitudReporteConGrupos<IncidentReportR04IAIn>): Observable<IncidentReportIAOut<'R04'>> {
         return this.solicitarReporteIA('R04', solicitud);
     }
 
     private solicitarReporteIA<R extends IncidentReportIACode>(
-        reporte: R, solicitud: Extract<IncidentReportIAIn, { readonly reporte: R }>
+        reporte: R, solicitud: SolicitudReporteConGrupos<Extract<IncidentReportIAIn, { readonly reporte: R }>>
     ): Observable<IncidentReportIAOut<R>> {
         return this.http.post<unknown>(
             `${this.apiUrl}/ia/reportes-ejecutivos/${reporte.toLowerCase()}`, solicitud
@@ -153,7 +154,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    private construirParametros(filtros: IncidentConsolidatedDashboardFilters = {}): HttpParams {
+    private construirParametros(filtros: IncidentConsolidatedMultiDashboardFilters = {}): HttpParams {
         let params = new HttpParams();
         if (filtros.desde) {
             params = params.set(
@@ -190,11 +191,8 @@ export class IncidentConsolidatedService {
             );
         }
 
-        if (filtros.grupo_resolutor) {
-            params = params.set(
-                'grupo_resolutor',
-                filtros.grupo_resolutor
-            );
+        for (const grupo of normalizarGruposResolutores(filtros.grupo_resolutor)) {
+            params = params.append('grupo_resolutor', grupo);
         }
 
         if (filtros.proyecto) {
@@ -303,7 +301,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerKpis(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedKPI> {
+    obtenerKpis(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedKPI> {
         return this.http.get<IncidentConsolidatedKPI>(
             `${this.apiUrl}/kpis`,
             {
@@ -312,7 +310,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerVolumenMensual(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedVolumenItem[]> {
+    obtenerVolumenMensual(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedVolumenItem[]> {
         return this.http.get<IncidentConsolidatedVolumenItem[]>(
             `${this.apiUrl}/volumen-mensual`,
             {
@@ -321,7 +319,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerProyectos(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedProyectoItem[]> {
+    obtenerProyectos(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedProyectoItem[]> {
         return this.http.get<IncidentConsolidatedProyectoItem[]>(
             `${this.apiUrl}/proyectos`,
             {
@@ -330,7 +328,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerTipos(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedTipoItem[]> {
+    obtenerTipos(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedTipoItem[]> {
         return this.http.get<IncidentConsolidatedTipoItem[]>(
             `${this.apiUrl}/tipos`,
             {
@@ -340,7 +338,7 @@ export class IncidentConsolidatedService {
     }
 
 
-    obtenerPrioridades(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedPrioridadItem[]> {
+    obtenerPrioridades(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedPrioridadItem[]> {
         return this.http.get<IncidentConsolidatedPrioridadItem[]>(
             `${this.apiUrl}/prioridades`,
             {
@@ -349,7 +347,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerTopProyectos(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedTopProyectos> {
+    obtenerTopProyectos(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedTopProyectos> {
         return this.http.get<IncidentConsolidatedTopProyectos>(
             `${this.apiUrl}/top-proyectos`,
             {
@@ -358,7 +356,7 @@ export class IncidentConsolidatedService {
         );
     }
 
-    obtenerPrioridadMensual(filtros: IncidentConsolidatedDashboardFilters = {}): Observable<IncidentConsolidatedPrioridadMensualItem[]> {
+    obtenerPrioridadMensual(filtros: IncidentConsolidatedMultiDashboardFilters = {}): Observable<IncidentConsolidatedPrioridadMensualItem[]> {
         return this.http.get<IncidentConsolidatedPrioridadMensualItem[]>(
             `${this.apiUrl}/prioridad-mensual`,
             {
@@ -368,7 +366,7 @@ export class IncidentConsolidatedService {
     }
 
     obtenerRendimientoResolutores(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         pagina: number = 1,
         tamano: number = 20
     ): Observable<IncidentConsolidatedRendimientoOut> {
@@ -385,7 +383,7 @@ export class IncidentConsolidatedService {
 
 
     obtenerExploradorDescripciones(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         pagina: number = 1,
         tamano: number = 20,
         buscar?: string
@@ -407,7 +405,7 @@ export class IncidentConsolidatedService {
 
 
     obtenerDetalleEventosTecnicos(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         pagina: number = 1,
         tamano: number = 20,
         buscar?: string
@@ -429,7 +427,7 @@ export class IncidentConsolidatedService {
 
 
     obtenerIncidentesPorcentajes(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         limite: number = 20
     ): Observable<IncidentConsolidatedIncidentesPorcentajesOut> {
 
@@ -444,7 +442,7 @@ export class IncidentConsolidatedService {
 
 
     obtenerTopDescripcionesProyectos(
-        filtros: IncidentConsolidatedDashboardFilters = {}
+        filtros: IncidentConsolidatedMultiDashboardFilters = {}
     ): Observable<IncidentConsolidatedTopDescripcionProyectoOut> {
 
         return this.http.get<IncidentConsolidatedTopDescripcionProyectoOut>(
@@ -456,7 +454,7 @@ export class IncidentConsolidatedService {
     }
 
     obtenerTopDetalles(
-        filtros: IncidentConsolidatedDashboardFilters = {}
+        filtros: IncidentConsolidatedMultiDashboardFilters = {}
     ): Observable<IncidentConsolidatedTopDetallesOut> {
 
         return this.http.get<IncidentConsolidatedTopDetallesOut>(
@@ -468,7 +466,7 @@ export class IncidentConsolidatedService {
     }
 
     obtenerTicketsPorResolutor(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         limite: number = 5
     ): Observable<IncidentConsolidatedTicketsPorResolutorOut> {
 
@@ -484,7 +482,7 @@ export class IncidentConsolidatedService {
 
 
     obtenerTickets(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         pagina: number = 1,
         tamano: number = 10
     ): Observable<IncidentConsolidatedTicketsOut> {
@@ -505,7 +503,7 @@ export class IncidentConsolidatedService {
 
     // 1. DISTRIBUCION POR ATRIBUCION ORIGINAL
     obtenerAtribucionIncidentes(
-        filtros: IncidentConsolidatedDashboardFilters = {}
+        filtros: IncidentConsolidatedMultiDashboardFilters = {}
     ): Observable<IncidentConsolidatedAtribucionOut> {
 
         return this.http.get<IncidentConsolidatedAtribucionOut>(
@@ -520,7 +518,7 @@ export class IncidentConsolidatedService {
 
     // 2. TOP DE SERVIDORES CON MAS INCIDENTES
     obtenerTopServidores(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         limite: number = 10
     ): Observable<IncidentConsolidatedTopServidoresOut> {
 
@@ -537,7 +535,7 @@ export class IncidentConsolidatedService {
 
     // 3. ANALISIS DE CAUSAS V3
     obtenerAnalisisCausas(
-        filtros: IncidentConsolidatedDashboardFilters = {}
+        filtros: IncidentConsolidatedMultiDashboardFilters = {}
     ): Observable<IncidentConsolidatedAnalisisCausasOut> {
 
         return this.http.get<IncidentConsolidatedAnalisisCausasOut>(
@@ -552,7 +550,7 @@ export class IncidentConsolidatedService {
 
     // 4. DISTRIBUCION AJUSTADA POR ANALISIS DE CAUSA
     obtenerDistribucionAjustadaCausas(
-        filtros: IncidentConsolidatedDashboardFilters = {}
+        filtros: IncidentConsolidatedMultiDashboardFilters = {}
     ): Observable<IncidentConsolidatedDistribucionAjustadaOut> {
 
         return this.http.get<IncidentConsolidatedDistribucionAjustadaOut>(
@@ -567,7 +565,7 @@ export class IncidentConsolidatedService {
 
     // 5. PRINCIPALES HALLAZGOS
     obtenerPrincipalesHallazgos(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         incluirServidores: boolean = false
     ): Observable<IncidentConsolidatedPrincipalesHallazgosOut> {
 
@@ -587,7 +585,7 @@ export class IncidentConsolidatedService {
 
     // 6. CONCLUSIONES
     obtenerConclusiones(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         incluirServidores: boolean = false
     ): Observable<IncidentConsolidatedConclusionesOut> {
 
@@ -607,7 +605,7 @@ export class IncidentConsolidatedService {
 
     // 7. ANÁLISIS EJECUTIVO CON INTELIGENCIA ARTIFICIAL
     generarAnalisisEjecutivoIA(
-        filtros: IncidentConsolidatedDashboardFilters = {},
+        filtros: IncidentConsolidatedMultiDashboardFilters = {},
         incluirServidores: boolean = false
     ): Observable<IncidentConsolidatedAnalisisEjecutivoIAOut> {
 
@@ -625,3 +623,4 @@ export class IncidentConsolidatedService {
 
 
 }
+

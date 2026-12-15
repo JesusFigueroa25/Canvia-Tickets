@@ -1,3 +1,4 @@
+from app.core.grupos_resolutores import grupos_resolutores
 import pandas as pd
 from sqlalchemy import (case, delete, func,insert,select,or_)
 from sqlalchemy.orm import Session, aliased
@@ -226,11 +227,10 @@ def aplicar_filtros_dashboard(
         )
 
     # Grupo resolutor
-    if filtros.grupo_resolutor:
+    grupos = grupos_resolutores(filtros.grupo_resolutor)
+    if grupos:
         consulta = consulta.where(
-            func.trim(
-                IncidentConsolidated.Grupo_Resolutor
-            ) == filtros.grupo_resolutor
+            func.trim(IncidentConsolidated.Grupo_Resolutor).in_(grupos)
         )
 
     # Proyecto individual
@@ -1517,5 +1517,6 @@ def obtener_tickets_para_patrones_ia(
         ).limit(max(1, min(limite, 4000)))
     )
     return db.execute(consulta).mappings().all()
+
 
 

@@ -163,3 +163,42 @@ class N1CedspExploradorOut(BaseModel):
     total_paginas: int
     periodos_disponibles: list[str]
     resolutores_disponibles: list[N1CedspEspecialista]
+
+
+
+class N1CedspTicketAgrupado(BaseModel):
+    Ticket_ID: str
+    Ticket_type: str | None = None
+    proyecto_agrupado: str
+    resolutor: str
+    acciones: int
+    primer_inicio: datetime
+    ultimo_fin: datetime | None = None
+    segundos_totales: float
+    horas_totales: float
+    Prioridad: str | None = None
+    Estado: str | None = None
+
+
+class N1CedspExploradorAgrupadoOut(BaseModel):
+    resumen: N1CedspResumen
+    items: list[N1CedspTicketAgrupado]
+    total: int
+    pagina: int
+    tamano: int
+    total_paginas: int
+    periodos_disponibles: list[str]
+    resolutores_disponibles: list[N1CedspEspecialista]
+
+
+    tipos_ticket_disponibles: list[str] = Field(default_factory=list)
+
+
+class N1CedspDetalleTicketOut(BaseModel):
+    ticket_id: str
+    resumen: N1CedspResumen
+    items: list[N1CedspIntervencion]
+    total: int
+    pagina: int
+    tamano: int
+    total_paginas: int

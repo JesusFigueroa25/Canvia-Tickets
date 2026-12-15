@@ -42,7 +42,7 @@ def _condiciones(filtros: N1CedspFiltros, *, incluir_proyectos=True):
 
 
 def _base(filtros: N1CedspFiltros, *, resolutor_id=None, buscar_ticket='',
-          periodo=None, detalle=False, incluir_proyectos=True):
+          periodo=None, detalle=False, incluir_proyectos=True, ticket_id=None, tipo_ticket=None):
     miembros = especialistas(filtros.grupo_resolutor)
     # CASE devuelve ID canónico: las distintas grafías no multiplican personas.
     rid = case(*[(_nombre() == p.nombre, p.id) for p in miembros])
@@ -63,6 +63,10 @@ def _base(filtros: N1CedspFiltros, *, resolutor_id=None, buscar_ticket='',
     if resolutor_id is not None:
         # No ampliar el alcance incluso si el resolutor es de otra torre.
         condiciones.append(rid == resolutor_id)
+    if tipo_ticket:
+        condiciones.append(func.ltrim(func.rtrim(M.Ticket_type)) == tipo_ticket)
+    if ticket_id is not None:
+        condiciones.append(M.Ticket_ID == ticket_id)
     if buscar_ticket:
         condiciones.append(M.Ticket_ID.contains(buscar_ticket, autoescape=True))
     if periodo:
@@ -154,3 +158,59 @@ def explorar(db, filtros, *, resolutor_id=None, buscar_ticket='', periodo=None,
     ids = list(db.execute(select(opciones.c.resolutor_id).distinct().order_by(
         opciones.c.resolutor_id)).scalars())
     return total, filas, periodos, ids
+
+
+
+def _consulta_tickets_agrupados(filtros, *, pagina=1, tamano=25, **kwargs):
+    # Ventanas sobre TODAS las acciones filtradas, antes de la paginación.
+    # ROW_NUMBER elige metadatos de la última acción de manera determinista.
+    d = _base(filtros, detalle=True, **kwargs)
+    c = d.c
+    w = dict(partition_by=c.Ticket_ID)
+    t = select(
+        c.Ticket_ID, c.Ticket_type, c.Prioridad, c.Estado, c.proyecto,
+        c.resolutor_id,
+        func.count().over(**w).label('acciones'),
+        func.sum(c.segundos).over(**w).label('segundos'),
+        func.min(c.Action_Start_Date).over(**w).label('primer_inicio'),
+        func.max(c.Action_End_Date).over(**w).label('ultimo_fin'),
+        func.min(c.resolutor_id).over(**w).label('resolutor_min'),
+        func.max(c.resolutor_id).over(**w).label('resolutor_max'),
+        func.min(c.proyecto).over(**w).label('proyecto_min'),
+        func.max(c.proyecto).over(**w).label('proyecto_max'),
+        func.row_number().over(**w, order_by=(c.Action_Start_Date.desc(), c.Report_Time_ID.desc())).label('rn'),
+        c.Action_Start_Date.label('ultima_accion'),
+    ).subquery('n1_tickets_agrupados')
+    return (select(*t.c).where(t.c.rn == 1)
+            .order_by(t.c.ultima_accion.desc(), t.c.Ticket_ID.asc())
+            .offset((pagina - 1) * tamano).limit(tamano))
+
+
+def explorar_agrupado(db, filtros, *, resolutor_id=None, buscar_ticket='', periodo=None,
+                      pagina=1, tamano=25, tipo_ticket=None):
+    kwargs = dict(resolutor_id=resolutor_id, buscar_ticket=buscar_ticket, periodo=periodo,
+                  tipo_ticket=tipo_ticket)
+    total = _agregar(db, _base(filtros, **kwargs))[0]
+    stmt = _consulta_tickets_agrupados(filtros, pagina=pagina, tamano=tamano, **kwargs)
+    filas = [dict(r) for r in db.execute(stmt).mappings()] if total['tickets'] else []
+    opciones = _base(filtros, resolutor_id=resolutor_id)
+    periodos = db.execute(select(opciones.c.anio, opciones.c.mes).distinct().order_by(
+        opciones.c.anio, opciones.c.mes)).all()
+    ids = list(db.execute(select(opciones.c.resolutor_id).distinct().order_by(
+        opciones.c.resolutor_id)).scalars())
+    # Opciones independientes del tipo elegido y de la búsqueda por ID.
+    tipos_base = _base(filtros, detalle=True, resolutor_id=resolutor_id, periodo=periodo)
+    tipo = func.ltrim(func.rtrim(tipos_base.c.Ticket_type))
+    tipos = list(db.execute(select(tipo).where(tipo.isnot(None), tipo != '').distinct().order_by(tipo)).scalars())
+    return total, filas, periodos, ids, tipos
+
+
+def detalle_ticket(db, filtros, *, ticket_id, resolutor_id=None, periodo=None,
+                   pagina=1, tamano=25, tipo_ticket=None):
+    kwargs = dict(ticket_id=ticket_id, resolutor_id=resolutor_id, periodo=periodo, tipo_ticket=tipo_ticket)
+    total = _agregar(db, _base(filtros, **kwargs))[0]
+    d = _base(filtros, detalle=True, **kwargs)
+    stmt = (select(*d.c).order_by(d.c.Action_Start_Date.desc(), d.c.Report_Time_ID.desc())
+            .offset((pagina - 1) * tamano).limit(tamano))
+    filas = [dict(r) for r in db.execute(stmt).mappings()] if total['acciones'] else []
+    return total, filas
