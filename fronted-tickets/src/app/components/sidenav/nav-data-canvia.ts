@@ -10,6 +10,11 @@ export const navbarDataCanvia = [
     label: 'Reporte Diario'
   },
   {
+    routeLink: 'n1-cedsp',
+    icon: 'groups',
+    label: 'N1 CEDSP'
+  },
+  {
     routeLink: 'tickets-report-times',
     icon: 'query_stats',
     label: 'Informes Mensuales'

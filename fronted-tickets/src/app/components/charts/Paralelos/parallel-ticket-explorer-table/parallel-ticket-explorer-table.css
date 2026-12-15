@@ -1309,3 +1309,59 @@ tbody td {
 .origin-label.origin-mixed { color: #12633F; }
 .origin-cell small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
 
+
+/* ==========================================
+   BUSCADOR LOCAL DE TICKETS
+   ========================================== */
+
+.local-search-toolbar {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.ticket-search {
+  width: 280px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ticket-search .resolver-search-input {
+  width: 100%;
+}
+
+.ticket-search .resolver-search-input input {
+  font-variant-numeric: tabular-nums;
+}
+
+.local-search-count {
+  margin-left: auto;
+}
+
+.detail-column,
+.detail-cell {
+  min-width: 110px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .local-search-toolbar {
+    gap: 12px;
+  }
+
+  .ticket-search {
+    flex: 1 1 240px;
+  }
+
+  .local-search-count {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .ticket-search {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}

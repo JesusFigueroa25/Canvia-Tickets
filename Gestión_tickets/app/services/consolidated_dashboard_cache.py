@@ -10,7 +10,13 @@ from app.core.config import settings
 
 logger = getLogger("uvicorn.error.canvia.consolidated_cache")
 _PHASE13 = frozenset({'incident_sla', 'requirement_sla', 'task_consolidated', 'change_consolidated'})
-_PHASE14 = frozenset({'requirement_manual_updates', 'tickets_ocupabilidad', 'tickets_report_times', 'requirement_ocupabilidad'})
+_PHASE14 = frozenset({
+    'requirement_manual_updates',
+    'tickets_ocupabilidad',
+    'tickets_report_times',
+    'requirement_ocupabilidad',
+    'n1_cedsp'
+})
 _PHASE15 = frozenset({'daily_report', 'home', 'requirement_categorization_audit'})
 _NAMESPACES = frozenset({'incident_consolidated', 'requirement_consolidated'}) | _PHASE13 | _PHASE14 | _PHASE15
 _VERSION = 'consolidated-aggregates-v1'

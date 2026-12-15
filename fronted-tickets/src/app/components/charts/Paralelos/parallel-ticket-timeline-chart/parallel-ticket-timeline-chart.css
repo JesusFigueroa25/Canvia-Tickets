@@ -1,0 +1,14 @@
+:host{display:block;min-width:0;color:#101828;font-family:inherit}
+.timeline-card{border:1px solid #D8E8DF;border-radius:14px;background:#FCFEFD;padding:16px;min-width:0}
+.toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar label{display:flex;flex:1 1 260px;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#475467;min-width:0}
+select,button{font:inherit;font-size:12px;border:1px solid #A8DCC2;border-radius:10px;background:#fff;color:#12633F;padding:9px 12px;max-width:100%;min-height:36px;box-sizing:border-box}
+button{cursor:pointer;font-weight:600;background:#F2FCF5}button:hover{background:#D1FAE5}button:focus-visible,select:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid #12633F;outline-offset:2px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.metrics div{background:#F2FAF5;border:1px solid #D8E8DF;border-radius:10px;padding:10px 12px;min-width:0}
+.metrics span{display:block;font-size:11px;color:#475467;margin-bottom:6px}.metrics strong{font-size:17px;color:#12633F;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:11px;color:#475467;margin-bottom:10px}.legend span{display:flex;gap:6px;align-items:center}.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;box-sizing:border-box}.base{background:#FF620F}.related{background:#16835B}.overlap{background:rgba(22,131,91,.15)}.peak{background:rgba(255,98,15,.18);border:1px dashed #FF620F}
+.scroll{overflow:auto;max-height:480px;border:1px solid #D8E8DF;border-radius:10px;background:#fff;scrollbar-color:#A8DCC2 #F3F8F5}.plot{position:relative;min-width:760px;width:100%}.plot canvas{display:block}
+.note,.empty{font-size:11px;line-height:1.6;color:#667085;margin:10px 0 0}.warning{color:#854D0E;background:#FFF8E6;border-radius:8px;padding:8px;margin-bottom:10px}
+.originals{margin-top:12px;font-size:12px;color:#12633F}.originals summary{cursor:pointer;font-weight:600}.original-scroll{overflow:auto;margin-top:8px;max-height:240px}.originals table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px;color:#344054}.originals th,.originals td{text-align:left;padding:8px;border-bottom:1px solid #D8E8DF}.originals th{background:#E7F3ED;position:sticky;top:0}
+@media(max-width:520px){.timeline-card{padding:10px}.toolbar button{width:100%}}

@@ -120,6 +120,14 @@ import { OcupabilityProjectChart } from './components/charts/Ocupability/ocupabi
 import { OcupabilityResolverTable } from './components/charts/Ocupability/ocupability-resolver-table/ocupability-resolver-table';
 import { OcupabilityProjectTable } from './components/charts/Ocupability/ocupability-project-table/ocupability-project-table';
 import { OcupabilityReport } from './components/charts/Ocupability/ocupability-report/ocupability-report';
+import { ParallelTicketTimelineChart } from './components/charts/Paralelos/parallel-ticket-timeline-chart/parallel-ticket-timeline-chart';
+import { N1Cedsp } from './components/pages/n1-cedsp/n1-cedsp';
+import { N1CedspMonthlySummaryChart } from './components/charts/N1CEDSP/n1-cedsp-monthly-summary-chart/n1-cedsp-monthly-summary-chart';
+import { N1CedspResolverChart } from './components/charts/N1CEDSP/n1-cedsp-resolver-chart/n1-cedsp-resolver-chart';
+import { N1CedspResolverTable } from './components/charts/N1CEDSP/n1-cedsp-resolver-table/n1-cedsp-resolver-table';
+import { N1CedspTicketExplorer } from './components/charts/N1CEDSP/n1-cedsp-ticket-explorer/n1-cedsp-ticket-explorer';
+import { N1CedspProjectChart } from './components/charts/N1CEDSP/n1-cedsp-project-chart/n1-cedsp-project-chart';
+import { N1CedspProjectTable } from './components/charts/N1CEDSP/n1-cedsp-project-table/n1-cedsp-project-table';
 
 @NgModule({
   declarations: [
@@ -232,7 +240,15 @@ import { OcupabilityReport } from './components/charts/Ocupability/ocupability-r
     OcupabilityProjectChart,
     OcupabilityResolverTable,
     OcupabilityProjectTable,
-    OcupabilityReport 
+    OcupabilityReport,
+    ParallelTicketTimelineChart,
+    N1Cedsp,
+    N1CedspMonthlySummaryChart,
+    N1CedspResolverChart,
+    N1CedspResolverTable,
+    N1CedspTicketExplorer,
+    N1CedspProjectChart,
+    N1CedspProjectTable,
   ],
   imports: [
     BrowserAnimationsModule,

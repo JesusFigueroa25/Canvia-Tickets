@@ -760,3 +760,14 @@ button:focus-visible,
 .origin-list-cell { min-width: 130px; }
 .origin-entry + .origin-entry { margin-top: 8px; }
 .origin-entry small { margin-top: 3px; }
+
+/* Línea de tiempo: generación bajo demanda, dentro del diálogo existente. */
+.timeline-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.timeline-header > div { flex: 1 1 240px; min-width: 0; }
+.timeline-header .note { margin-bottom: 0; }
+.timeline-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid #12633F; border-radius: 10px; background: #12633F; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.timeline-button mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.timeline-button:hover:not(:disabled) { background: #0D5034; }
+.timeline-button:disabled { opacity: .5; cursor: not-allowed; }
+.timeline-block app-parallel-ticket-timeline-chart { display: block; margin-top: 16px; }
+@media(max-width: 520px) { .timeline-button { width: 100%; } }

@@ -294,6 +294,7 @@ dashboard_cache = DashboardCache(
         'task_consolidated': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'change_consolidated': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'tickets_report_times': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
+        'n1_cedsp': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'tickets_ocupabilidad': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'requirement_ocupabilidad': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'requirement_manual_updates': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,

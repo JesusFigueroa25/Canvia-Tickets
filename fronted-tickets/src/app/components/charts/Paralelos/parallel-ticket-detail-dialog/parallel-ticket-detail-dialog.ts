@@ -24,6 +24,7 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   readonly formatearDuracion = duracionParalela;
   readonly identificarEvidencia = (_: number, e: TicketsParallelEvidenceItem) => JSON.stringify([e.rol, e.report_time_id]);
   expandidos = new Set<number>();
+  mostrarLineaTiempo = false;
   private finalizado = false;
   private focoAnterior: HTMLElement | null = null;
 
@@ -31,6 +32,7 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos'] || changes['ticket']) {
       this.expandidos.clear();
+      this.mostrarLineaTiempo = false;
       this.origenesPorCoincidencia = (this.datos?.coincidencias ?? []).map(c => ({
         seleccionado: origenesCruce(c.evidencia, 'Seleccionado'),
         relacionado: origenesCruce(c.evidencia, 'Relacionado'),
@@ -42,6 +44,11 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     if (!elemento || elemento.open) return;
     this.focoAnterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     elemento.showModal();
+  }
+  alternarLineaTiempo(): void {
+    if (!this.cargando && !this.error && this.datos?.coincidencias.length) {
+      this.mostrarLineaTiempo = !this.mostrarLineaTiempo;
+    }
   }
   alternarEvidencia(indice: number): void {
     if (this.expandidos.has(indice)) this.expandidos.delete(indice);
@@ -67,4 +74,3 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     this.pantallaCompleta = !this.pantallaCompleta;
   }
 }
-

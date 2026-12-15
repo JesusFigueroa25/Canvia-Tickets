@@ -1,0 +1,121 @@
+<article class="chart-card canvia-chart-v2">
+
+  <!-- ENCABEZADO -->
+  <header class="chart-header canvia-chart-header-v2">
+
+    <div class="header-content">
+      <div class="title-row">
+        <span class="title-accent"></span>
+
+        <div>
+          <h3>Horas Registradas por Proyecto y Mes</h3>
+
+          <p>
+            Evolución de las horas invertidas en la
+            atención de tickets e intervenciones por proyecto.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTRO VISUAL POR PROYECTO -->
+    <div class="chart-controls">
+      <label for="n1-cedsp-project-select" class="control-label">
+        Proyecto
+      </label>
+
+      <select id="n1-cedsp-project-select" [value]="proyectoActivo" [disabled]="cargando || !datos?.filas?.length"
+        (change)="seleccionarProyecto($event)">
+        <option value="" [selected]="!proyectoActivo">
+          Todos los proyectos (Top {{ limite }})
+        </option>
+
+        <option *ngFor="let serie of rankingCompleto" [value]="serie.nombre" [selected]="serie.nombre === proyectoActivo">
+          {{ nombreVisibleProyecto(serie.nombre) }}
+        </option>
+      </select>
+    </div>
+
+  </header>
+
+  <!-- RESUMEN -->
+  <div class="summary-grid" *ngIf="datos && !cargando && !error">
+
+    <div class="summary-item">
+      <span>Proyectos mostrados</span>
+      <strong>
+        {{ formatearNumero(totalProyectosVisibles) }}
+      </strong>
+    </div>
+
+    <div class="summary-item">
+      <span>{{ proyectoActivo ? 'Tiempo del proyecto' : 'Tiempo del ranking' }}</span>
+      <strong class="hours-highlight">
+        {{ formatearTiempo(totalSegundosVisibles, totalHorasVisibles) }}
+      </strong>
+    </div>
+
+    <div class="summary-item">
+      <span>Meses disponibles</span>
+      <strong>
+        {{ formatearNumero(totalMeses) }}
+      </strong>
+    </div>
+
+  </div>
+
+  <!-- GRÁFICO -->
+  <div class="chart-area">
+
+    <div class="chart-scroll" *ngIf="!cargando && !error && !sinDatos">
+      <div class="chart-viewport" [style.min-width.px]="anchoMinimoGrafico">
+        <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"
+          aria-label="Horas registradas por proyecto y mes"></canvas>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div class="chart-state" *ngIf="cargando" role="status">
+      <span class="loading-spinner"></span>
+      <span>Actualizando horas por proyecto...</span>
+    </div>
+
+    <!-- ERROR -->
+    <div class="chart-state error-state" *ngIf="!cargando && error" role="alert">
+      <strong>No se pudo cargar el gráfico</strong>
+      <span>{{ error }}</span>
+      <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+
+    <!-- SIN DATOS -->
+    <div class="chart-state" *ngIf="!cargando && !error && sinDatos">
+      <strong>Sin datos disponibles</strong>
+
+      <span>
+        No existen registros para los filtros seleccionados.
+      </span>
+    </div>
+
+  </div>
+
+  <!-- PIE -->
+  <footer class="chart-footer">
+
+    <span>
+      Período: {{ textoPeriodo }}
+    </span>
+
+    <span>
+      {{ proyectoActivo ? 'Proyecto seleccionado' : 'Top ' + limite + ' proyectos por horas totales' }}.
+    </span>
+
+  </footer>
+
+  <div class="methodology-note">
+    Las horas corresponden a las acciones registradas
+    y se agrupan según el mes de inicio de intervención.
+    El selector de proyecto modifica solamente este gráfico.
+  </div>
+
+</article>
+
