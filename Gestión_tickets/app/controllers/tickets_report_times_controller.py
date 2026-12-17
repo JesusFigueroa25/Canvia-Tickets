@@ -233,7 +233,8 @@ from pydantic import ValidationError
 from app.schemas.tickets_report_times_schema import (
     TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut,
     TicketsOcupabilidadKPIOut, TicketsOcupabilidadTablaOut,
-    TicketsOcupabilidadGraficoOut,
+    TicketsOcupabilidadGraficoOut, TicketsOcupabilidadTicketsOut,
+    TicketsOcupabilidadIntervencionesOut,
 )
 
 
@@ -244,10 +245,11 @@ def _filtros_ocupabilidad(
     periodo: str | None = Query(default=None, pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])$"),
     proyectos: list[str] | None = Query(default=None),
     todos_proyectos: bool = False,
+    prioridad: str | None = Query(default=None, max_length=30),
 ) -> TicketsOcupabilidadFiltros:
     try:
         return TicketsOcupabilidadFiltros(desde=desde, hasta=hasta, grupo_resolutor=grupo_resolutor,
-                                          periodo=periodo, proyectos=proyectos or [], todos_proyectos=todos_proyectos)
+                                          periodo=periodo, proyectos=proyectos or [], todos_proyectos=todos_proyectos, prioridad=prioridad)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors(include_context=False, include_input=False, include_url=False)) from exc
 
@@ -265,10 +267,8 @@ def obtener_filtros_ocupabilidad(
     grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS",
     db: Session = Depends(get_sqlserver_db),
 ):
-    return cached_consolidated_read(
-        db, 'tickets_ocupabilidad', 'obtener_filtros_ocupabilidad', None, {'grupo_resolutor': grupo_resolutor},
-        lambda: tickets_report_times_service.obtener_opciones_ocupabilidad(db),
-    )
+    # Catálogo ampliado: evitar respuestas antiguas sin prioridades hasta revisar caché.
+    return tickets_report_times_service.obtener_opciones_ocupabilidad(db)
 
 
 @router.get("/ocupabilidad/kpis-ocupabilidad", response_model=TicketsOcupabilidadKPIOut)
@@ -276,6 +276,8 @@ def obtener_kpis_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
+    if filtros.prioridad:
+        return tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros)
     return cached_consolidated_read(
         db, 'tickets_ocupabilidad', 'obtener_kpis_ocupabilidad', filtros, {},
         lambda: tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros),
@@ -287,6 +289,8 @@ def obtener_volumen_mensual_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
+    if filtros.prioridad:
+        return tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros)
     return cached_consolidated_read(
         db, 'tickets_ocupabilidad', 'obtener_volumen_mensual_ocupabilidad', filtros, {},
         lambda: tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros),
@@ -336,3 +340,26 @@ def obtener_ocupabilidad_proyectos_grafico(
 ):
     return tickets_report_times_service.obtener_grafico_ocupabilidad(db, filtros, 'proyecto', limite, cache_dashboard=True)
 
+
+
+
+@router.get("/ocupabilidad/tickets", response_model=TicketsOcupabilidadTicketsOut)
+def obtener_tickets_ocupabilidad(
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    buscar_ticket: str = Query(default="", max_length=20),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    return tickets_report_times_service.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket)
+
+
+@router.get("/ocupabilidad/tickets/{ticket_id}/intervenciones", response_model=TicketsOcupabilidadIntervencionesOut)
+def obtener_intervenciones_ocupabilidad(
+    ticket_id: str,
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    if not ticket_id or len(ticket_id) > 20:
+        raise HTTPException(status_code=422, detail="Ticket ID inválido")
+    return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id)

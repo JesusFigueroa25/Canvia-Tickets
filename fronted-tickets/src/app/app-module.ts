@@ -128,6 +128,7 @@ import { N1CedspResolverTable } from './components/charts/N1CEDSP/n1-cedsp-resol
 import { N1CedspTicketExplorer } from './components/charts/N1CEDSP/n1-cedsp-ticket-explorer/n1-cedsp-ticket-explorer';
 import { N1CedspProjectChart } from './components/charts/N1CEDSP/n1-cedsp-project-chart/n1-cedsp-project-chart';
 import { N1CedspProjectTable } from './components/charts/N1CEDSP/n1-cedsp-project-table/n1-cedsp-project-table';
+import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupability-ticket-explorer/ocupability-ticket-explorer';
 
 @NgModule({
   declarations: [
@@ -249,6 +250,7 @@ import { N1CedspProjectTable } from './components/charts/N1CEDSP/n1-cedsp-projec
     N1CedspTicketExplorer,
     N1CedspProjectChart,
     N1CedspProjectTable,
+    OcupabilityTicketExplorer
   ],
   imports: [
     BrowserAnimationsModule,

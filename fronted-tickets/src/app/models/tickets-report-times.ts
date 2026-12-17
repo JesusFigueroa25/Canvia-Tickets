@@ -199,6 +199,7 @@ export interface TicketsReportTimesExploradorDialogData {
 export type OcupabilidadGranularidad = 'semanal' | 'mensual';
 export type OcupabilidadDimension = 'resolutor' | 'proyecto';
 export interface TicketsOcupabilidadFiltros {
+  prioridad?: string;
   desde?: string;
   hasta?: string;
   grupo_resolutor?: 'BASE DE DATOS Y EBS';
@@ -218,6 +219,7 @@ export interface TicketsOcupabilidadFiltrosOut {
   proyectos: string[];
   periodos: string[];
   semanas: TicketsOcupabilidadSemana[];
+  prioridades: string[];
 }
 export interface TicketsOcupabilidadKPIOut {
   total_tickets: number;
@@ -266,3 +268,75 @@ export interface TicketsOcupabilidadGraficoOut {
   horas_total_filtrado: number;
 }
 
+// Explorador de Ocupabilidad: solo Report Times, sin regularizaciones.
+export interface TicketsOcupabilidadConsultaExplorador {
+  pagina: number;
+  tamano: number;
+  buscar_ticket: string;
+}
+
+export interface TicketsOcupabilidadExploradorResumen {
+  tickets_distintos: number;
+  intervenciones: number;
+  resolutores_distintos: number;
+  segundos_totales: number;
+  minutos_totales: number;
+  horas_totales: number;
+}
+
+export interface TicketsOcupabilidadTicketMetadatos {
+  Ticket_ID: string;
+  Ticket_type: string | null;
+  Fecha_Creacion: string;
+  Proyecto: string | null;
+  Categorizacion_Nivel_1: string | null;
+  Categorizacion_Nivel_2: string | null;
+  Categorizacion_Nivel_3: string | null;
+  Autor_created: string | null;
+  Grupo_Resolutor: string | null;
+  Prioridad: string | null;
+  Descripcion: string | null;
+  Estado: string | null;
+  Motivo: string | null;
+}
+
+/** Una fila por Ticket_ID; tiempos acumulados de las acciones filtradas. */
+export interface TicketsOcupabilidadTicketItem extends TicketsOcupabilidadTicketMetadatos {
+  Report_Time_ID_Representante: number;
+  Total_Intervenciones: number;
+  Total_Resolutores: number;
+  Segundos_Totales: number;
+  Minutos_Totales: number;
+  Horas_Totales: number;
+  Primera_Accion: string;
+  Ultimo_Inicio: string;
+}
+
+/** Una fila por Report_Time_ID; se conservan los tiempos originales. */
+export interface TicketsOcupabilidadIntervencion extends TicketsOcupabilidadTicketMetadatos {
+  Report_Time_ID: number;
+  Resolutor_Apellido: string | null;
+  Resolutor_Nombre: string | null;
+  Nombre_Resolutor: string | null;
+  Action_Start_Date: string;
+  Action_End_Date: string | null;
+  Segundos: number | null;
+  Minutos: number | null;
+  Horas: number;
+  Segundos_Calculo: number;
+}
+
+export interface TicketsOcupabilidadTicketsOut {
+  resumen: TicketsOcupabilidadExploradorResumen;
+  items: TicketsOcupabilidadTicketItem[];
+  total: number;
+  pagina: number;
+  tamano: number;
+  total_paginas: number;
+}
+
+export interface TicketsOcupabilidadIntervencionesOut {
+  ticket_id: string;
+  resumen: TicketsOcupabilidadExploradorResumen;
+  items: TicketsOcupabilidadIntervencion[];
+}

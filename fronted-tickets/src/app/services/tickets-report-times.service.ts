@@ -7,7 +7,8 @@ import { TicketsReportTimesExploradorOut,
   TicketsReportTimesResolverMatriz, TicketsReportTimesProjectMatriz } from '../models/tickets-report-times';
 
 import { TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
-  TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut } from '../models/tickets-report-times';
+  TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut,
+  TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut, TicketsOcupabilidadIntervencionesOut } from '../models/tickets-report-times';
 
 @Injectable({
   providedIn: 'root'
@@ -199,6 +200,8 @@ export class TicketsReportTimesService {
     if (f.desde) p = p.set('desde', f.desde);
     if (f.hasta) p = p.set('hasta', f.hasta);
     if (f.periodo) p = p.set('periodo', f.periodo);
+    const prioridad = f.prioridad?.trim();
+    if (prioridad) p = p.set('prioridad', prioridad);
     if (!todos) for (const proyecto of proyectos) p = p.append('proyectos', proyecto);
     return p;
   }
@@ -230,5 +233,18 @@ export class TicketsReportTimesService {
   obtenerOcupabilidadProyectosGrafico(f: TicketsOcupabilidadFiltros): Observable<TicketsOcupabilidadGraficoOut> {
     return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos-grafico`, { params: this.parametrosOcupabilidad(f) });
   }
-}
 
+  obtenerTicketsOcupabilidad(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaExplorador): Observable<TicketsOcupabilidadTicketsOut> {
+    let params = this.parametrosOcupabilidad(f)
+      .set('pagina', String(q.pagina)).set('tamano', String(q.tamano));
+    const buscar = q.buscar_ticket.trim();
+    if (buscar) params = params.set('buscar_ticket', buscar);
+    return this.http.get<TicketsOcupabilidadTicketsOut>(`${this.ocupabilidadUrl}/tickets`, { params });
+  }
+
+  obtenerIntervencionesOcupabilidad(f: TicketsOcupabilidadFiltros, ticketId: string): Observable<TicketsOcupabilidadIntervencionesOut> {
+    return this.http.get<TicketsOcupabilidadIntervencionesOut>(
+      `${this.ocupabilidadUrl}/tickets/${encodeURIComponent(ticketId)}/intervenciones`,
+      { params: this.parametrosOcupabilidad(f) });
+  }
+}

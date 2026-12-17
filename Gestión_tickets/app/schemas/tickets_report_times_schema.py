@@ -190,6 +190,7 @@ from pydantic import model_validator
 
 
 class TicketsOcupabilidadFiltros(BaseModel):
+    prioridad: str | None = Field(default=None, max_length=30)
     desde: date | None = None
     hasta: date | None = None
     grupo_resolutor: Literal["BASE DE DATOS Y EBS"] = "BASE DE DATOS Y EBS"
@@ -209,6 +210,7 @@ class TicketsOcupabilidadFiltros(BaseModel):
         if any(len(p) > 200 for p in self.proyectos):
             raise ValueError("Un proyecto supera 200 caracteres")
         self.proyectos = list(dict.fromkeys(p.strip() for p in self.proyectos if p.strip()))
+        self.prioridad = (self.prioridad or "").strip() or None
         return self
 
 
@@ -225,6 +227,7 @@ class TicketsOcupabilidadFiltrosOut(BaseModel):
     proyectos: list[str]
     periodos: list[str]
     semanas: list[TicketsOcupabilidadSemana]
+    prioridades: list[str] = Field(default_factory=list)
 
 
 class TicketsOcupabilidadKPIOut(BaseModel):
@@ -269,3 +272,68 @@ class TicketsOcupabilidadGraficoOut(BaseModel):
     segundos_total_filtrado: float
     horas_total_filtrado: float
 
+
+
+# Explorador original: solo Report Times, sin regularizaciones.
+class TicketsOcupabilidadExploradorResumen(BaseModel):
+    tickets_distintos: int
+    intervenciones: int
+    resolutores_distintos: int
+    segundos_totales: float
+    minutos_totales: float
+    horas_totales: float
+
+
+class TicketsOcupabilidadTicketMetadatos(BaseModel):
+    Ticket_ID: str
+    Ticket_type: str | None = None
+    Fecha_Creacion: datetime
+    Proyecto: str | None = None
+    Categorizacion_Nivel_1: str | None = None
+    Categorizacion_Nivel_2: str | None = None
+    Categorizacion_Nivel_3: str | None = None
+    Autor_created: str | None = None
+    Grupo_Resolutor: str | None = None
+    Prioridad: str | None = None
+    Descripcion: str | None = None
+    Estado: str | None = None
+    Motivo: str | None = None
+
+
+class TicketsOcupabilidadTicketItem(TicketsOcupabilidadTicketMetadatos):
+    Report_Time_ID_Representante: int
+    Total_Intervenciones: int
+    Total_Resolutores: int
+    Segundos_Totales: float
+    Minutos_Totales: float
+    Horas_Totales: float
+    Primera_Accion: datetime
+    Ultimo_Inicio: datetime
+
+
+class TicketsOcupabilidadIntervencion(TicketsOcupabilidadTicketMetadatos):
+    Report_Time_ID: int
+    Resolutor_Apellido: str | None = None
+    Resolutor_Nombre: str | None = None
+    Nombre_Resolutor: str | None = None
+    Action_Start_Date: datetime
+    Action_End_Date: datetime | None = None
+    Segundos: float | None = None
+    Minutos: float | None = None
+    Horas: float
+    Segundos_Calculo: float
+
+
+class TicketsOcupabilidadTicketsOut(BaseModel):
+    resumen: TicketsOcupabilidadExploradorResumen
+    items: list[TicketsOcupabilidadTicketItem]
+    total: int
+    pagina: int
+    tamano: int
+    total_paginas: int
+
+
+class TicketsOcupabilidadIntervencionesOut(BaseModel):
+    ticket_id: str
+    resumen: TicketsOcupabilidadExploradorResumen
+    items: list[TicketsOcupabilidadIntervencion]

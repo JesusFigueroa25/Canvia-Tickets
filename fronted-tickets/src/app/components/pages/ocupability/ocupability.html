@@ -10,6 +10,7 @@
       <button type="button" (click)="irASeccion('oc-resumen')">Resumen Ejecutivo</button>
       <button type="button" (click)="irASeccion('oc-resolutor')">Resolutor</button>
       <button type="button" (click)="irASeccion('oc-proyecto')">Proyecto</button>
+      <button type="button" (click)="irASeccion('oc-explorador')">Explorador de Tickets</button>
       <button mat-flat-button type="button" class="canvia-hero-action oc-report-download"
         [disabled]="!puedeDescargarReporteOcupabilidad" (click)="descargarReporteOcupabilidad()">
         <mat-icon>download</mat-icon>{{ exportandoReporteOcupabilidad ? 'Generando reporte…' : 'Descargar reporte' }}
@@ -55,6 +56,20 @@
           <mat-select [value]="grupo" aria-label="Grupo resolutor"
             panelClass="canvia-tokens canvia-filter-panel"><mat-option
               [value]="grupo">{{grupo}}</mat-option></mat-select>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
+      <div class="filter-field">
+        <label for="oc-prioridad">Prioridad</label>
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project"
+          subscriptSizing="dynamic">
+          <mat-select id="oc-prioridad" [value]="prioridad" (selectionChange)="prioridad=$event.value"
+            aria-label="Prioridad" panelClass="canvia-tokens canvia-filter-panel">
+            <mat-option value="">Todas las prioridades</mat-option>
+            <ng-container *ngFor="let p of filtros.datos?.prioridades ?? []">
+              <mat-option *ngIf="p !== 'Sin especificar'" [value]="p">{{p}}</mat-option>
+            </ng-container>
+          </mat-select>
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
@@ -204,6 +219,25 @@
           (reintentar)="cargarGraficoProyecto()"></app-ocupability-project-chart>
       </div>
 
+    </section>
+    <section class="oc-section" id="oc-explorador">
+      <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset">
+        <h2>Explorador de Tickets</h2>
+        <p>Tickets únicos y tiempos originales de sus intervenciones, sin regularizaciones manuales.</p>
+      </header>
+      <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
+        <app-ocupability-ticket-explorer
+          [datos]="explorador.datos" [consulta]="consultaExplorador"
+          [cargando]="filtros.cargando || explorador.cargando" [error]="explorador.error"
+          [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
+          [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
+          [pantallaCompletaActiva]="graficoExpandido === 'oc-ticket-explorer'"
+          (cambio)="cambiarConsultaExplorador($event)" (reintentar)="cargarExplorador()"
+          (verDetalle)="abrirDetalleExplorador($event)" (cerrarDetalle)="cerrarDetalleExplorador()"
+          (reintentarDetalle)="reintentarDetalleExplorador()"
+          (pantallaCompletaSolicitada)="alternarPantallaCompleta(ticketExplorerFs)">
+        </app-ocupability-ticket-explorer>
+      </div>
     </section>
     <p class="filter-note scope-note">Las horas registradas no representan asistencia, jornada contractual ni porcentaje
       de ocupación.</p>

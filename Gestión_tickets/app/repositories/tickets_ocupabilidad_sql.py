@@ -218,7 +218,7 @@ def _literal_personal(valor: str) -> str:
     return "N'" + valor.replace("'", "''") + "'"
 
 
-def _base_personal(con_proyectos=False):
+def _personal_cte():
     # El motor de Fase 2.2 permanece intacto. Filtrar su salida efectiva
     # antes de TODAS las agregaciones, no solo la dimensión de resolutor.
     # La colación coincide con la normalización de ambos orígenes.
@@ -228,24 +228,45 @@ def _base_personal(con_proyectos=False):
         for alias in (nombre, *aliases)
     ]
     padron = "\n    UNION ALL ".join(filas)
-    where = 'WHERE e.Proyecto IN :proyectos' if con_proyectos else ''
-    return f"""WITH Personal(Alias, Resolutor) AS (
+    return f"""Personal(Alias, Resolutor) AS (
     {padron}
-), Base AS (
+)"""
+
+
+def _prioridad(expr):
+    return f"COALESCE(NULLIF(LTRIM(RTRIM({expr})),N''),N'Sin especificar') COLLATE DATABASE_DEFAULT"
+
+
+def _base_personal(con_proyectos=False, *, con_prioridad=False, incluir_prioridad=False):
+    # La conciliación precede a cualquier filtro de prioridad. Sin filtro,
+    # mantener la consulta histórica salvo el catálogo de opciones.
+    incluir_prioridad = incluir_prioridad or con_prioridad
+    prioridad = _prioridad('r.Prioridad')
+    columna = f', {prioridad} AS Prioridad' if incluir_prioridad else ''
+    joins = """LEFT JOIN #cv_oc_decision m ON e.Fuente='MANUAL_UPDATES' AND e.Evento_ID=m.Actualizacion_ID
+    LEFT JOIN dbo.tickets_report_times r ON r.Report_Time_ID=CASE WHEN e.Fuente='REPORT_TIMES' THEN e.Evento_ID ELSE m.IdCandidato END""" if incluir_prioridad else ''
+    condiciones = []
+    if con_proyectos:
+        condiciones.append('e.Proyecto IN :proyectos')
+    if con_prioridad:
+        condiciones.append(f'({prioridad}) = :prioridad')
+    where = 'WHERE ' + ' AND '.join(condiciones) if condiciones else ''
+    return f"""WITH {_personal_cte()}, Base AS (
     SELECT e.Fuente, e.Evento_ID, e.Ticket_ID,
            CAST(p.Resolutor AS nvarchar(301)) COLLATE Latin1_General_100_CI_AI AS Resolutor,
-           e.Proyecto, e.Dia, e.Segundos
+           e.Proyecto, e.Dia, e.Segundos{columna}
     FROM #cv_oc_base e
     INNER JOIN Personal p
       ON e.Resolutor COLLATE Latin1_General_100_CI_AI = p.Alias COLLATE Latin1_General_100_CI_AI
+    {joins}
     {where}
 )"""
 
 
-def construir_consulta(tipo, *, con_proyectos=False, dimension=None, granularidad='mensual'):
-    base = _base_personal(con_proyectos)
+def construir_consulta(tipo, *, con_proyectos=False, con_prioridad=False, dimension=None, granularidad='mensual'):
+    base = _base_personal(con_proyectos, con_prioridad=con_prioridad, incluir_prioridad=tipo == 'opciones')
     if tipo == 'opciones':
-        final = 'SELECT Proyecto AS proyecto, MIN(Dia) AS fecha_min, MAX(Dia) AS fecha_max FROM Base GROUP BY Proyecto ORDER BY Proyecto'
+        final = 'SELECT Proyecto AS proyecto, MIN(Dia) AS fecha_min, MAX(Dia) AS fecha_max, Prioridad AS prioridad FROM Base GROUP BY GROUPING SETS ((Proyecto),(Prioridad)) ORDER BY Proyecto, Prioridad'
     elif tipo == 'volumen':
         final = '''SELECT YEAR(Dia) AS anio, MONTH(Dia) AS mes, COUNT(DISTINCT Ticket_ID) AS tickets,
           COUNT_BIG(*) AS acciones, SUM(Segundos) AS segundos FROM Base GROUP BY YEAR(Dia),MONTH(Dia) ORDER BY anio,mes'''
@@ -272,8 +293,11 @@ def consultar(db: Session, filtros, tipo: str, *, aplicar_periodo=True, semana_d
     if desde >= hasta:
         return []
     proyectos = [] if filtros.todos_proyectos else list(dict.fromkeys(filtros.proyectos))
-    sql = text(construir_consulta(tipo, con_proyectos=bool(proyectos), dimension=dimension, granularidad=granularidad))
+    prioridad = getattr(filtros, "prioridad", None)
+    sql = text(construir_consulta(tipo, con_proyectos=bool(proyectos), con_prioridad=bool(prioridad), dimension=dimension, granularidad=granularidad))
     params = {'grupo':filtros.grupo_resolutor,'grupo_n1':GRUPO_N1,'desde':desde,'hasta_exclusiva':hasta,'ventana':VENTANA_SEGUNDOS}
+    if prioridad:
+        params['prioridad'] = prioridad
     if proyectos:
         sql = sql.bindparams(bindparam('proyectos', expanding=True))
         params['proyectos'] = proyectos
@@ -291,4 +315,5 @@ def consultar(db: Session, filtros, tipo: str, *, aplicar_periodo=True, semana_d
         raise
     db.execute(text(_LIMPIEZA + '\nSET NOCOUNT OFF;'))
     return filas
+
 

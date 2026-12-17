@@ -451,10 +451,17 @@ def obtener_opciones_ocupabilidad(db: Session):
             domingo = lunes + timedelta(days=6)
             semanas.append({"desde": lunes, "hasta": domingo, "periodos": _ocup_meses(lunes, domingo)})
             lunes += timedelta(days=7)
+    # El catálogo contiene tanto prioridades efectivas como originales del explorador.
+    # Agrupar variantes de mayúsculas para no ofrecer dos filtros equivalentes en SQL CI.
+    prioridades = {}
+    for r in [*filas, *repository.obtener_prioridades_explorador_ocupabilidad(db, filtros)]:
+        if r.get("prioridad"):
+            prioridades.setdefault(r["prioridad"].casefold(), r["prioridad"])
     return {
         "fecha_min": desde, "fecha_max": hasta,
         "grupos_resolutores": [filtros.grupo_resolutor],
-        "proyectos": [r["proyecto"] for r in filas],
+        "proyectos": list(dict.fromkeys(r["proyecto"] for r in filas if r.get("proyecto") is not None)),
+        "prioridades": sorted(prioridades.values(), key=str.casefold),
         "periodos": _ocup_meses(desde, hasta), "semanas": semanas,
     }
 
@@ -543,7 +550,7 @@ def _cargar_dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_
 
 
 def _dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde, *, cache_dashboard=False):
-    if not cache_dashboard:
+    if not cache_dashboard or getattr(filtros, "prioridad", None):
         return _cargar_dimension_ocupabilidad(db, filtros, dimension, granularidad, semana_desde)
     return cached_consolidated_read(
         db, 'tickets_ocupabilidad', 'dimension_agregada', filtros,
@@ -592,3 +599,39 @@ def obtener_grafico_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltro
     return {"periodos": periodos, "series": series, "limite": limite, "total_entidades": len(nombres),
             "horas_total_filtrado": _ocup_horas(total), "segundos_total_filtrado": _ocup_segundos(total)}
 
+
+
+
+def _resumen_explorador(tickets, intervenciones, resolutores, segundos):
+    segundos = _ocup_decimal(segundos)
+    return dict(tickets_distintos=int(tickets or 0), intervenciones=int(intervenciones or 0),
+                resolutores_distintos=int(resolutores or 0), segundos_totales=_ocup_segundos(segundos),
+                minutos_totales=_ocup_numero(segundos / Decimal(60)), horas_totales=_ocup_horas(segundos))
+
+
+def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket=''):
+    filas = repository.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket)
+    primero = filas[0] if filas else {}
+    resumen = _resumen_explorador(primero.get('resumen_tickets'), primero.get('resumen_intervenciones'),
+                                primero.get('resumen_resolutores'), primero.get('resumen_segundos'))
+    items = []
+    for fila in filas:
+        if fila.get('Ticket_ID') is None:
+            continue
+        item = {k: v for k, v in fila.items() if not k.startswith('resumen_')}
+        segundos = _ocup_decimal(item['Segundos_Totales'])
+        item.update(Segundos_Totales=_ocup_segundos(segundos), Minutos_Totales=_ocup_numero(segundos / Decimal(60)),
+                    Horas_Totales=_ocup_horas(segundos))
+        items.append(item)
+    total = resumen['tickets_distintos']
+    return dict(resumen=resumen, items=items, total=total, pagina=pagina, tamano=tamano,
+                total_paginas=(total + tamano - 1) // tamano)
+
+
+def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
+    filas = repository.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id)
+    segundos = sum((_ocup_decimal(r['Segundos_Calculo']) for r in filas), Decimal(0))
+    resumen = _resumen_explorador(len({r['Ticket_ID'] for r in filas}), len(filas),
+                                len({r['ResolutorCanonico'] for r in filas}), segundos)
+    return dict(ticket_id=ticket_id, resumen=resumen,
+                items=[{k:v for k,v in r.items() if k != 'ResolutorCanonico'} for r in filas])

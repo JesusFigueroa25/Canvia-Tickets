@@ -783,11 +783,11 @@
 }
 
 .filters-form.canvia-filter-form {
-  grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(180px, 1.15fr) minmax(210px, 1.25fr) minmax(190px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 
 .canvia-filter-form .filter-actions {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 @media(max-width:1200px) {
