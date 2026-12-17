@@ -1,9 +1,7 @@
-
 <article class="table-card canvia-table-v3" #tablaFs>
 
   <!-- PANTALLA COMPLETA -->
-  <button type="button" class="fullscreen-button"
-    (click)="alternarPantallaCompleta()"
+  <button type="button" class="fullscreen-button" (click)="alternarPantallaCompleta()"
     [attr.aria-label]="expandida ? 'Salir de pantalla completa' : 'Ampliar explorador'">
 
     <mat-icon>
@@ -15,69 +13,77 @@
   <!-- ENCABEZADO -->
   <header class="table-header">
 
-    <div class="header-content title-row">
-      <span class="title-accent" aria-hidden="true"></span>
-
-      <div>
-        <h3>Explorador de Tickets en Paralelo</h3>
-        <p>
-          Tickets propios con atención simultánea registrada por su
-          resolutor, de forma directa o mediante tareas propias.
-        </p>
-      </div>
-    </div>
 
     <label class="type-control">
       Tipo de ticket
 
-      <select
-        [value]="tipo ?? ''"
-        [disabled]="controlesDeshabilitados"
-        (change)="cambiarTipo($event)">
+      <select [value]="tipo ?? ''" [disabled]="controlesDeshabilitados" (change)="cambiarTipo($event)">
 
         <option value="">Todos los tipos</option>
         <option value="Incident">Incidentes</option>
         <option value="Service Request">Requerimientos</option>
 
       </select>
+
     </label>
 
-  </header>
+    <!-- BUSCADORES -->
+    <div class="local-search-toolbar">
 
-  <!-- BUSCADORES -->
-  <div class="local-search-toolbar">
+      <!-- BUSCADOR DE RESOLUTOR -->
+      <div class="resolver-search">
 
-    <!-- BUSCADOR DE RESOLUTOR -->
-    <div class="resolver-search">
+        <label for="buscar-resolutor-paralelo">
+          Buscar resolutor
+        </label>
 
-      <label for="buscar-resolutor-paralelo">
-        Buscar resolutor
-      </label>
+        <div class="resolver-search-actions">
 
-      <div class="resolver-search-actions">
+          <div class="resolver-search-input">
+
+            <mat-icon>search</mat-icon>
+
+            <input id="buscar-resolutor-paralelo" type="text" placeholder="Nombre del resolutor..." autocomplete="off"
+              maxlength="300" [value]="busquedaResolutorPendiente" [disabled]="controlesDeshabilitados"
+              (input)="buscarResolutor($event)" (keydown.enter)="$event.preventDefault(); confirmarBusquedaResolutor()">
+
+            <button *ngIf="busquedaResolutorPendiente || busquedaResolutor" type="button"
+              title="Limpiar búsqueda y restablecer tabla" aria-label="Limpiar búsqueda y restablecer tabla"
+              [disabled]="controlesDeshabilitados" (click)="limpiarBusquedaResolutor()">
+
+              <mat-icon>close</mat-icon>
+
+            </button>
+
+          </div>
+
+          <button type="button" class="apply-filter-button" [disabled]="controlesDeshabilitados ||
+            busquedaResolutorPendiente.trim() === busquedaResolutor" (click)="confirmarBusquedaResolutor()">
+
+            Buscar
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- BUSCADOR LOCAL DE TICKET -->
+      <div class="resolver-search ticket-search">
+
+        <label for="buscar-ticket-paralelo">
+          Buscar ticket
+        </label>
 
         <div class="resolver-search-input">
 
           <mat-icon>search</mat-icon>
 
-          <input
-            id="buscar-resolutor-paralelo"
-            type="text"
-            placeholder="Nombre del resolutor..."
-            autocomplete="off"
-            maxlength="300"
-            [value]="busquedaResolutorPendiente"
-            [disabled]="controlesDeshabilitados"
-            (input)="buscarResolutor($event)"
-            (keydown.enter)="$event.preventDefault(); confirmarBusquedaResolutor()">
+          <input id="buscar-ticket-paralelo" type="text" placeholder="Ej. 300-263072" autocomplete="off" maxlength="50"
+            [value]="busquedaTicket" [disabled]="controlesDeshabilitados" (input)="buscarTicket($event)">
 
-          <button
-            *ngIf="busquedaResolutorPendiente || busquedaResolutor"
-            type="button"
-            title="Limpiar búsqueda y restablecer tabla"
-            aria-label="Limpiar búsqueda y restablecer tabla"
-            [disabled]="controlesDeshabilitados"
-            (click)="limpiarBusquedaResolutor()">
+          <button *ngIf="busquedaTicket" type="button" title="Limpiar búsqueda de ticket"
+            aria-label="Limpiar búsqueda de ticket" (click)="limpiarBusquedaTicket()">
 
             <mat-icon>close</mat-icon>
 
@@ -85,78 +91,28 @@
 
         </div>
 
-        <button
-          type="button"
-          class="apply-filter-button"
-          [disabled]="controlesDeshabilitados ||
-            busquedaResolutorPendiente.trim() === busquedaResolutor"
-          (click)="confirmarBusquedaResolutor()">
-
-          Buscar
-
-        </button>
-
       </div>
 
-    </div>
+      <!-- RESULTADOS DE BÚSQUEDA -->
+      <span class="local-search-count" *ngIf="busquedaTicket.trim() && !cargando && !error && datos">
 
-    <!-- BUSCADOR LOCAL DE TICKET -->
-    <div class="resolver-search ticket-search">
+        {{ totalTicketsEncontrados | number:'1.0-0' }}
+        registros encontrados en esta página
 
-      <label for="buscar-ticket-paralelo">
-        Buscar ticket
-      </label>
+      </span>
 
-      <div class="resolver-search-input">
-
-        <mat-icon>search</mat-icon>
-
-        <input
-          id="buscar-ticket-paralelo"
-          type="text"
-          placeholder="Ej. 300-263072"
-          autocomplete="off"
-          maxlength="50"
-          [value]="busquedaTicket"
-          [disabled]="controlesDeshabilitados"
-          (input)="buscarTicket($event)">
-
-        <button
-          *ngIf="busquedaTicket"
-          type="button"
-          title="Limpiar búsqueda de ticket"
-          aria-label="Limpiar búsqueda de ticket"
-          (click)="limpiarBusquedaTicket()">
-
-          <mat-icon>close</mat-icon>
-
-        </button>
-
-      </div>
-
-    </div>
-
-    <!-- RESULTADOS DE BÚSQUEDA -->
-    <span
-      class="local-search-count"
-      *ngIf="busquedaTicket.trim() && !cargando && !error && datos">
-
-      {{ totalTicketsEncontrados | number:'1.0-0' }}
-      registros encontrados en esta página
-
-    </span>
-
-    <span
-      class="local-search-count"
-      *ngIf="!busquedaTicket.trim() && busquedaResolutor &&
+      <span class="local-search-count" *ngIf="!busquedaTicket.trim() && busquedaResolutor &&
         !cargando && !error && datos">
 
-      {{ totalRegistros | number:'1.0-0' }}
-      registros de tickets propios encontrados
+        {{ totalRegistros | number:'1.0-0' }}
+        registros de tickets propios encontrados
 
-    </span>
+      </span>
 
-  </div>
+    </div>
+
+
+  </header>
 
   <!-- RESUMEN DE TABLA -->
   <div class="table-summary" *ngIf="!cargando && !error && datos">
@@ -179,10 +135,7 @@
   </div>
 
   <!-- TABLA -->
-  <div
-    class="table-wrapper"
-    tabindex="0"
-    aria-label="Tickets con coincidencias de atención"
+  <div class="table-wrapper" tabindex="0" aria-label="Tickets con coincidencias de atención"
     [attr.aria-busy]="cargando">
 
     <table>
@@ -219,13 +172,8 @@
           <!-- DETALLE -->
           <td class="detail-cell">
 
-            <button
-              type="button"
-              class="expand-button"
-              [disabled]="controlesDeshabilitados"
-              [attr.aria-label]="'Ver detalle de ' +
-                fila.ticket_id + ', ' + fila.resolutor"
-              (click)="verDetalle(fila)">
+            <button type="button" class="expand-button" [disabled]="controlesDeshabilitados" [attr.aria-label]="'Ver detalle de ' +
+                fila.ticket_id + ', ' + fila.resolutor" (click)="verDetalle(fila)">
 
               <mat-icon>visibility</mat-icon>
               Ver detalle
@@ -242,9 +190,7 @@
           <!-- RESOLUTOR -->
           <td>
 
-            <span
-              class="resolver-name analyzed-specialist"
-              [title]="fila.resolutor">
+            <span class="resolver-name analyzed-specialist" [title]="fila.resolutor">
 
               {{ fila.resolutor }}
 
@@ -255,24 +201,21 @@
           <!-- ORIGEN DE ATENCIÓN -->
           <td class="origin-cell">
 
-            <span
-              class="origin-label"
-              [class.origin-task]="fila.origen_atencion === 'Mediante tareas'"
+            <span class="origin-label" [class.origin-task]="fila.origen_atencion === 'Mediante tareas'"
               [class.origin-mixed]="fila.origen_atencion === 'Mixta'">
 
               {{ fila.origen_atencion || 'No determinado' }}
 
             </span>
 
-            <small
-              *ngIf="fila.cantidad_tareas_paralelas != null &&
+            <small *ngIf="fila.cantidad_tareas_paralelas != null &&
                 fila.cantidad_tareas_paralelas > 0">
 
               {{ fila.cantidad_tareas_paralelas }}
               {{
-                fila.cantidad_tareas_paralelas === 1
-                  ? 'tarea distinta'
-                  : 'tareas distintas'
+              fila.cantidad_tareas_paralelas === 1
+              ? 'tarea distinta'
+              : 'tareas distintas'
               }}
 
             </small>
@@ -282,9 +225,7 @@
           <!-- PROYECTO / ALP -->
           <td class="project-cell">
 
-            <span
-              class="project-name"
-              [title]="fila.proyecto ?? 'Sin especificar'">
+            <span class="project-name" [title]="fila.proyecto ?? 'Sin especificar'">
 
               {{ fila.proyecto || 'Sin especificar' }}
 
@@ -317,7 +258,7 @@
 
           <!-- TIEMPO ÚNICO DE COINCIDENCIA DEL TICKET -->
           <td class="number-cell time-value"
-              [title]="(fila.segundos_coincidencia_total ?? 0) + ' segundos sin duplicaciones'">
+            [title]="(fila.segundos_coincidencia_total ?? 0) + ' segundos sin duplicaciones'">
             {{ formatearDuracion(fila.segundos_coincidencia_total ?? 0) }}
           </td>
 
@@ -357,19 +298,16 @@
 
               <span>
                 {{
-                  busquedaTicket.trim() && datos
-                    ? 'No se encontró el ticket ' +
-                      busquedaTicket.trim() + ' en esta página.'
-                    : datos
-                      ? 'No existen coincidencias para los filtros seleccionados.'
-                      : 'Aplica los filtros para consultar el explorador.'
+                busquedaTicket.trim() && datos
+                ? 'No se encontró el ticket ' +
+                busquedaTicket.trim() + ' en esta página.'
+                : datos
+                ? 'No existen coincidencias para los filtros seleccionados.'
+                : 'Aplica los filtros para consultar el explorador.'
                 }}
               </span>
 
-              <button
-                *ngIf="busquedaTicket"
-                type="button"
-                class="clear-filter-button"
+              <button *ngIf="busquedaTicket" type="button" class="clear-filter-button"
                 (click)="limpiarBusquedaTicket()">
 
                 Limpiar búsqueda
@@ -389,10 +327,7 @@
   </div>
 
   <!-- ESTADO DE CARGA -->
-  <div
-    class="table-status loading-status"
-    *ngIf="cargando"
-    role="status">
+  <div class="table-status loading-status" *ngIf="cargando" role="status">
 
     <span class="loading-spinner"></span>
     Actualizando tickets en paralelo...
@@ -400,17 +335,11 @@
   </div>
 
   <!-- ESTADO DE ERROR -->
-  <div
-    class="table-status error-status"
-    *ngIf="!cargando && error"
-    role="alert">
+  <div class="table-status error-status" *ngIf="!cargando && error" role="alert">
 
     {{ error }}
 
-    <button
-      type="button"
-      class="clear-filter-button"
-      (click)="reintentar()">
+    <button type="button" class="clear-filter-button" (click)="reintentar()">
 
       Reintentar
 
@@ -418,10 +347,7 @@
 
   </div>
 
-  <p
-    class="table-status error-status"
-    *ngIf="errorPantallaCompleta"
-    role="alert">
+  <p class="table-status error-status" *ngIf="errorPantallaCompleta" role="alert">
 
     {{ errorPantallaCompleta }}
 
@@ -458,14 +384,9 @@
 
         Filas
 
-        <select
-          [disabled]="controlesDeshabilitados"
-          (change)="cambiarTamanoPagina($event)">
+        <select [disabled]="controlesDeshabilitados" (change)="cambiarTamanoPagina($event)">
 
-          <option
-            *ngFor="let n of tamanosPagina"
-            [value]="n"
-            [selected]="n === tamanoActual">
+          <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === tamanoActual">
 
             {{ n }}
 
@@ -475,12 +396,8 @@
 
       </label>
 
-      <button
-        type="button"
-        class="page-button"
-        [disabled]="controlesDeshabilitados || paginaActual <= 1"
-        (click)="cambiarPagina(paginaActual - 1)"
-        aria-label="Página anterior">
+      <button type="button" class="page-button" [disabled]="controlesDeshabilitados || paginaActual <= 1"
+        (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
 
         ‹
 
@@ -490,12 +407,8 @@
         Página {{ totalPaginas ? paginaActual : 0 }} de {{ totalPaginas }}
       </span>
 
-      <button
-        type="button"
-        class="page-button"
-        [disabled]="controlesDeshabilitados || paginaActual >= totalPaginas"
-        (click)="cambiarPagina(paginaActual + 1)"
-        aria-label="Página siguiente">
+      <button type="button" class="page-button" [disabled]="controlesDeshabilitados || paginaActual >= totalPaginas"
+        (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
 
         ›
 
@@ -505,25 +418,8 @@
 
   </footer>
 
-  <!-- NOTA METODOLÓGICA -->
-  <div class="methodology-note">
-
-    <span>
-      Otros tickets: tickets padre propios distintos con coincidencias
-      del mismo resolutor. Máximo simultáneo: incluye el ticket seleccionado.
-    </span>
-
-    <span>
-      Tiempo: suma de los intervalos de coincidencia del ticket, sin duplicaciones;
-      no es la resta entre primera y última coincidencia.
-      Los filtros de presentación no eliminan cruces válidos con otros
-      tickets propios fuera de esos filtros.
-    </span>
-
-  </div>
 
   <!-- MODAL DE DETALLE -->
   <ng-content></ng-content>
 
 </article>
-

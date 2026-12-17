@@ -601,3 +601,16 @@ mat-paginator {
   -webkit-line-clamp: unset;
   line-clamp: unset;
 }
+
+.table-header {
+  align-items: center;
+}
+
+.table-header > .ticket-filter-toolbar {
+  justify-content: flex-start;
+}
+
+.table-header > .table-expand-btn {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}

@@ -1,25 +1,27 @@
 <section class="table-card canvia-table-v3" [attr.aria-busy]="cargando">
   <header class="table-header">
-    <div class="table-title">
-      <h3>Detalle de tickets únicos</h3>
-      <p>Consulta las acciones originales registradas por el personal del alcance de Ocupabilidad.</p>
-    </div>
+    <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
+      <div class="ticket-search-box">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input type="search" maxlength="20" placeholder="Buscar Ticket ID..." aria-label="Buscar Ticket ID"
+          [value]="buscar" [disabled]="cargando" (input)="buscar=$any($event.target).value; errorBusqueda=''">
+      </div>
+      <button type="submit" class="search-button" [disabled]="cargando">
+        <mat-icon>search</mat-icon>Buscar
+      </button>
+      <button type="button" class="clear-button" *ngIf="buscar || consulta.buscar_ticket" [disabled]="cargando"
+        (click)="limpiarBusqueda()">
+        <mat-icon>close</mat-icon>Limpiar
+      </button>
+    </form>
+
     <button type="button" class="table-expand-btn" (click)="pantallaCompletaSolicitada.emit()"
       [attr.aria-label]="pantallaCompletaActiva ? 'Salir de pantalla completa' : 'Ampliar explorador'"
       [title]="pantallaCompletaActiva ? 'Salir de pantalla completa' : 'Pantalla completa'">
       <mat-icon>{{ pantallaCompletaActiva ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
     </button>
   </header>
-  <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
-    <div class="ticket-search-box">
-      <mat-icon aria-hidden="true">search</mat-icon>
-      <input type="search" maxlength="20" placeholder="Buscar Ticket ID..." aria-label="Buscar Ticket ID"
-        [value]="buscar" [disabled]="cargando" (input)="buscar=$any($event.target).value; errorBusqueda=''">
-    </div>
-    <button type="submit" class="search-button" [disabled]="cargando"><mat-icon>search</mat-icon>Buscar</button>
-    <button type="button" class="clear-button" *ngIf="buscar || consulta.buscar_ticket" [disabled]="cargando"
-      (click)="limpiarBusqueda()"><mat-icon>close</mat-icon>Limpiar</button>
-  </form>
+ 
   <p class="search-error" *ngIf="errorBusqueda" role="alert">{{errorBusqueda}}</p>
   <div class="active-filter" *ngIf="consulta.buscar_ticket">
     <mat-icon>filter_alt</mat-icon><span>Buscando solo en el explorador:
@@ -86,7 +88,8 @@
   </header>
   <ng-container *ngIf="ticketSeleccionado">
     <div class="detail-description" *ngIf="ticketActual as t">
-      <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
+      <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin
+          especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
       <strong>{{t.Proyecto || 'Sin especificar'}}</strong>
       <p>{{t.Descripcion || 'Sin descripción'}}</p>
       <p><strong>Grupo resolutor:</strong> {{ t.Grupo_Resolutor || 'Sin especificar' }}</p>
@@ -113,15 +116,18 @@
         <table class="detail-table">
           <thead>
             <tr>
-              <th *ngFor="let c of columnasDetalle" scope="col" [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'">{{c.titulo}}
+              <th *ngFor="let c of columnasDetalle" scope="col"
+                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'">{{c.titulo}}
               </th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let fila of a.items; trackBy: trackIntervencion">
-              <td *ngFor="let c of columnasDetalle" [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'"
+              <td *ngFor="let c of columnasDetalle"
+                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'"
                 [class.long-text-cell]="c.larga"><span class="cell-content"
-                  [title]="c.clave === 'Segundos_Calculo' ? fila.Segundos_Calculo + ' segundos de cálculo' : valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span></td>
+                  [title]="c.clave === 'Segundos_Calculo' ? fila.Segundos_Calculo + ' segundos de cálculo' : valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -129,9 +135,9 @@
       <ng-template #sinAcciones>
         <div class="empty-state">No hay intervenciones para los filtros actuales.</div>
       </ng-template>
-      <p class="table-help">El tiempo de cada intervención y los totales se basan en Segundos_Calculo. El formato de Tiempo no modifica
+      <p class="table-help">El tiempo de cada intervención y los totales se basan en Segundos_Calculo. El formato de
+        Tiempo no modifica
         los valores originales. Desplázate horizontalmente para consultar las columnas disponibles.</p>
     </ng-container>
   </ng-container>
 </dialog>
-

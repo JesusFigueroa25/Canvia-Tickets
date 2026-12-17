@@ -4,96 +4,65 @@
   <div class="table-header">
 
     <div class="table-title">
-      <h2>Explorador de Tickets</h2>
+      <div class="ticket-filter-toolbar">
 
-      <p>
-        Consulta los registros de {{ nombreDashboard }},
-        revisa la información completa y filtra el dashboard
-        seleccionando un Ticket ID.
-      </p>
+        <div class="ticket-search-box">
+
+          <mat-icon>search</mat-icon>
+
+          <input type="text" class="ticket-search-input" placeholder="Buscar Ticket ID..." aria-label="Buscar Ticket ID"
+            maxlength="20" [value]="busquedaTicketId" [disabled]="cargando" (input)="actualizarBusqueda($event)"
+            (keydown.enter)="aplicarBusqueda()" />
+
+        </div>
+
+        <button type="button" class="search-button" [disabled]="cargando" (click)="aplicarBusqueda()">
+
+          <mat-icon>search</mat-icon>
+          Buscar
+
+        </button>
+
+        <button type="button" class="clear-button" *ngIf="ticketIdSeleccionado || busquedaTicketId"
+          [disabled]="cargando" (click)="limpiarBusqueda()">
+
+          <mat-icon>close</mat-icon>
+          Limpiar
+
+        </button>
+
+      </div>
     </div>
 
-<div class="table-header-actions">
+    <div class="table-header-actions">
 
-    <!-- CONTADOR DE TICKETS -->
-    <div class="table-count" *ngIf="datos">
+      <!-- CONTADOR DE TICKETS -->
+      <div class="table-count" *ngIf="datos">
 
         <mat-icon>confirmation_number</mat-icon>
 
         <strong>
-            {{ datos.total | number:'1.0-0' }}
+          {{ datos.total | number:'1.0-0' }}
         </strong>
 
         <span>Tickets</span>
 
-    </div>
+      </div>
 
-    <!-- PANTALLA COMPLETA -->
-    <button
-        *ngIf="habilitarPantallaCompleta"
-        type="button"
-        class="table-expand-btn"
-        (click)="pantallaCompletaSolicitada.emit()"
-        [title]="pantallaCompletaActiva
+      <!-- PANTALLA COMPLETA -->
+      <button *ngIf="habilitarPantallaCompleta" type="button" class="table-expand-btn"
+        (click)="pantallaCompletaSolicitada.emit()" [title]="pantallaCompletaActiva
             ? 'Salir de pantalla completa'
-            : 'Ver en pantalla completa'"
-        [attr.aria-label]="pantallaCompletaActiva
+            : 'Ver en pantalla completa'" [attr.aria-label]="pantallaCompletaActiva
             ? 'Salir de pantalla completa'
             : 'Ampliar explorador de tickets'">
 
         <mat-icon>
-            {{ pantallaCompletaActiva ? 'fullscreen_exit' : 'fullscreen' }}
+          {{ pantallaCompletaActiva ? 'fullscreen_exit' : 'fullscreen' }}
         </mat-icon>
-    </button>
-
-</div>
-
-  </div>
-
-
-  <!-- FILTRO DINÁMICO POR TICKET ID -->
-  <div class="ticket-filter-toolbar">
-
-    <div class="ticket-search-box">
-
-      <mat-icon>search</mat-icon>
-
-      <input
-        type="text"
-        class="ticket-search-input"
-        placeholder="Buscar Ticket ID..."
-        aria-label="Buscar Ticket ID"
-        maxlength="20"
-        [value]="busquedaTicketId"
-        [disabled]="cargando"
-        (input)="actualizarBusqueda($event)"
-        (keydown.enter)="aplicarBusqueda()"
-      />
+      </button>
 
     </div>
-
-    <button
-      type="button"
-      class="search-button"
-      [disabled]="cargando"
-      (click)="aplicarBusqueda()">
-
-      <mat-icon>search</mat-icon>
-      Buscar
-
-    </button>
-
-    <button
-      type="button"
-      class="clear-button"
-      *ngIf="ticketIdSeleccionado || busquedaTicketId"
-      [disabled]="cargando"
-      (click)="limpiarBusqueda()">
-
-      <mat-icon>close</mat-icon>
-      Limpiar
-
-    </button>
 
   </div>
 
@@ -114,11 +83,7 @@
       <strong>{{ ticketIdSeleccionado }}</strong>
     </span>
 
-    <button
-      type="button"
-      aria-label="Quitar filtro por Ticket ID"
-      [disabled]="cargando"
-      (click)="limpiarBusqueda()">
+    <button type="button" aria-label="Quitar filtro por Ticket ID" [disabled]="cargando" (click)="limpiarBusqueda()">
 
       <mat-icon>close</mat-icon>
 
@@ -128,10 +93,7 @@
 
 
   <!-- CARGANDO -->
-  <div
-    class="loading-message"
-    *ngIf="cargando"
-    role="status">
+  <div class="loading-message" *ngIf="cargando" role="status">
 
     <mat-icon>hourglass_top</mat-icon>
 
@@ -141,10 +103,7 @@
 
 
   <!-- ERROR -->
-  <div
-    class="error-message"
-    *ngIf="!cargando && error"
-    role="alert">
+  <div class="error-message" *ngIf="!cargando && error" role="alert">
 
     <mat-icon>error_outline</mat-icon>
 
@@ -158,28 +117,19 @@
 
     <div class="table-container">
 
-      <table
-        mat-table
-        [dataSource]="tickets"
-        class="tickets-table">
+      <table mat-table [dataSource]="tickets" class="tickets-table">
 
         <!-- TODAS LAS COLUMNAS DEL MODELO -->
-        <ng-container
-          *ngFor="let columna of columnas"
-          [matColumnDef]="columna.clave">
+        <ng-container *ngFor="let columna of columnas" [matColumnDef]="columna.clave">
 
           <th mat-header-cell *matHeaderCellDef>
             {{ columna.titulo }}
           </th>
 
-          <td
-            mat-cell
-            *matCellDef="let ticket"
-            [class.ticket-cell]="columna.clave === 'Ticket_ID'"
+          <td mat-cell *matCellDef="let ticket" [class.ticket-cell]="columna.clave === 'Ticket_ID'"
             [class.long-text-cell]="columna.larga">
 
-            <span
-              class="cell-content"
+            <span class="cell-content"
               [attr.data-canvia-priority]="columna.clave === 'Prioridad' ? formatearValor(ticket, columna) : null"
               [attr.data-canvia-state]="columna.clave === 'Estado' ? formatearValor(ticket, columna) : null"
               [title]="formatearValor(ticket, columna)">
@@ -202,10 +152,7 @@
 
           <td mat-cell *matCellDef="let ticket">
 
-            <button
-              type="button"
-              class="detail-button"
-              (click)="$event.stopPropagation(); abrirDetalle(ticket)">
+            <button type="button" class="detail-button" (click)="$event.stopPropagation(); abrirDetalle(ticket)">
 
               <mat-icon>visibility</mat-icon>
 
@@ -219,21 +166,14 @@
 
 
         <!-- CABECERA -->
-        <tr
-          mat-header-row
-          *matHeaderRowDef="columnasMostradas">
+        <tr mat-header-row *matHeaderRowDef="columnasMostradas">
         </tr>
 
 
         <!-- FILAS -->
-        <tr
-          mat-row
-          *matRowDef="let row; columns: columnasMostradas"
-          class="ticket-filter-row"
-          [class.row-filtered]="esTicketSeleccionado(row)"
-          [attr.tabindex]="0"
-          [attr.aria-selected]="esTicketSeleccionado(row)"
-          (click)="seleccionarTicketDesdeFila(row)"
+        <tr mat-row *matRowDef="let row; columns: columnasMostradas" class="ticket-filter-row"
+          [class.row-filtered]="esTicketSeleccionado(row)" [attr.tabindex]="0"
+          [attr.aria-selected]="esTicketSeleccionado(row)" (click)="seleccionarTicketDesdeFila(row)"
           (keydown.enter)="seleccionarTicketDesdeFila(row)"
           (keydown.space)="seleccionarTicketDesdeFila(row); $event.preventDefault()">
         </tr>
@@ -258,9 +198,7 @@
 
 
   <!-- SIN RESULTADOS -->
-  <div
-    class="empty-state"
-    *ngIf="!cargando && !error && !tieneDatos">
+  <div class="empty-state" *ngIf="!cargando && !error && !tieneDatos">
 
     <mat-icon>search_off</mat-icon>
 
@@ -272,14 +210,8 @@
 
 
   <!-- PAGINACIÓN -->
-  <mat-paginator
-    *ngIf="datos && datos.total > 0"
-    [length]="datos.total"
-    [pageIndex]="indicePagina"
-    [pageSize]="datos.tamano"
-    [pageSizeOptions]="[10, 25, 50, 100]"
-    [disabled]="cargando"
-    (page)="cambiarPagina($event)"
+  <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="indicePagina"
+    [pageSize]="datos.tamano" [pageSizeOptions]="[10, 25, 50, 100]" [disabled]="cargando" (page)="cambiarPagina($event)"
     showFirstLastButtons>
   </mat-paginator>
 
@@ -287,16 +219,9 @@
 
 
 <!-- MODAL: DETALLE COMPLETO DEL TICKET -->
-<div
-  class="ticket-modal-backdrop"
-  *ngIf="ticketDetalle as ticket"
-  (click)="cerrarDetalle()">
+<div class="ticket-modal-backdrop" *ngIf="ticketDetalle as ticket" (click)="cerrarDetalle()">
 
-  <section
-    class="detail-panel ticket-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="ticket-detail-title"
+  <section class="detail-panel ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
     (click)="$event.stopPropagation()">
 
 
@@ -315,11 +240,7 @@
 
       </div>
 
-      <button
-        type="button"
-        class="modal-close-button"
-        aria-label="Cerrar detalle del ticket"
-        (click)="cerrarDetalle()">
+      <button type="button" class="modal-close-button" aria-label="Cerrar detalle del ticket" (click)="cerrarDetalle()">
 
         <mat-icon>close</mat-icon>
 
@@ -380,18 +301,13 @@
     <!-- TODAS LAS COLUMNAS DEL MODELO -->
     <div class="detail-grid">
 
-      <div
-        class="detail-field"
-        *ngFor="let columna of columnas"
-        [class.full-width]="columna.larga">
+      <div class="detail-field" *ngFor="let columna of columnas" [class.full-width]="columna.larga">
 
         <label>
           {{ columna.titulo }}
         </label>
 
-        <p
-          class="ticket-text"
-          [class.long-text]="columna.larga">
+        <p class="ticket-text" [class.long-text]="columna.larga">
 
           {{ formatearValor(ticket, columna) }}
 

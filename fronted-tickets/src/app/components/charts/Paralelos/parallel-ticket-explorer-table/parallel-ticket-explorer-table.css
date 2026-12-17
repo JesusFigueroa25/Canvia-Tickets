@@ -1299,15 +1299,53 @@ tbody td {
   font-size: 12px;
   line-height: 1.6;
 }
-.traceability-note mat-icon { flex: 0 0 19px; width: 19px; height: 19px; font-size: 19px; color: var(--green); }
-.traceability-note strong { color: #12633F; }
-.table-card table { min-width: 1350px; }
-.origin-column { min-width: 150px; }
-.analyzed-specialist { color: #12633F; white-space: normal; overflow-wrap: anywhere; }
-.origin-label { display: inline-block; color: #344054; font-weight: 600; }
-.origin-label.origin-task { color: #9A3412; }
-.origin-label.origin-mixed { color: #12633F; }
-.origin-cell small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+.traceability-note mat-icon {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  font-size: 19px;
+  color: var(--green);
+}
+
+.traceability-note strong {
+  color: #12633F;
+}
+
+.table-card table {
+  min-width: 1350px;
+}
+
+.origin-column {
+  min-width: 150px;
+}
+
+.analyzed-specialist {
+  color: #12633F;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.origin-label {
+  display: inline-block;
+  color: #344054;
+  font-weight: 600;
+}
+
+.origin-label.origin-task {
+  color: #9A3412;
+}
+
+.origin-label.origin-mixed {
+  color: #12633F;
+}
+
+.origin-cell small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
 
 
 /* ==========================================
@@ -1367,11 +1405,52 @@ tbody td {
 }
 
 /* Tiempo agregado por ticket: legible y estable incluso con scroll horizontal. */
-.table-card table { min-width: 1500px; }
-.time-column { min-width: 140px; }
+.table-card table {
+  min-width: 1500px;
+}
+
+.time-column {
+  min-width: 140px;
+}
+
 .time-value {
   color: #12633F;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* Buscadores alineados en la parte superior */
+
+.table-header {
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.table-header .local-search-toolbar {
+  order: 1;
+  flex: 1 1 680px;
+  min-width: 0;
+  margin-bottom: 0;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.table-header .type-control {
+  order: 2;
+  flex: 0 0 190px;
+  margin-left: auto;
+}
+
+@media (max-width: 768px) {
+  .table-header .local-search-toolbar {
+    flex: 1 1 100%;
+  }
+
+  .table-header .type-control {
+    flex: 0 1 190px;
+    margin-left: 0;
+  }
 }

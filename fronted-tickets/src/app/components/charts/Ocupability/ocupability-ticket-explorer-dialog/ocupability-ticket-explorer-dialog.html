@@ -1,4 +1,5 @@
-<section #visor class="explorer-dialog canvia-table-v3" [attr.aria-busy]="cargando" aria-label="Explorador de ocupabilidad diaria">
+<section #visor class="explorer-dialog canvia-table-v3" [attr.aria-busy]="cargando"
+  aria-label="Explorador de ocupabilidad diaria">
   <header class="explorer-header">
     <div class="heading">
       <span class="eyebrow"><mat-icon>fact_check</mat-icon> OCUPABILIDAD POR RESOLUTOR</span>
@@ -6,8 +7,12 @@
       <p>Intervenciones efectivas de la celda seleccionada, incluidas las regularizaciones manuales.</p>
     </div>
     <div class="header-buttons">
-      <button type="button" class="icon-button" (click)="alternarPantallaCompleta()" [attr.aria-label]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'" [title]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"><mat-icon>{{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button>
-      <button type="button" class="icon-button" (click)="cerrar()" aria-label="Cerrar explorador" title="Cerrar"><mat-icon>close</mat-icon></button>
+      <button type="button" class="icon-button" (click)="alternarPantallaCompleta()"
+        [attr.aria-label]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"
+        [title]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"><mat-icon>{{ pantallaCompleta ?
+          'fullscreen_exit' : 'fullscreen' }}</mat-icon></button>
+      <button type="button" class="icon-button" (click)="cerrar()" aria-label="Cerrar explorador"
+        title="Cerrar"><mat-icon>close</mat-icon></button>
     </div>
   </header>
   <div class="filter-bar">
@@ -16,42 +21,85 @@
     <form class="ticket-search" (submit)="$event.preventDefault(); aplicarBusqueda()">
       <label for="oc-dd-search">Ticket ID</label>
       <div class="search-actions">
-        <input id="oc-dd-search" type="search" maxlength="20" placeholder="Buscar Ticket ID..." [value]="buscarTicket" (input)="actualizarBusqueda($event)" [disabled]="cargando">
+        <input id="oc-dd-search" type="search" maxlength="20" placeholder="Buscar Ticket ID..." [value]="buscarTicket"
+          (input)="actualizarBusqueda($event)" [disabled]="cargando">
         <button type="submit" class="search-button" [disabled]="cargando"><mat-icon>search</mat-icon> Buscar</button>
-        <button type="button" class="clear-button" *ngIf="buscarTicket || busquedaAplicada" (click)="limpiarBusqueda()" [disabled]="cargando">Limpiar</button>
+        <button type="button" class="clear-button" *ngIf="buscarTicket || busquedaAplicada" (click)="limpiarBusqueda()"
+          [disabled]="cargando">Limpiar</button>
       </div>
     </form>
   </div>
-  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando intervenciones...</div>
-  <div class="state error" *ngIf="!cargando && error" role="alert">{{ error }} <button type="button" class="clear-button" (click)="cargar()">Reintentar</button></div>
+  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando intervenciones...
+  </div>
+  <div class="state error" *ngIf="!cargando && error" role="alert">{{ error }} <button type="button"
+      class="clear-button" (click)="cargar()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
-    <p class="notice" *ngIf="diferenciaCelda" role="status"><mat-icon>info_outline</mat-icon> El tiempo actual difiere de la celda al abrir el explorador. Actualiza la matriz para comprobar si hubo cambios en los datos.</p>
+    <p class="notice" *ngIf="diferenciaCelda" role="status"><mat-icon>info_outline</mat-icon> El tiempo actual difiere
+      de la celda al abrir el explorador. Actualiza la matriz para comprobar si hubo cambios en los datos.</p>
     <div class="summary-grid">
-      <div class="summary-item"><span>Tickets distintos</span><strong>{{ numero(d.resumen.tickets_distintos) }}</strong></div>
+      <div class="summary-item"><span>Tickets distintos</span><strong>{{ numero(d.resumen.tickets_distintos) }}</strong>
+      </div>
       <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(d.resumen.intervenciones) }}</strong></div>
-      <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(d.resumen.horas_totales) }}</strong><small>{{ duracion(d.resumen.segundos_totales) }}</small></div>
+      <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(d.resumen.horas_totales)
+          }}</strong><small>{{ duracion(d.resumen.segundos_totales) }}</small></div>
     </div>
-    <p class="notice" *ngIf="busquedaAplicada">Búsqueda: <strong>{{ busquedaAplicada }}</strong> · Total de la celda sin búsqueda: {{ horas(d.horas_celda) }} ({{ duracion(d.segundos_celda) }}).</p>
-    <div class="table-scroll" *ngIf="d.items.length; else sinTickets" tabindex="0" aria-label="Tickets únicos del resolutor y día">
+    <p class="notice" *ngIf="busquedaAplicada">Búsqueda: <strong>{{ busquedaAplicada }}</strong> · Total de la celda sin
+      búsqueda: {{ horas(d.horas_celda) }} ({{ duracion(d.segundos_celda) }}).</p>
+    <div class="table-scroll" *ngIf="d.items.length; else sinTickets" tabindex="0"
+      aria-label="Tickets únicos del resolutor y día">
       <table class="ticket-table">
-        <thead><tr>
-          <th scope="col">Ticket ID</th><th scope="col">Tipo de ticket</th><th scope="col">Proyecto</th><th scope="col">Resolutor</th>
-          <th scope="col" title="Primera fecha de registro efectiva">Primera intervención</th><th scope="col" title="Última fecha de registro; no es necesariamente el fin de la acción">Última intervención</th>
-          <th scope="col" class="numeric">Segundos acumulados</th><th scope="col" class="numeric">Tiempo total</th><th scope="col" class="numeric">Acciones</th><th scope="col">Prioridad</th><th scope="col">Estado</th><th scope="col">Detalle</th>
-        </tr></thead>
-        <tbody><tr *ngFor="let t of d.items; trackBy: trackTicket">
-          <td class="ticket-id">{{ t.Ticket_ID }}</td><td>{{ t.Ticket_type || 'Sin especificar' }}</td><td class="project">{{ t.Proyecto }}</td><td>{{ t.Nombre_Resolutor }}</td>
-          <td>{{ fecha(t.primera_intervencion) }}</td><td>{{ fecha(t.ultima_intervencion) }}</td><td class="numeric">{{ numero(t.segundos_totales) }}</td>
-          <td class="numeric time-cell"><strong>{{ horas(t.horas_totales) }}</strong><small>{{ duracion(t.segundos_totales) }}</small></td><td class="numeric">{{ numero(t.acciones_total) }}</td>
-          <td><span class="chip" [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span></td><td><span class="chip" [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></td>
-          <td><button type="button" class="detail-button" (click)="mostrarIntervenciones(t)" [attr.aria-label]="'Ver intervenciones de ' + t.Ticket_ID" aria-haspopup="dialog"><mat-icon>visibility</mat-icon> Ver detalle</button></td>
-        </tr></tbody>
+        <thead>
+          <tr>
+            <th scope="col">Ticket ID</th>
+            <th scope="col">Tipo de ticket</th>
+            <th scope="col">Proyecto</th>
+            <th scope="col">Origen</th>
+            <th scope="col" title="Primera fecha de registro efectiva">Primera intervención</th>
+            <th scope="col" title="Última fecha de registro; no es necesariamente el fin de la acción">Última
+              intervención</th>
+            <th scope="col" class="numeric">Segundos acumulados</th>
+            <th scope="col" class="numeric">Tiempo total</th>
+            <th scope="col" class="numeric">Acciones</th>
+            <th scope="col">Prioridad</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of d.items; trackBy: trackTicket">
+            <td class="ticket-id">{{ t.Ticket_ID }}</td>
+            <td>{{ t.Ticket_type || 'Sin especificar' }}</td>
+            <td class="project">{{ t.Proyecto }}</td>
+            <td>
+              <div class="origenes-ticket">
+                <span *ngFor="let origen of origenesTicket(t)" class="chip" [class.manual]="origen === 'Manual'"
+                  [class.proceso]="origen === 'En proceso'">
+                  {{ origen }}
+                </span>
+              </div>
+            </td>
+            <td>{{ fecha(t.primera_intervencion) }}</td>
+            <td>{{ fecha(t.ultima_intervencion) }}</td>
+            <td class="numeric">{{ numero(t.segundos_totales) }}</td>
+            <td class="numeric time-cell"><strong>{{ horas(t.horas_totales) }}</strong><small>{{
+                duracion(t.segundos_totales) }}</small></td>
+            <td class="numeric">{{ numero(t.acciones_total) }}</td>
+            <td><span class="chip" [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span></td>
+            <td><span class="chip" [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></td>
+            <td><button type="button" class="detail-button" (click)="mostrarIntervenciones(t)"
+                [attr.aria-label]="'Ver intervenciones de ' + t.Ticket_ID"
+                aria-haspopup="dialog"><mat-icon>visibility</mat-icon> Ver detalle</button></td>
+          </tr>
+        </tbody>
       </table>
     </div>
-    <ng-template #sinTickets><div class="empty-state"><mat-icon>search_off</mat-icon> No hay tickets para los filtros seleccionados.</div></ng-template>
+    <ng-template #sinTickets>
+      <div class="empty-state"><mat-icon>search_off</mat-icon> No hay tickets para los filtros seleccionados.</div>
+    </ng-template>
     <footer class="explorer-footer">
-      <span>Una fila por ticket. Los indicadores corresponden a toda la búsqueda, no solo a esta página. Primera y última intervención representan fechas de registro; el día efectivo puede diferir del registro manual.</span>
-      <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano" [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" showFirstLastButtons aria-label="Paginación de tickets"></mat-paginator>
+      <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
+        [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" showFirstLastButtons
+        aria-label="Paginación de tickets"></mat-paginator>
     </footer>
   </ng-container>
 </section>
@@ -59,38 +107,85 @@
 <ng-template #modalIntervenciones>
   <section class="interventions-modal canvia-table-v3" *ngIf="ticketSeleccionado as t">
     <header class="explorer-header">
-      <div class="heading"><span class="eyebrow"><mat-icon>receipt_long</mat-icon> DETALLE DEL TICKET</span><h2>Intervenciones del ticket {{ t.Ticket_ID }}</h2><p>{{ contexto.resolutor }} · Día efectivo: {{ fecha(contexto.dia) }}</p></div>
-      <button type="button" class="icon-button" (click)="cerrarIntervenciones()" aria-label="Cerrar intervenciones"><mat-icon>close</mat-icon></button>
+      <div class="heading"><span class="eyebrow"><mat-icon>receipt_long</mat-icon> DETALLE DEL TICKET</span>
+        <h2>Intervenciones del ticket {{ t.Ticket_ID }}</h2>
+        <p>{{ contexto.resolutor }} · Día efectivo: {{ fecha(contexto.dia) }}</p>
+      </div>
+      <button type="button" class="icon-button" (click)="cerrarIntervenciones()"
+        aria-label="Cerrar intervenciones"><mat-icon>close</mat-icon></button>
     </header>
     <section class="ticket-info" *ngIf="informacionTicket as info">
-      <div class="meta"><span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span><span class="chip" [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span><span class="chip" [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></div>
-      <strong>{{ t.Proyecto }}</strong><p>{{ info.Descripcion || 'Sin descripción del ticket' }}</p><p>Grupo resolutor: {{ info.Grupo_Resolutor || '—' }}</p>
+      <div class="meta"><span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span><span class="chip"
+          [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span><span class="chip"
+          [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></div>
+      <strong>{{ t.Proyecto }}</strong>
+      <p>{{ info.Descripcion || 'Sin descripción del ticket' }}</p>
+      <p>Grupo resolutor: {{ info.Grupo_Resolutor || '—' }}</p>
     </section>
     <div class="summary-grid detail-summary">
       <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(t.acciones_total) }}</strong></div>
       <div class="summary-item"><span>Segundos acumulados</span><strong>{{ numero(t.segundos_totales) }}</strong></div>
-      <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(t.horas_totales) }}</strong><small>{{ duracion(t.segundos_totales) }}</small></div>
+      <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(t.horas_totales)
+          }}</strong><small>{{ duracion(t.segundos_totales) }}</small></div>
     </div>
     <div class="table-scroll intervention-scroll" tabindex="0" aria-label="Intervenciones efectivas">
-      <table class="interventions-table"><thead><tr><th scope="col">ID evento</th><th scope="col">Origen</th><th scope="col">Día efectivo</th><th scope="col">Resolutor</th><th scope="col">Proyecto</th><th scope="col">Inicio automático</th><th scope="col">Fin automático</th><th scope="col">Registro manual</th><th scope="col" class="numeric">Segundos efectivos</th><th scope="col" class="numeric">Tiempo</th><th scope="col">Detalle</th></tr></thead>
-      <tbody><tr *ngFor="let a of t.intervenciones; trackBy: trackAccion">
-        <td>{{ a.Evento_ID }}</td><td><span class="chip" [class.manual]="a.Fuente === 'MANUAL_UPDATES'">{{ origen(a) }}</span></td><td>{{ fecha(a.Dia) }}</td><td>{{ a.Resolutor }}</td><td class="project">{{ a.Proyecto }}</td>
-        <td>{{ a.Fuente === 'REPORT_TIMES' ? fecha(a.Fecha_Registro) : '—' }}</td><td>{{ fecha(a.Fin_Accion_Registrado) }}</td><td>{{ fecha(a.Fecha_Registro_Manual) }}</td>
-        <td class="numeric">{{ numero(a.Segundos) }}</td><td class="numeric time-cell"><strong>{{ horasDesdeSegundos(a.Segundos) }}</strong><small>{{ duracion(a.Segundos) }}</small></td>
-        <td><button type="button" class="detail-button" (click)="alternarAccion(a)" [attr.aria-expanded]="accionSeleccionada === a"><mat-icon>subject</mat-icon>{{ accionSeleccionada === a ? 'Ocultar' : 'Descripción' }}</button></td>
-      </tr></tbody></table>
+      <table class="interventions-table">
+        <thead>
+          <tr>
+            <th scope="col">ID evento</th>
+            <th scope="col">Origen</th>
+            <th scope="col">Día efectivo</th>
+            <th scope="col">Inicio automático</th>
+            <th scope="col">Fin automático</th>
+            <th scope="col">Registro manual</th>
+            <th scope="col" class="numeric">Segundos efectivos</th>
+            <th scope="col" class="numeric">Tiempo</th>
+            <th scope="col">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of t.intervenciones; trackBy: trackAccion">
+            <td>{{ a.Evento_ID }}</td>
+            <td><span class="chip" [class.manual]="a.Fuente === 'MANUAL_UPDATES'">{{ origen(a) }}</span></td>
+            <td>{{ fecha(a.Dia) }}</td>
+            <td>{{ a.Fuente === 'REPORT_TIMES' ? fecha(a.Fecha_Registro) : '—' }}</td>
+            <td>{{ fecha(a.Fin_Accion_Registrado) }}</td>
+            <td>{{ fecha(a.Fecha_Registro_Manual) }}</td>
+            <td class="numeric">{{ numero(a.Segundos) }}</td>
+            <td class="numeric time-cell"><strong>{{ horasDesdeSegundos(a.Segundos) }}</strong><small>{{
+                duracion(a.Segundos) }}</small></td>
+            <td><button type="button" class="detail-button" (click)="alternarAccion(a)"
+                [attr.aria-expanded]="accionSeleccionada === a"><mat-icon>subject</mat-icon>{{ accionSeleccionada === a
+                ? 'Ocultar' : 'Descripción' }}</button></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
     <section *ngIf="accionSeleccionada as a" class="action-detail" aria-label="Información de la intervención">
-      <div class="action-title"><strong>{{ origen(a) }} · Evento {{ a.Evento_ID }}</strong><button class="icon-button" type="button" (click)="accionSeleccionada = null" aria-label="Cerrar descripción"><mat-icon>close</mat-icon></button></div>
+      <div class="action-title"><strong>{{ origen(a) }} · Evento {{ a.Evento_ID }}</strong><button class="icon-button"
+          type="button" (click)="accionSeleccionada = null"
+          aria-label="Cerrar descripción"><mat-icon>close</mat-icon></button></div>
       <div class="extra-fields">
-        <div><span>Grupo resolutor</span><strong>{{ a.Grupo_Resolutor || '—' }}</strong></div><div><span>Prioridad</span><strong>{{ a.Prioridad }}</strong></div><div><span>Estado</span><strong>{{ a.Estado || '—' }}</strong></div>
-        <div><span>Report Time ID de referencia</span><strong>{{ a.Report_Time_ID_Referencia ?? '—' }}</strong></div><div><span>Actualización ID</span><strong>{{ a.Actualizacion_ID ?? '—' }}</strong></div>
-        <div><span>Tiempo automático original (s)</span><strong>{{ numero(a.Segundos_Automaticos_Originales) }}</strong></div><div><span>Tiempo manual original (min)</span><strong>{{ numero(a.Minutos_Manual_Original) }}</strong></div>
-        <ng-container *ngIf="a.Tipo_Evento === 'MANUAL_REGULARIZADA'"><div><span>Inicio automático de referencia</span><strong>{{ fecha(a.Inicio_Automatico_Referencia) }}</strong></div><div><span>Fin automático de referencia</span><strong>{{ fecha(a.Fin_Automatico_Referencia) }}</strong></div></ng-container>
+        <div><span>Grupo resolutor</span><strong>{{ a.Grupo_Resolutor || '—' }}</strong></div>
+        <div><span>Prioridad</span><strong>{{ a.Prioridad }}</strong></div>
+        <div><span>Estado</span><strong>{{ a.Estado || '—' }}</strong></div>
+        <div><span>Report Time ID de referencia</span><strong>{{ a.Report_Time_ID_Referencia ?? '—' }}</strong></div>
+        <div><span>Actualización ID</span><strong>{{ a.Actualizacion_ID ?? '—' }}</strong></div>
+        <div><span>Tiempo automático original (s)</span><strong>{{ numero(a.Segundos_Automaticos_Originales) }}</strong>
+        </div>
+        <div><span>Tiempo manual original (min)</span><strong>{{ numero(a.Minutos_Manual_Original) }}</strong></div>
+        <ng-container *ngIf="a.Tipo_Evento === 'MANUAL_REGULARIZADA'">
+          <div><span>Inicio automático de referencia</span><strong>{{ fecha(a.Inicio_Automatico_Referencia) }}</strong>
+          </div>
+          <div><span>Fin automático de referencia</span><strong>{{ fecha(a.Fin_Automatico_Referencia) }}</strong></div>
+        </ng-container>
       </div>
-      <div class="description"><span>Descripción del ticket</span><p>{{ a.Descripcion || 'No disponible' }}</p></div>
-      <div class="description" *ngIf="a.Fuente === 'MANUAL_UPDATES'"><span>Registro de trabajo manual</span><p>{{ a.Descripcion_Manual || 'No disponible' }}</p></div>
+      <div class="description"><span>Descripción del ticket</span>
+        <p>{{ a.Descripcion || 'No disponible' }}</p>
+      </div>
+      <div class="description" *ngIf="a.Fuente === 'MANUAL_UPDATES'"><span>Registro de trabajo manual</span>
+        <p>{{ a.Descripcion_Manual || 'No disponible' }}</p>
+      </div>
     </section>
-    <p class="help">El tiempo efectivo excluye las acciones automáticas sustituidas. La fecha de registro manual no representa un intervalo de trabajo. Las fechas automáticas de referencia no se utilizan para calcular la duración manual.</p>
   </section>
 </ng-template>

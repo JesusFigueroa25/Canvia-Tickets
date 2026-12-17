@@ -165,8 +165,6 @@
         [error]="matrizProyectos.error" (reintentar)="reintentarPanel('proyectos')"></app-n1-cedsp-project-table>
     </div>
   </section>
-  <footer class="methodology-note">Fuente: tickets_report_times · Fecha de inicio de intervención · Tiempo calculado a
-    partir de segundos efectivos. El tiempo registrado no representa ocupabilidad neta.</footer>
 
   <ng-template #estadoPanel let-panel="panel" let-key="key">
     <p *ngIf="panel.cargando" class="status-line" role="status"><span class="spinner"></span> Cargando datos...</p>

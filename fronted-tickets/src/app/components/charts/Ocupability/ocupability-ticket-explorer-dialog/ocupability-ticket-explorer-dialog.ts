@@ -78,6 +78,23 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
       error: () => { this.cargando = false; this.error = 'No se pudieron consultar los tickets. Reintenta la operación.'; this.cd.markForCheck(); },
     }));
   }
+
+  origenesTicket(t: TicketsOcupabilidadDrilldownTicket): string[] {
+    const origenes = t.intervenciones.map(a => {
+      if (a.Fuente === 'MANUAL_UPDATES') {
+        return 'Manual';
+      }
+
+      if (!a.Fin_Accion_Registrado) {
+        return 'En proceso';
+      }
+
+      return 'Automático';
+    });
+
+    return [...new Set(origenes)];
+  }
+
   actualizarBusqueda(e: Event): void { this.buscarTicket = (e.target as HTMLInputElement).value; }
   aplicarBusqueda(): void {
     if (this.cargando || this.buscarTicket.trim().length > 20) return;

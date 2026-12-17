@@ -157,7 +157,7 @@
       <mat-icon>error_outline</mat-icon>
       La fecha Desde no puede ser posterior a Hasta.
     </p>
-    
+
   </section>
 
   <section class="status-card loading-card canvia-extension-sr" *ngIf="cargandoFiltros" role="status">
@@ -831,7 +831,15 @@
       </div>
     </div>
   </div>
-  <section class="tickets-section" *ngIf="filtrosListos" aria-label="Explorador de Tickets de Cambios">
+
+  <section class="tickets-section" *ngIf="filtrosListos" aria-labelledby="change-ticket-explorer-title">
+    <header class="section-heading canvia-dashboard-heading canvia-heading-sunset">
+      <div>
+        <h2 id="change-ticket-explorer-title">Explorador de Tickets</h2>
+        <p>Consulta los registros de Cambios Consolidados, revisa sus detalles y selecciona un Ticket ID para filtrar el
+          dashboard.</p>
+      </div>
+    </header>
 
     <div class="tickets-expandable canvia-extension-host" id="fullscreen-tickets-change" #ticketsChangeFs>
 
