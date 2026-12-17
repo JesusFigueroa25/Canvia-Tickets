@@ -11,6 +11,8 @@ from time import monotonic
 from app.schemas.tickets_manual_updates_schema import TicketsParallelFilters
 from app.services.tickets_parallel_engine import ParallelSnapshot, ownership_name_key
 from app.services.tickets_parallel_cache import get_parallel_snapshot
+from app.services.tickets_parallel_active import filtrar_snapshot_vigentes
+from app.services.tickets_parallel_duration import duracion_por_resolutor, segundos_coincidencia_ticket
 from app.core.cache import dashboard_cache
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
 
@@ -259,7 +261,7 @@ def _snapshot(
     )
 
     if desde is None or hasta is None:
-        return ParallelSnapshot(desde, hasta, [], [], [])
+        return filtrar_snapshot_vigentes(ParallelSnapshot(desde, hasta, [], [], []))
 
     # CONSTRUCCION DEL SNAPSHOT
 
@@ -316,8 +318,11 @@ def _snapshot(
     snapshot = get_parallel_snapshot(
         db, desde, hasta, filtros.grupo_resolutor, cargar
     )
+    # El motor/caché conserva todos los intervalos y las reglas de cartera propia.
+    # Aplicar catalogo vigente al DTO de consulta (sin mutar datos cacheados).
+    vigente = filtrar_snapshot_vigentes(snapshot)
     logger.info("[PARALLEL SNAPSHOT] TOTAL | tiempo=%.4fs", monotonic() - inicio_total)
-    return snapshot
+    return vigente
 
 
 def obtener_opciones_filtros(
@@ -430,13 +435,27 @@ def obtener_paralelos_tickets(
 ):
     s = _snapshot(db, filtros)
 
-    return s.tickets(
+    respuesta = s.tickets(
         s.eligible(filtros),
         pagina,
         tamano,
         tipo_ticket_local,
         resolutor_busqueda
     )
+    # Enriquecer solo la página ya seleccionada: sin SQL adicional ni mutar
+    # el snapshot/cache. Una fila = identidad ticket + tipo + resolutor.
+    return {
+        **respuesta,
+        "items": [
+            {
+                **fila,
+                "segundos_coincidencia_total": segundos_coincidencia_ticket(
+                    s, fila["ticket_id"], fila["ticket_type"], fila["resolutor"]
+                ),
+            }
+            for fila in respuesta["items"]
+        ],
+    }
 def obtener_detalle_paralelos(
     db: Session,
     filtros: TicketsParallelFilters,
@@ -660,7 +679,20 @@ def obtener_detalle_paralelos(
         monotonic() - inicio_total
     )
 
-    return detalle
+    # El modal usa la misma métrica de segundos únicos que el explorador.
+    # Mantener los intervalos/evidencias originales de detalle intactos.
+    return {
+        **detalle,
+        "ticket": {
+            **detalle["ticket"],
+            "segundos_coincidencia_total": segundos_coincidencia_ticket(
+                s,
+                detalle["ticket"]["ticket_id"],
+                detalle["ticket"]["ticket_type"],
+                detalle["ticket"]["resolutor"],
+            ),
+        },
+    }
 
 def obtener_paralelos_proyectos(db: Session, filtros: TicketsParallelFilters,
                                pagina: int | None = None, tamano: int | None = None):
@@ -669,4 +701,32 @@ def obtener_paralelos_proyectos(db: Session, filtros: TicketsParallelFilters,
 
 
 
+
+
+
+
+def obtener_duracion_paralelos_resolutores(
+    db: Session,
+    filtros: TicketsParallelFilters,
+    pagina: int = 1,
+    tamano: int = 25,
+    minimo_segundos: int | None = None,
+    maximo_segundos: int | None = None,
+):
+    """Duraciones por resolutor vigente, sin reejecutar el motor ni SQL adicional."""
+    if pagina < 1 or not 1 <= tamano <= 100:
+        raise ValueError('Paginación inválida.')
+    snapshot = _snapshot(db, filtros)  # Vista vigente, construida en Fase 1
+    filas = duracion_por_resolutor(
+        snapshot, snapshot.eligible(filtros),
+        minimo_segundos=minimo_segundos,
+        maximo_segundos=maximo_segundos,
+    )
+    inicio = (pagina - 1) * tamano
+    return {
+        'items': filas[inicio:inicio + tamano],
+        'total': len(filas),
+        'pagina': pagina,
+        'tamano': tamano,
+    }
 

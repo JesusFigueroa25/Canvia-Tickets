@@ -1,5 +1,15 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
-import { TicketsReportTimesResolverMatriz } from '../../../../models/tickets-report-times';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges
+} from '@angular/core';
+
+import {
+  TicketsReportTimesResolverMatriz
+} from '../../../../models/tickets-report-times';
 import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 
 type Metrica = 'horas_totales' | 'acciones' | 'tickets';

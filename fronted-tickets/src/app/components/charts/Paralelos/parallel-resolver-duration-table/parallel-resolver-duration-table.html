@@ -1,0 +1,136 @@
+<article class="duration-card canvia-table-v3" aria-label="Duración de paralelismo por resolutor">
+  <header class="duration-header">
+    <div class="duration-heading">
+      <span class="title-accent" aria-hidden="true"></span>
+      <div>
+        <h3>Duración de Paralelismo por Resolutor</h3>
+        <p>Tickets propios con periodos de simultaneidad registrados. Solo especialistas vigentes.</p>
+      </div>
+    </div>
+    <div class="duration-controls">
+      <label class="duration-field">
+        <span>Rango de cada periodo</span>
+        <select [value]="rangoVisual" [disabled]="cargando" (change)="cambiarRango($event)"
+          aria-label="Filtrar periodos por rango de duración">
+          <option *ngFor="let opcion of rangos" [value]="opcion.id">{{ opcion.texto }}</option>
+          <option value="personalizado">Personalizado</option>
+        </select>
+      </label>
+      <label class="duration-field search-field">
+        <span>Buscar resolutor</span>
+        <div class="search-input">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input type="search" placeholder="Nombre del especialista..." [value]="busqueda"
+            (input)="buscar($event)" [disabled]="cargando || !datos" autocomplete="off">
+          <button *ngIf="busqueda" type="button" (click)="limpiarBusqueda()"
+            aria-label="Limpiar búsqueda" title="Limpiar búsqueda"><mat-icon>close</mat-icon></button>
+        </div>
+      </label>
+    </div>
+  </header>
+
+  <div class="custom-range" *ngIf="rangoVisual === 'personalizado'">
+    <label>Minutos mínimos
+      <input type="number" min="0" max="100000" step="1" placeholder="Sin mínimo"
+        [value]="minimoPersonalizado" (input)="cambiarMinimo($event)" [disabled]="cargando">
+    </label>
+    <label>Minutos máximos
+      <input type="number" min="0" max="100000" step="1" placeholder="Sin máximo"
+        [value]="maximoPersonalizado" (input)="cambiarMaximo($event)" [disabled]="cargando">
+    </label>
+    <button type="button" class="apply-btn" (click)="aplicarPersonalizado()" [disabled]="cargando">Aplicar rango</button>
+    <p class="custom-error" role="alert" *ngIf="errorPersonalizado">{{ errorPersonalizado }}</p>
+  </div>
+
+  <div class="duration-summary" *ngIf="datos && !cargando && !error">
+    <div class="summary-stat"><small>Resolutores encontrados</small><strong>{{ totalFilas | number:'1.0-0' }}</strong></div>
+    <div class="summary-stat"><small>Tiempo acumulado de los resolutores encontrados</small>
+      <strong class="green">{{ duracion(totalSegundosFiltrados) }}</strong></div>
+    <div class="summary-stat"><small>Duración por periodo</small><strong class="range-value">{{ resumenRango }}</strong></div>
+  </div>
+
+  <div class="duration-state" *ngIf="cargando" role="status">
+    <span class="loading-spinner"></span> Calculando intervalos de paralelismo...
+  </div>
+  <div class="duration-state error-state" *ngIf="!cargando && error" role="alert">
+    <mat-icon>error_outline</mat-icon> {{ error }}
+    <button type="button" (click)="reintentar.emit()">Reintentar</button>
+  </div>
+
+  <ng-container *ngIf="!cargando && !error">
+    <div class="duration-count" *ngIf="datos">
+      <span>{{ totalFilas | number:'1.0-0' }} resolutores en la vista actual</span>
+      <span>Orden inicial: mayor tiempo de simultaneidad</span>
+    </div>
+    <div class="duration-scroll" tabindex="0" aria-label="Tabla de duraciones por resolutor">
+      <table class="duration-table">
+        <thead>
+          <tr>
+            <th class="name-col" scope="col" [attr.aria-sort]="ariaOrden('resolutor')">
+              <button type="button" (click)="ordenar('resolutor')">Resolutor <span>{{ indicadorOrden('resolutor') }}</span></button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaOrden('tickets_distintos')">
+              <button type="button" (click)="ordenar('tickets_distintos')">Tickets distintos <span>{{ indicadorOrden('tickets_distintos') }}</span></button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaOrden('coincidencias')">
+              <button type="button" (click)="ordenar('coincidencias')">Coincidencias <span>{{ indicadorOrden('coincidencias') }}</span></button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaOrden('periodos_unicos')">
+              <button type="button" (click)="ordenar('periodos_unicos')">Periodos únicos <span>{{ indicadorOrden('periodos_unicos') }}</span></button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaOrden('segundos_minimo')">
+              <button type="button" (click)="ordenar('segundos_minimo')">Duración mínima <span>{{ indicadorOrden('segundos_minimo') }}</span></button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaOrden('segundos_maximo')">
+              <button type="button" (click)="ordenar('segundos_maximo')">Duración máxima <span>{{ indicadorOrden('segundos_maximo') }}</span></button>
+            </th>
+            <th class="total-col" scope="col" [attr.aria-sort]="ariaOrden('segundos_totales')">
+              <button type="button" (click)="ordenar('segundos_totales')">Tiempo total <span>{{ indicadorOrden('segundos_totales') }}</span></button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of filasVisibles; trackBy: identificarFila">
+            <td class="name-col">
+              <strong class="person-name" [title]="fila.resolutor">{{ fila.resolutor }}</strong>
+              <small class="date-span" [title]="'Primera y última coincidencia del rango seleccionado'">
+                {{ textoFecha(fila.primera_coincidencia) }} – {{ textoFecha(fila.ultima_coincidencia) }}
+              </small>
+            </td>
+            <td class="numeric">{{ fila.tickets_distintos | number:'1.0-0' }}</td>
+            <td class="numeric">{{ fila.coincidencias | number:'1.0-0' }}</td>
+            <td class="numeric">{{ fila.periodos_unicos | number:'1.0-0' }}</td>
+            <td class="numeric">{{ duracion(fila.segundos_minimo) }}</td>
+            <td class="numeric">{{ duracion(fila.segundos_maximo) }}</td>
+            <td class="numeric total-col"><strong>{{ duracion(fila.segundos_totales) }}</strong></td>
+          </tr>
+          <tr *ngIf="!filasVisibles.length"><td class="empty-cell" colspan="7">
+            <strong>Sin resultados</strong>
+            <p>{{ datos ? 'No se encontraron resolutores para la búsqueda o el rango seleccionado.' : 'Aplica los filtros globales para consultar las duraciones.' }}</p>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="duration-footer" *ngIf="datos && totalFilas">
+      <span>Mostrando <b>{{ primerRegistro }}</b>–<b>{{ ultimoRegistro }}</b> de <b>{{ totalFilas }}</b> resolutores cargados</span>
+      <div class="pagination-controls">
+        <label>Filas
+          <select [value]="tamano" (change)="cambiarTamanoPagina($event)">
+            <option *ngFor="let valor of tamanosPagina" [value]="valor">{{ valor }}</option>
+          </select>
+        </label>
+        <button type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="pagina <= 1" aria-label="Página anterior">‹</button>
+        <span>Página {{ pagina }} de {{ totalPaginas }}</span>
+        <button type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="pagina >= totalPaginas" aria-label="Página siguiente">›</button>
+      </div>
+    </footer>
+    <p class="more-data" *ngIf="hayMasEnServidor">
+      El servidor devolvió {{ cantidadCargada }} de {{ totalResolutores }} resolutores. La búsqueda y ordenamiento actúan sobre los cargados.
+    </p>
+  </ng-container>
+  <div class="duration-methodology">
+    <span>Tiempo total: unión de los periodos con al menos dos tickets padre propios simultáneos, sin duplicar segundos.</span>
+    <span>El filtro de duración se aplica a cada periodo, no al tiempo total acumulado. Las coincidencias son cruces únicos entre parejas de tickets.</span>
+    <span>Los intervalos se basan en Report Times; no equivalen necesariamente a horas de trabajo efectivo.</span>
+  </div>
+</article>

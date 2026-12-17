@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, HostListener, ChangeDetectorRef, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { TipoTicketParalelo, TicketsParallelTicketsOut, TicketsParallelTicketItem } from '../../../../models/tickets-manual-updates';
-import { fechaParalela, tipoParalelo, identidadParalela } from '../parallel-ticket-view.utils';
+import { fechaParalela, tipoParalelo, identidadParalela, duracionParalela } from '../parallel-ticket-view.utils';
 @Component({
   selector: 'app-parallel-ticket-explorer-table',
   standalone: false,
@@ -21,6 +21,7 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   readonly tamanosPagina = [10, 25, 50, 100];
   readonly formatearFecha = fechaParalela;
   readonly nombreTipo = tipoParalelo;
+  readonly formatearDuracion = duracionParalela;
   readonly identificarFila = (_: number, fila: TicketsParallelTicketItem) => identidadParalela(fila);
   expandida = false;
 
@@ -176,5 +177,6 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
     }
   }
 }
+
 
 

@@ -46,7 +46,8 @@
       type="button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} resolutores en esta
-        página</span><span>Los períodos se muestran horizontalmente.</span></div>
+        página</span><span>Los períodos se muestran horizontalmente.</span>
+      <span *ngIf="consulta.granularidad === 'semanal'">Haz clic en las horas de un día con actividad para consultar sus tickets.</span></div>
     <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span> Intensidad: proporción del
       total de cada fila (no cumplimiento).</div>
     <div class="table-wrapper" *ngIf="d.items.length; else vacio" tabindex="0"
@@ -73,8 +74,14 @@
             <th class="name-column" scope="row"><span class="entity-name" [title]="f.nombre">{{f.nombre}}</span></th>
             <td class="number-column" *ngFor="let p of d.columnas" [class.outside]="fuera(p)"
               [title]="fuera(p)?'Fuera del filtro':formatearTiempo(f.segundos[p] || 0,f.valores[p] || 0)">
-              <span class="canvia-volume-cell" [class.zero-value]="!f.segundos[p]"
-                [style.--canvia-intensity]="intensidad(f,p)">{{fuera(p)?'—':numero(f.valores[p] || 0)}}</span>
+              <button *ngIf="puedeAbrirCelda(f,p); else celdaSinDetalle" type="button"
+                class="canvia-volume-cell oc-drilldown-cell" [style.--canvia-intensity]="intensidad(f,p)"
+                [attr.aria-label]="'Ver tickets de ' + f.nombre + ', ' + fechaCorta(p) + ', ' + formatearTiempo(f.segundos[p], f.valores[p])"
+                (click)="abrirCelda(f,p)">{{numero(f.valores[p] || 0)}}</button>
+              <ng-template #celdaSinDetalle>
+                <span class="canvia-volume-cell" [class.zero-value]="!f.segundos[p]"
+                  [style.--canvia-intensity]="intensidad(f,p)">{{fuera(p)?'—':numero(f.valores[p] || 0)}}</span>
+              </ng-template>
             </td>
             <td class="total-column" [title]="formatearTiempo(f.segundos_totales,f.horas_totales)"><span
                 class="row-total">{{numero(f.horas_totales)}}</span></td>

@@ -249,7 +249,7 @@
           No se
           encontraron intervalos de atención de tickets propios para los filtros aplicados.</div>
         <p class="chart-message error-text" *ngIf="errorPantallaCompleta" role="alert">{{ errorPantallaCompleta }}</p>
-       
+
       </div>
     </div>
   </section>
@@ -257,7 +257,7 @@
   <section id="pa-resolutor" class="analysis-section" aria-label="Análisis por resolutor">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Análisis de Tickets Propios en Paralelo por Resolutor</h2>
-    
+
     </header>
     <div class="canvia-extension-slot canvia-extension-host">
       <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
@@ -298,18 +298,31 @@
                 class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-parallel-resolver-ranking-chart [datos]="datosResolutores" [desde]="filtrosEfectivos.desde ?? null"
+      </div>
+      <!--
+       <app-parallel-resolver-ranking-chart [datos]="datosResolutores" [desde]="filtrosEfectivos.desde ?? null"
         [hasta]="filtrosEfectivos.hasta ?? null" [cargando]="estados.resolutores.cargando"
         [error]="estados.resolutores.error"
         [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || ((estados.resolutores.cargando) && !(estados.resolutores.error))"
         [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || ((estados.resolutores.cargando) && !(estados.resolutores.error))) ? '' : null">
-      </app-parallel-resolver-ranking-chart>
+      </app-parallel-resolver-ranking-chart>  
+    -->
+
+    </div>
+
+    <!-- Duración de simultaneidad por resolutor: sin filtro visible de vigencia. -->
+    <div class="canvia-extension-slot canvia-extension-host">
+      <app-parallel-resolver-duration-table [datos]="datosDuraciones" [cargando]="estados.duraciones.cargando"
+        [error]="estados.duraciones.error" [minimoSegundos]="duracionMinSegundos" [maximoSegundos]="duracionMaxSegundos"
+        (rangoChange)="cambiarRangoDuraciones($event)" (reintentar)="reintentarDuraciones()">
+      </app-parallel-resolver-duration-table>
     </div>
   </section>
   <section id="pa-explorador-tickets" class="analysis-section" aria-label="Explorador de tickets">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Explorador de Tickets en Paralelo</h2>
-      <p>Consulta los tickets propios de cada resolutor y revisa la trazabilidad de sus coincidencias, de forma directa o
+      <p>Consulta los tickets propios de cada resolutor y revisa la trazabilidad de sus coincidencias, de forma directa
+        o
         mediante tareas propias.</p>
     </header>
 
@@ -345,9 +358,10 @@
       </app-parallel-ticket-explorer-table>
     </div>
 
-
-
   </section>
+
+  <!-- 
+  
   <section id="pa-proyecto" class="analysis-section" aria-label="Análisis por proyecto">
     <header class="analysis-section-header canvia-dashboard-heading canvia-heading-sunset">
       <h2>Análisis de Tickets en Paralelo por Proyecto</h2>
@@ -400,6 +414,9 @@
       </app-parallel-project-monthly-chart>
     </div>
   </section>
+
+  -->
+
   <section class="status-card error-card"
     *ngIf="estados.resolutores.error || estados.proyectos.error || estados.tickets.error" role="alert">
     <mat-icon>error_outline</mat-icon>No se completaron todas las consultas del análisis.<button mat-button

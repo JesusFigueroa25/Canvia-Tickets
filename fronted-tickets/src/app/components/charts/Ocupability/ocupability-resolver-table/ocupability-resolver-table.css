@@ -1144,3 +1144,22 @@
     min-width: 105px;
   }
 }
+
+/* Drilldown semanal: conserva la intensidad y las dimensiones de cada celda. */
+.canvia-table-v3 .oc-drilldown-cell {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: currentColor;
+}
+.canvia-table-v3 .oc-drilldown-cell:hover {
+  box-shadow: inset 0 0 0 1px #16835B;
+  text-decoration-thickness: 2px;
+}
+.canvia-table-v3 .oc-drilldown-cell:focus-visible {
+  outline: 2px solid #16835B;
+  outline-offset: 2px;
+}

@@ -110,3 +110,4 @@ def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticke
     elif tipo == 'intervenciones':
         params['ticket_id'] = ticket_id
     return [dict(r) for r in db.execute(stmt, params).mappings().all()]
+

@@ -1,7 +1,6 @@
 from typing import Literal
 from pydantic import BaseModel, Field
 from datetime import date
-from pydantic import model_validator
 
 
 class TicketsReportTimesImportOut(BaseModel):
@@ -172,6 +171,7 @@ class TicketsReportTimesExploradorAccion(BaseModel):
     Minutos: float | None = None
     Horas: float
 
+
 class TicketsReportTimesExploradorTicket(BaseModel):
     Ticket_ID: str
     Ticket_type: str | None = None
@@ -199,7 +199,11 @@ class TicketsReportTimesExploradorOut(BaseModel):
     total_paginas: int
 
 
+# ============================================================================
 # Dashboard independiente de ocupabilidad (PRD 10)
+# ============================================================================
+from pydantic import model_validator
+
 
 class TicketsOcupabilidadFiltros(BaseModel):
     prioridad: str | None = Field(default=None, max_length=30)
@@ -351,6 +355,7 @@ class TicketsOcupabilidadIntervencionesOut(BaseModel):
     ticket_id: str
     resumen: TicketsOcupabilidadExploradorResumen
     items: list[TicketsOcupabilidadIntervencion]
+
 
 # Detalle efectivo de una celda diaria de la matriz de resolutores.
 class TicketsOcupabilidadDrilldownAccion(BaseModel):

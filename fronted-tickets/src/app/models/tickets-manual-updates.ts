@@ -92,6 +92,8 @@ export interface TicketsParallelTicketItem {
     coincidencias: number;
     primera_coincidencia: string;
     ultima_coincidencia: string;
+    /** Suma de intervalos únicos del ticket; no es la diferencia entre fechas extremas. */
+    segundos_coincidencia_total?: number;
 }
 
 /** pagina empieza en 1. La unidad de total depende del endpoint. */
@@ -101,6 +103,25 @@ export interface TicketsParallelPage<T> {
     pagina: number;
     tamano: number;
 }
+
+/** Métricas de intervalos únicos de paralelismo por resolutor vigente. */
+export interface TicketsParallelResolverDurationItem {
+    resolutor: string;
+    /** Tickets padre propios distintos presentes en los periodos seleccionados. */
+    tickets_distintos: number;
+    /** Parejas no dirigidas e intervalos de cruce distintos, no relaciones duplicadas A→B y B→A. */
+    coincidencias: number;
+    /** Tramos temporales continuos con al menos dos padres propios simultáneos. */
+    periodos_unicos: number;
+    segundos_minimo: number;
+    segundos_maximo: number;
+    /** Suma de tramos temporales únicos sin duplicaciones. */
+    segundos_totales: number;
+    primera_coincidencia: string;
+    ultima_coincidencia: string;
+}
+
+export type TicketsParallelResolverDurationPage = TicketsParallelPage<TicketsParallelResolverDurationItem>;
 
 /** total: resolutores distintos, items: todos sus meses de la página. */
 export type TicketsParallelResolverPage = TicketsParallelPage<TicketsParallelResolverItem>;
@@ -146,5 +167,7 @@ export interface TicketsParallelDetailOut {
     ticket: TicketsParallelTicketItem;
     coincidencias: TicketsParallelDetailItem[];
 }
+
+
 
 

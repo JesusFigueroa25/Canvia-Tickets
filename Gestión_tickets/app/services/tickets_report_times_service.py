@@ -11,7 +11,6 @@ from app.database.sqlserver import verificar_conexion_sqlserver
 from app.etl.tickets_report_times_etl import procesar_tickets_report_times
 from app.repositories import import_run_repository
 from app.repositories import tickets_report_times_repository as repository
-from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownAccion
 
 logger = logging.getLogger(__name__)
 
@@ -648,6 +647,10 @@ def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
                                 len({r['ResolutorCanonico'] for r in filas}), segundos)
     return dict(ticket_id=ticket_id, resumen=resumen,
                 items=[{k:v for k,v in r.items() if k != 'ResolutorCanonico'} for r in filas])
+
+
+from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownAccion
+
 
 def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
                                    pagina=1, tamano=25, buscar_ticket=''):

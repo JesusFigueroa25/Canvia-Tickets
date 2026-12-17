@@ -13,7 +13,8 @@ from app.schemas.tickets_manual_updates_schema import (
     TipoTicketParalelo, TicketsParallelFilters, TicketsParallelFiltersOut,
     TicketsParallelKPIOut, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
     TicketsParallelTicketsOut, TicketsParallelDetailOut, TicketsParallelProjectItem,
-    TicketsParallelResolverPage, TicketsParallelProjectPage, TicketsManualUpdatesImportOut
+    TicketsParallelResolverPage, TicketsParallelProjectPage, TicketsManualUpdatesImportOut,
+    TicketsParallelResolverDurationPage
 )
 
 logger = logging.getLogger(__name__)
@@ -249,6 +250,34 @@ def obtener_detalle_paralelos(
     return detalle
 
 
+
+
+@router.get(
+    "/paralelos-resolutores-duracion",
+    response_model=TicketsParallelResolverDurationPage,
+)
+def obtener_duracion_paralelos_resolutores(
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    duracion_min_segundos: int | None = Query(default=None, ge=0),
+    duracion_max_segundos: int | None = Query(default=None, ge=0),
+    filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
+    db: Session = Depends(get_sqlserver_db),
+):
+    """Resumen temporal de coincidencias de tickets propios, solo vigentes."""
+    if (duracion_min_segundos is not None
+            and duracion_max_segundos is not None
+            and duracion_min_segundos > duracion_max_segundos):
+        raise HTTPException(
+            status_code=422,
+            detail="La duración mínima no puede superar la máxima.",
+        )
+    return _consulta(
+        tickets_manual_updates_service.obtener_duracion_paralelos_resolutores,
+        db, filtros, pagina, tamano, duracion_min_segundos, duracion_max_segundos,
+    )
+
+
 @router.get("/paralelos-proyectos", response_model=list[TicketsParallelProjectItem] | TicketsParallelProjectPage)
 def obtener_paralelos_proyectos(
     pagina: int | None = Query(default=None, ge=1, description="Página de entidades; si se omite con tamano, usa 1."),
@@ -257,3 +286,4 @@ def obtener_paralelos_proyectos(
     db: Session = Depends(get_sqlserver_db),
 ):
     return _consulta(tickets_manual_updates_service.obtener_paralelos_proyectos, db, filtros, pagina, tamano)
+

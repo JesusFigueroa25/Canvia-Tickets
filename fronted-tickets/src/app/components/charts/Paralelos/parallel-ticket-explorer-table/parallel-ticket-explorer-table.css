@@ -1365,3 +1365,13 @@ tbody td {
     flex-basis: 100%;
   }
 }
+
+/* Tiempo agregado por ticket: legible y estable incluso con scroll horizontal. */
+.table-card table { min-width: 1500px; }
+.time-column { min-width: 140px; }
+.time-value {
+  color: #12633F;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

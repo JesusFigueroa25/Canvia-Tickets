@@ -11,12 +11,13 @@ import { catchError, defer, EMPTY, from, map, mergeMap, Observable, Subscription
 import {
   TipoTicketParalelo, TicketsParallelDashboardFilters, TicketsParallelFilters,
   TicketsParallelKPI, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
+  TicketsParallelResolverDurationPage,
   TicketsParallelProjectItem, TicketsParallelTicketsOut, TicketsParallelTicketItem,
   TicketsParallelDetailOut
 } from '../../../models/tickets-manual-updates';
 import { TicketsManualUpdatesService } from '../../../services/tickets-manual-updates.service';
 
-type Seccion = 'kpis' | 'resumen' | 'resolutores' | 'proyectos' | 'tickets' | 'detalle';
+type Seccion = 'kpis' | 'resumen' | 'resolutores' | 'duraciones' | 'proyectos' | 'tickets' | 'detalle';
 type Estado = { cargando: boolean; error: string | null };
 type Pagina = { pagina: number; tamano: number };
 
@@ -31,7 +32,8 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   readonly filtrosForm;
   readonly estados: Record<Seccion, Estado> = {
     kpis: { cargando: false, error: null }, resumen: { cargando: false, error: null },
-    resolutores: { cargando: false, error: null }, proyectos: { cargando: false, error: null },
+    resolutores: { cargando: false, error: null }, duraciones: { cargando: false, error: null },
+    proyectos: { cargando: false, error: null },
     tickets: { cargando: false, error: null }, detalle: { cargando: false, error: null }
   };
 
@@ -53,6 +55,9 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   kpis: TicketsParallelKPI | null = null;
   resumenMensual: TicketsParallelMonthlyItem[] = [];
   datosResolutores: TicketsParallelResolverItem[] = [];
+  datosDuraciones: TicketsParallelResolverDurationPage | null = null;
+  duracionMinSegundos: number | null = null;
+  duracionMaxSegundos: number | null = null;
   datosProyectos: TicketsParallelProjectItem[] = [];
   datosTickets: TicketsParallelTicketsOut | null = null;
   detalleTicket: TicketsParallelDetailOut | null = null;
@@ -68,6 +73,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   private filtrosSub?: Subscription;
   private dashboardSub?: Subscription;
   private ticketsSub?: Subscription;
+  private duracionesSub?: Subscription;
   private detalleSub?: Subscription;
   private version = 0;
   private destruido = false;
@@ -119,7 +125,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
       (this.fechaMin && desde < this.fechaMin) || (this.fechaMax && hasta > this.fechaMax)));
   }
   get cargandoDashboard(): boolean {
-    return (['kpis', 'resumen', 'resolutores', 'proyectos', 'tickets'] as const)
+    return (['kpis', 'resumen', 'resolutores', 'duraciones', 'proyectos', 'tickets'] as const)
       .some(s => this.estados[s].cargando);
   }
   get hayResumen(): boolean {
@@ -214,6 +220,8 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.filtrosEfectivos = {};
     this.periodoSeleccionado = null;
     this.tipoTicketLocal = null;
+    this.duracionMinSegundos = null;
+    this.duracionMaxSegundos = null;
     this.busquedaProyecto = '';
     this.filtrosForm.reset({
       desde: null, hasta: null, grupo_resolutor: this.grupoPorDefecto,
@@ -241,10 +249,12 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     return f;
   }
   private cancelarConsultas(): void {
-    this.dashboardSub?.unsubscribe(); this.ticketsSub?.unsubscribe(); this.detalleSub?.unsubscribe();
+    this.dashboardSub?.unsubscribe(); this.ticketsSub?.unsubscribe();
+    this.duracionesSub?.unsubscribe(); this.detalleSub?.unsubscribe();
   }
   private resetDatos(incluirResumen: boolean): void {
-    this.kpis = null; this.datosResolutores = []; this.datosProyectos = []; this.datosTickets = null;
+    this.kpis = null; this.datosResolutores = []; this.datosDuraciones = null;
+    this.datosProyectos = []; this.datosTickets = null;
     this.detalleTicket = null; this.ticketSeleccionado = null; this.paginaTickets = 1;
     for (const s of Object.keys(this.estados) as Seccion[]) {
       if (s !== 'resumen' || incluirResumen) this.estados[s] = { cargando: false, error: null };
@@ -290,6 +300,9 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
     // Una sola descarga de agregados por dimensión. Tablas y gráficos comparten estos arrays.
     agregar('resolutores', () => this.service.obtenerParalelosResolutores(f), d => this.datosResolutores = d);
+    agregar('duraciones', () => this.service.obtenerDuracionParalelosResolutores(
+      f, 1, 100, this.duracionMinSegundos, this.duracionMaxSegundos
+    ), d => this.datosDuraciones = d);
     agregar('proyectos', () => this.service.obtenerParalelosProyectos(f), d => this.datosProyectos = d);
     agregar(
       'tickets',
@@ -307,6 +320,38 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.cdr.markForCheck();
   }
   reintentarDashboard(): void { this.cargarDashboard(true); }
+
+  /** Cambiar el rango de duración consulta solo el endpoint de tiempos, no todo el dashboard. */
+  cambiarRangoDuraciones(rango: { minimoSegundos: number | null; maximoSegundos: number | null }): void {
+    const minimo = rango.minimoSegundos;
+    const maximo = rango.maximoSegundos;
+    if (!this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
+        (minimo !== null && (!Number.isInteger(minimo) || minimo < 0)) ||
+        (maximo !== null && (!Number.isInteger(maximo) || maximo < 0)) ||
+        (minimo !== null && maximo !== null && minimo > maximo)) return;
+    if (minimo === this.duracionMinSegundos && maximo === this.duracionMaxSegundos) return;
+    this.duracionMinSegundos = minimo;
+    this.duracionMaxSegundos = maximo;
+    this.cargarDuraciones();
+  }
+
+  reintentarDuraciones(): void { this.cargarDuraciones(); }
+
+  private cargarDuraciones(): void {
+    if (!this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta) return;
+    this.duracionesSub?.unsubscribe();
+    this.datosDuraciones = null;
+    this.estados.duraciones = { cargando: true, error: null };
+    this.duracionesSub = this.consulta(
+      'duraciones',
+      () => this.service.obtenerDuracionParalelosResolutores(
+        this.filtrosEfectivos, 1, 100, this.duracionMinSegundos, this.duracionMaxSegundos
+      ),
+      datos => this.datosDuraciones = datos,
+      this.version
+    ).subscribe();
+    this.cdr.markForCheck();
+  }
 
   // Contratos para el explorador y el diálogo del PASO 6.
   cambiarPaginaTickets(evento: Pagina): void {
@@ -553,5 +598,6 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
   }
 }
+
 
 

@@ -803,3 +803,35 @@
 .detail-button:hover:not(:disabled) { border-color: #16835B; background: #D1FAE5; }
 .detail-button:focus-visible { outline: 2px solid #12633F; outline-offset: 2px; }
 .detail-button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Drill-down por celda: solo tiempos mayores que cero; no altera el mapa de intensidad. */
+.pivot-table .monthly-drilldown {
+  display: inline-block;
+  padding: 1px 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pivot-table .monthly-drilldown:hover:not(:disabled) {
+  color: #12633F;
+  border-bottom-color: #16835B;
+}
+
+.pivot-table .monthly-drilldown:focus-visible {
+  outline: 2px solid #12633F;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.pivot-table .monthly-drilldown:disabled {
+  cursor: default;
+}
