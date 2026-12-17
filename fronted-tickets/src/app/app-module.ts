@@ -129,6 +129,7 @@ import { N1CedspTicketExplorer } from './components/charts/N1CEDSP/n1-cedsp-tick
 import { N1CedspProjectChart } from './components/charts/N1CEDSP/n1-cedsp-project-chart/n1-cedsp-project-chart';
 import { N1CedspProjectTable } from './components/charts/N1CEDSP/n1-cedsp-project-table/n1-cedsp-project-table';
 import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupability-ticket-explorer/ocupability-ticket-explorer';
+import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog';
 
 @NgModule({
   declarations: [
@@ -242,6 +243,7 @@ import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupa
     OcupabilityResolverTable,
     OcupabilityProjectTable,
     OcupabilityReport,
+    OcupabilityTicketExplorer,
     ParallelTicketTimelineChart,
     N1Cedsp,
     N1CedspMonthlySummaryChart,
@@ -250,7 +252,7 @@ import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupa
     N1CedspTicketExplorer,
     N1CedspProjectChart,
     N1CedspProjectTable,
-    OcupabilityTicketExplorer
+    OcupabilityTicketExplorerDialog,
   ],
   imports: [
     BrowserAnimationsModule,

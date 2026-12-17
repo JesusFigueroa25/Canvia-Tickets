@@ -315,5 +315,3 @@ def consultar(db: Session, filtros, tipo: str, *, aplicar_periodo=True, semana_d
         raise
     db.execute(text(_LIMPIEZA + '\nSET NOCOUNT OFF;'))
     return filas
-
-

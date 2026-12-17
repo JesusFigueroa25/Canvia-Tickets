@@ -68,6 +68,8 @@ Ordenadas AS (
 ), Agrupadas AS (
     SELECT Ticket_ID,COUNT_BIG(*) AS Total_Intervenciones,
            COUNT(DISTINCT ResolutorCanonico) AS Total_Resolutores,
+           CASE WHEN COUNT(DISTINCT ResolutorCanonico) = 1
+                THEN MIN(ResolutorCanonico) ELSE NULL END AS Nombre_Resolutor,
            SUM(SegundosCalculo) AS Segundos_Totales,
            MIN(Action_Start_Date) AS Primera_Accion,MAX(Action_Start_Date) AS Ultimo_Inicio,
            MAX(CASE WHEN rn=1 THEN Report_Time_ID END) AS Report_Time_ID_Representante

@@ -19,6 +19,9 @@ from sqlalchemy import case
 
 from app.schemas.tickets_report_times_schema import TicketsReportTimesDashboardFilters
 
+# Drill-down de la matriz efectiva; independiente del explorador original.
+from app.repositories.tickets_ocupabilidad_drilldown_sql import consultar_drilldown
+
 TAMANO_INSERT = 60
 COLUMNAS_PERSISTENTES = [*COLUMNAS_NEGOCIO, "Evento_Clave", "Contenido_Hash"]
 
@@ -683,19 +686,25 @@ def obtener_grafico(
 
 
 # ============================================================================
-# Explorador de intervenciones de informes mensuales.
-# Cada fila representa Report_Time_ID; jamás se deduplica por Ticket_ID.
+# Explorador de informes mensuales.
+# Se pagina por Ticket_ID y se consolidan TODAS sus intervenciones filtradas.
 # ============================================================================
 
-def _consulta_explorador(consulta, filtros, resolutor: str | None = None, buscar_ticket: str = "", *, aplicar_periodo: bool = True):
-    """Mismo universo de datos que la tabla mensual de resolutores."""
+def _consulta_explorador(
+    consulta, filtros, resolutor: str | None = None,
+    buscar_ticket: str = "", *, aplicar_periodo: bool = True,
+):
+    """Comparte los filtros globales con las matrices de Report Times."""
     consulta = _aplicar_filtros(
-        consulta, filtros, aplicar_proyectos=True, aplicar_periodo=aplicar_periodo
+        consulta, filtros, aplicar_proyectos=True,
+        aplicar_periodo=aplicar_periodo,
     )
     if resolutor and resolutor.strip():
         consulta = consulta.where(_resolutor_sql() == resolutor.strip())
     if buscar_ticket and buscar_ticket.strip():
-        consulta = consulta.where(TicketReportTime.Ticket_ID.contains(buscar_ticket.strip(), autoescape=True))
+        consulta = consulta.where(
+            TicketReportTime.Ticket_ID.contains(buscar_ticket.strip(), autoescape=True)
+        )
     return consulta
 
 
@@ -707,55 +716,134 @@ def obtener_explorador_informes(
     pagina: int,
     tamano: int,
 ):
-    """Resumen del filtro completo y página de acciones, ordenada por inicio."""
+    """Una fila por ticket y acciones anidadas, sin cortar un ticket entre páginas.
+
+    Regla: la agregación y el detalle incluyen exclusivamente las acciones que
+    cumplen todos los filtros (incluido Action_Start_Date), no toda la vida del ticket.
+    """
     m = TicketReportTime
+    segundos = _segundos_efectivos_sql()
+
+    # KPI global de los filtros; aquí se cuentan intervenciones, NO páginas.
     resumen_stmt = select(
         func.count(func.distinct(m.Ticket_ID)).label("tickets_distintos"),
         func.count().label("acciones"),
         func.coalesce(func.sum(m.Horas), 0).label("horas_totales"),
-        func.coalesce(func.sum(_segundos_efectivos_sql()), 0).label("segundos_totales"),
+        func.coalesce(func.sum(segundos), 0).label("segundos_totales"),
         func.count(func.distinct(func.nullif(func.trim(m.Proyecto), ""))).label("proyectos_distintos"),
         func.count(func.distinct(func.nullif(func.trim(m.Nombre_Resolutor), ""))).label("resolutores_distintos"),
     ).select_from(m)
-    resumen_stmt = _consulta_explorador(resumen_stmt, filtros, resolutor, buscar_ticket)
+    resumen_stmt = _consulta_explorador(
+        resumen_stmt, filtros, resolutor, buscar_ticket
+    )
     resumen = db.execute(resumen_stmt).mappings().one()
+    total_tickets = int(resumen["tickets_distintos"] or 0)
 
-    detalle_stmt = select(
-        m.Report_Time_ID, m.Ticket_ID, m.Ticket_type, m.Fecha_Creacion,
-        m.Proyecto, m.Grupo_Resolutor, m.Nombre_Resolutor,
-        m.Categorizacion_Nivel_3, m.Prioridad, m.Descripcion,
-        m.Estado, m.Motivo, m.Action_Start_Date, m.Action_End_Date,
-        _segundos_efectivos_sql().label("Segundos"), m.Minutos, m.Horas,
+    # Primero GROUP BY Ticket_ID; solo DESPUÉS aplicar OFFSET/FETCH.
+    # La suma incluye todas las acciones que cumplen los filtros.
+    tickets_stmt = select(
+        m.Ticket_ID.label("Ticket_ID"),
+        func.count().label("acciones_total"),
+        func.coalesce(func.sum(m.Horas), 0).label("horas_totales"),
+        func.coalesce(func.sum(segundos), 0).label("segundos_totales"),
+        func.min(m.Action_Start_Date).label("primera_intervencion"),
+        func.max(m.Action_End_Date).label("ultima_intervencion"),
+        func.max(m.Action_Start_Date).label("inicio_ultimo_registro"),
     ).select_from(m)
-    detalle_stmt = _consulta_explorador(detalle_stmt, filtros, resolutor, buscar_ticket)
-    detalle_stmt = detalle_stmt.order_by(
-        m.Action_Start_Date.desc(), m.Report_Time_ID.desc()
-    ).offset((pagina - 1) * tamano).limit(tamano)
-    items = db.execute(detalle_stmt).mappings().all()
+    tickets_stmt = _consulta_explorador(
+        tickets_stmt, filtros, resolutor, buscar_ticket
+    )
+    tickets_stmt = (
+        tickets_stmt.group_by(m.Ticket_ID)
+        .order_by(func.max(m.Action_Start_Date).desc(), m.Ticket_ID.asc())
+        .offset((pagina - 1) * tamano)
+        .limit(tamano)
+    )
+    tickets_pagina = [dict(r) for r in db.execute(tickets_stmt).mappings().all()]
 
-    # Filtros del modal: se calculan sobre el mismo grupo/proyectos/rango
-    # global, pero SIN restringir por mes o resolutor locales.
+    # Solo las acciones de los tickets de ESTA página; sin LIMIT en las acciones.
+    # Así el ticket 100-322171 conserva sus tres intervenciones aunque tamano=1.
+    acciones_por_ticket: dict[str, list[dict]] = {
+        t["Ticket_ID"]: [] for t in tickets_pagina
+    }
+    if tickets_pagina:
+        detalle_stmt = select(
+            m.Report_Time_ID, m.Ticket_ID, m.Ticket_type, m.Fecha_Creacion,
+            m.Proyecto, m.Grupo_Resolutor, m.Nombre_Resolutor,
+            m.Categorizacion_Nivel_3, m.Prioridad, m.Descripcion,
+            m.Estado, m.Motivo, m.Action_Start_Date, m.Action_End_Date,
+            segundos.label("Segundos"), m.Minutos, m.Horas,
+        ).select_from(m)
+        detalle_stmt = _consulta_explorador(
+            detalle_stmt, filtros, resolutor, buscar_ticket
+        ).where(m.Ticket_ID.in_([t["Ticket_ID"] for t in tickets_pagina]))
+        detalle_stmt = detalle_stmt.order_by(
+            m.Action_Start_Date.desc(), m.Report_Time_ID.desc()
+        )
+        for accion in db.execute(detalle_stmt).mappings().all():
+            item = dict(accion)
+            acciones_por_ticket[item["Ticket_ID"]].append(item)
+
+    items = []
+    for ticket in tickets_pagina:
+        acciones = acciones_por_ticket[ticket["Ticket_ID"]]
+        if not acciones:
+            # Protección ante escrituras concurrentes entre las dos consultas.
+            continue
+        reciente = acciones[0]
+        resolutores = {
+            (a["Nombre_Resolutor"] or "").strip()
+            for a in acciones if (a["Nombre_Resolutor"] or "").strip()
+        }
+        proyectos = {
+            (a["Proyecto"] or "").strip()
+            for a in acciones if (a["Proyecto"] or "").strip()
+        }
+        items.append({
+            **ticket,
+            "Ticket_type": reciente["Ticket_type"],
+            "Proyecto": "Varios proyectos" if len(proyectos) > 1 else reciente["Proyecto"],
+            "Nombre_Resolutor": (
+                "Varios resolutores" if len(resolutores) > 1 else reciente["Nombre_Resolutor"]
+            ),
+            "Prioridad": reciente["Prioridad"],
+            "Estado": reciente["Estado"],
+            "intervenciones": acciones,
+        })
+
+    # Los meses disponibles pertenecen al resolutor seleccionado; no se filtran
+    # por el mes local para que el usuario pueda cambiarlo sin perder opciones.
+    # Sí se conservan el grupo, el rango global y los proyectos del dashboard.
     anio = func.year(m.Action_Start_Date)
     mes = func.month(m.Action_Start_Date)
-    nombre = _resolutor_sql()
-    opciones_stmt = select(
-        anio.label("anio"), mes.label("mes"), nombre.label("resolutor")
+    meses_stmt = select(
+        anio.label("anio"), mes.label("mes")
     ).select_from(m)
-    opciones_stmt = _consulta_explorador(
-        opciones_stmt, filtros, aplicar_periodo=False
-    ).distinct().order_by(anio, mes, nombre)
-    opciones = db.execute(opciones_stmt).mappings().all()
+    meses_stmt = _consulta_explorador(
+        meses_stmt, filtros, resolutor=resolutor, aplicar_periodo=False
+    ).distinct().order_by(anio, mes)
+    meses_disponibles = db.execute(meses_stmt).mappings().all()
+
+    # El selector de resolutores permanece global al contexto aplicado. NO se
+    # restringe al resolutor actual, mes local o búsqueda por Ticket ID.
+    nombre = _resolutor_sql()
+    resolutores_stmt = select(nombre.label("resolutor")).select_from(m)
+    resolutores_stmt = _consulta_explorador(
+        resolutores_stmt, filtros, aplicar_periodo=False
+    ).distinct().order_by(nombre)
+    resolutores_disponibles = db.execute(resolutores_stmt).mappings().all()
 
     return {
         "resumen": dict(resumen),
-        "items": [dict(item) for item in items],
-        "periodos_disponibles": sorted({
-            f"{int(fila['anio']):04d}-{int(fila['mes']):02d}" for fila in opciones
-        }),
-        "resolutores_disponibles": sorted({
-            fila["resolutor"] for fila in opciones
-        }, key=str.casefold),
-        "total": int(resumen["acciones"] or 0),
+        "items": items,
+        "periodos_disponibles": [
+            f"{int(fila['anio']):04d}-{int(fila['mes']):02d}"
+            for fila in meses_disponibles
+        ],
+        "resolutores_disponibles": [
+            fila["resolutor"] for fila in resolutores_disponibles
+        ],
+        "total": total_tickets,
     }
 
 
@@ -806,3 +894,8 @@ def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket):
 
 def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
     return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id)
+
+
+def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
+                                   pagina=1, tamano=25, buscar_ticket=''):
+    return consultar_drilldown(db, filtros, resolutor, dia, semana_desde, pagina, tamano, buscar_ticket)

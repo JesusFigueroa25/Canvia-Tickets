@@ -87,8 +87,10 @@ export class Ocupability implements OnInit, OnDestroy {
     if (this.prioridad && !(this.filtros.datos?.prioridades ?? []).includes(this.prioridad)) {
       this.errorFiltro = 'Selecciona una prioridad válida.'; return;
     }
-    this.aplicados = { desde: this.desde || undefined, hasta: this.hasta || undefined, grupo_resolutor: this.grupo,
-      prioridad: this.prioridad || undefined, proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length };
+    this.aplicados = {
+      desde: this.desde || undefined, hasta: this.hasta || undefined, grupo_resolutor: this.grupo,
+      prioridad: this.prioridad || undefined, proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length
+    };
     this.actualizarSemanas(); this.cargarVolumen(); this.cargarDetalle();
   }
   limpiarFiltros(): void {
@@ -129,7 +131,7 @@ export class Ocupability implements OnInit, OnDestroy {
   cambiarConsultaExplorador(q: TicketsOcupabilidadConsultaExplorador): void {
     const buscar_ticket = q.buscar_ticket.trim();
     if (!Number.isInteger(q.pagina) || q.pagina < 1 || !Number.isInteger(q.tamano) ||
-        q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20) return;
+      q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20) return;
     const reiniciar = q.tamano !== this.consultaExplorador.tamano || buscar_ticket !== this.consultaExplorador.buscar_ticket;
     this.consultaExplorador = { pagina: reiniciar ? 1 : q.pagina, tamano: q.tamano, buscar_ticket };
     this.cargarExplorador();

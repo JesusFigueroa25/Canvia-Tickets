@@ -10,9 +10,10 @@ from app.database.sqlserver import get_sqlserver_db
 from app.etl.validator import ETLValidationError
 from app.schemas.tickets_report_times_schema import TicketsReportTimesImportOut
 from app.services import tickets_report_times_service
+from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownOut
+from app.repositories.tickets_ocupabilidad_drilldown_sql import validar_contexto as validar_contexto_drilldown
 
 logger = logging.getLogger(__name__)
-
 router = APIRouter(
     prefix="/tickets-report-times",
     tags=["Tickets Report Times"],
@@ -31,8 +32,6 @@ from app.schemas.tickets_report_times_schema import (
     TicketsReportTimesProjectMatrizOut,
     TicketsReportTimesGraficoOut,
 )
-
-
 
 @router.post("/import", response_model=TicketsReportTimesImportOut)
 def importar_tickets_report_times(
@@ -216,7 +215,7 @@ def obtener_explorador_informes(
     db: Session = Depends(get_sqlserver_db),
 ):
     return cached_consolidated_read(
-        db, 'tickets_report_times', 'obtener_explorador_informes', filtros,
+        db, 'tickets_report_times', 'obtener_explorador_tickets_v2', filtros,
         {'resolutor': resolutor, 'buscar_ticket': buscar_ticket,
          'pagina': pagina, 'tamano': tamano},
         lambda: tickets_report_times_service.obtener_explorador_informes(
@@ -363,3 +362,23 @@ def obtener_intervenciones_ocupabilidad(
     if not ticket_id or len(ticket_id) > 20:
         raise HTTPException(status_code=422, detail="Ticket ID inválido")
     return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id)
+
+@router.get("/ocupabilidad/drilldown-resolutor", response_model=TicketsOcupabilidadDrilldownOut)
+def obtener_drilldown_ocupabilidad(
+    resolutor: str = Query(min_length=1, max_length=301),
+    dia: date = Query(...),
+    semana_desde: date = Query(...),
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    buscar_ticket: str = Query(default="", max_length=20),
+    filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
+    db: Session = Depends(get_sqlserver_db),
+):
+    _validar_semana('semanal', semana_desde)
+    try:
+        validar_contexto_drilldown(filtros, resolutor, dia, semana_desde)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # Sin caché nueva: se preserva el detalle efectivo y se compara con segundos_celda.
+    return tickets_report_times_service.obtener_drilldown_ocupabilidad(
+        db, filtros, resolutor, dia, semana_desde, pagina, tamano, buscar_ticket)

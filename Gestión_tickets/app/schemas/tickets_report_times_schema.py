@@ -1,6 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field
 from datetime import date
+from pydantic import model_validator
 
 
 class TicketsReportTimesImportOut(BaseModel):
@@ -171,10 +172,25 @@ class TicketsReportTimesExploradorAccion(BaseModel):
     Minutos: float | None = None
     Horas: float
 
+class TicketsReportTimesExploradorTicket(BaseModel):
+    Ticket_ID: str
+    Ticket_type: str | None = None
+    Proyecto: str | None = None
+    Nombre_Resolutor: str | None = None
+    Prioridad: str | None = None
+    Estado: str | None = None
+    primera_intervencion: datetime
+    ultima_intervencion: datetime | None = None
+    inicio_ultimo_registro: datetime
+    acciones_total: int = Field(ge=0)
+    segundos_totales: float
+    horas_totales: float
+    intervenciones: list[TicketsReportTimesExploradorAccion]
+
 
 class TicketsReportTimesExploradorOut(BaseModel):
     resumen: TicketsReportTimesResumen
-    items: list[TicketsReportTimesExploradorAccion]
+    items: list[TicketsReportTimesExploradorTicket]
     periodos_disponibles: list[str]
     resolutores_disponibles: list[str]
     total: int
@@ -183,11 +199,7 @@ class TicketsReportTimesExploradorOut(BaseModel):
     total_paginas: int
 
 
-# ============================================================================
 # Dashboard independiente de ocupabilidad (PRD 10)
-# ============================================================================
-from pydantic import model_validator
-
 
 class TicketsOcupabilidadFiltros(BaseModel):
     prioridad: str | None = Field(default=None, max_length=30)
@@ -301,6 +313,8 @@ class TicketsOcupabilidadTicketMetadatos(BaseModel):
 
 
 class TicketsOcupabilidadTicketItem(TicketsOcupabilidadTicketMetadatos):
+    # Solo un resolutor canónico; NULL si intervienen varios.
+    Nombre_Resolutor: str | None = None
     Report_Time_ID_Representante: int
     Total_Intervenciones: int
     Total_Resolutores: int
@@ -337,3 +351,65 @@ class TicketsOcupabilidadIntervencionesOut(BaseModel):
     ticket_id: str
     resumen: TicketsOcupabilidadExploradorResumen
     items: list[TicketsOcupabilidadIntervencion]
+
+# Detalle efectivo de una celda diaria de la matriz de resolutores.
+class TicketsOcupabilidadDrilldownAccion(BaseModel):
+    Fuente: Literal['REPORT_TIMES', 'MANUAL_UPDATES']
+    Evento_ID: int
+    Ticket_ID: str
+    Resolutor: str
+    Proyecto: str
+    Dia: date
+    Segundos: float = Field(ge=0)
+    Prioridad: str
+    Ticket_type: str | None = None
+    Estado: str | None = None
+    Grupo_Resolutor: str | None = None
+    Descripcion: str | None = None
+    Descripcion_Manual: str | None = None
+    Report_Time_ID_Referencia: int | None = None
+    Actualizacion_ID: int | None = None
+    Inicio_Automatico_Referencia: datetime | None = None
+    Fin_Automatico_Referencia: datetime | None = None
+    Fecha_Registro_Manual: datetime | None = None
+    Minutos_Manual_Original: float | None = None
+    Segundos_Automaticos_Originales: float | None = None
+    Fecha_Registro: datetime
+    Fin_Accion_Registrado: datetime | None = None
+    Tipo_Evento: Literal['AUTOMATICA', 'MANUAL_REGULARIZADA', 'MANUAL_AUTONOMA']
+
+
+class TicketsOcupabilidadDrilldownTicket(BaseModel):
+    Ticket_ID: str
+    Ticket_type: str | None = None
+    Proyecto: str
+    Nombre_Resolutor: str
+    primera_intervencion: datetime
+    ultima_intervencion: datetime
+    segundos_totales: float = Field(ge=0)
+    horas_totales: float = Field(ge=0)
+    acciones_total: int = Field(ge=1)
+    Prioridad: str
+    Estado: str | None = None
+    intervenciones: list[TicketsOcupabilidadDrilldownAccion]
+
+
+class TicketsOcupabilidadDrilldownResumen(BaseModel):
+    tickets_distintos: int = Field(ge=0)
+    intervenciones: int = Field(ge=0)
+    segundos_totales: float = Field(ge=0)
+    horas_totales: float = Field(ge=0)
+
+
+class TicketsOcupabilidadDrilldownOut(BaseModel):
+    resolutor: str
+    dia: date
+    semana_desde: date
+    segundos_celda: float = Field(ge=0)
+    horas_celda: float = Field(ge=0)
+    resumen: TicketsOcupabilidadDrilldownResumen
+    items: list[TicketsOcupabilidadDrilldownTicket]
+    total: int = Field(ge=0)
+    pagina: int = Field(ge=1)
+    tamano: int = Field(ge=1, le=100)
+    total_paginas: int = Field(ge=0)

@@ -11,6 +11,7 @@ from app.database.sqlserver import verificar_conexion_sqlserver
 from app.etl.tickets_report_times_etl import procesar_tickets_report_times
 from app.repositories import import_run_repository
 from app.repositories import tickets_report_times_repository as repository
+from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownAccion
 
 logger = logging.getLogger(__name__)
 
@@ -376,13 +377,25 @@ def obtener_explorador_informes(
         },
         "items": [
             {
-                **item,
-                "Report_Time_ID": int(item["Report_Time_ID"]),
-                "Segundos": _segundos(item["Segundos"]),
-                "Minutos": _segundos(item["Minutos"]) if item["Minutos"] is not None else None,
-                "Horas": float(item["Horas"]),
+                **ticket,
+                "acciones_total": int(ticket["acciones_total"]),
+                "segundos_totales": _segundos(ticket["segundos_totales"]),
+                "horas_totales": _horas(ticket["horas_totales"]),
+                "intervenciones": [
+                    {
+                        **accion,
+                        "Report_Time_ID": int(accion["Report_Time_ID"]),
+                        "Segundos": _segundos(accion["Segundos"]),
+                        "Minutos": (
+                            _segundos(accion["Minutos"])
+                            if accion["Minutos"] is not None else None
+                        ),
+                        "Horas": float(accion["Horas"] or 0),
+                    }
+                    for accion in ticket["intervenciones"]
+                ],
             }
-            for item in datos["items"]
+            for ticket in datos["items"]
         ],
         "periodos_disponibles": datos["periodos_disponibles"],
         "resolutores_disponibles": datos["resolutores_disponibles"],
@@ -635,3 +648,48 @@ def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
                                 len({r['ResolutorCanonico'] for r in filas}), segundos)
     return dict(ticket_id=ticket_id, resumen=resumen,
                 items=[{k:v for k,v in r.items() if k != 'ResolutorCanonico'} for r in filas])
+
+def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
+                                   pagina=1, tamano=25, buscar_ticket=''):
+    filas = repository.obtener_drilldown_ocupabilidad(
+        db, filtros, resolutor, dia, semana_desde, pagina, tamano, buscar_ticket)
+    primera = filas[0] if filas else {}
+    total = int(primera.get('resumen_tickets') or 0)
+    segundos = _ocup_decimal(primera.get('resumen_segundos'))
+    segundos_celda = _ocup_decimal(primera.get('segundos_celda'))
+    items = {}
+    sumas = defaultdict(Decimal)
+    identidades = set()
+    campos = TicketsOcupabilidadDrilldownAccion.model_fields
+    for fila in filas:
+        ticket_id = fila.get('ticket_pagina')
+        if ticket_id is None:
+            continue
+        identidad = (fila['Fuente'], fila['Evento_ID'])
+        if identidad in identidades or fila['Ticket_ID'] != ticket_id:
+            raise RuntimeError('Identidad de intervención duplicada o inconsistente')
+        identidades.add(identidad)
+        if ticket_id not in items:
+            # SQL ordena primero la intervención más reciente de cada ticket.
+            items[ticket_id] = dict(
+                Ticket_ID=ticket_id, Ticket_type=fila['Ticket_type'],
+                Proyecto='Varios proyectos' if fila['proyectos_total'] > 1 else fila['Proyecto'],
+                Nombre_Resolutor=fila['Resolutor'], Prioridad=fila['Prioridad'], Estado=fila['Estado'],
+                primera_intervencion=fila['primera_intervencion'], ultima_intervencion=fila['ultima_intervencion'],
+                acciones_total=int(fila['acciones_total']), segundos_totales=_ocup_decimal(fila['segundos_totales']),
+                intervenciones=[])
+        accion = {k: fila[k] for k in campos}
+        sumas[ticket_id] += _ocup_decimal(accion['Segundos'])
+        accion['Segundos'] = _ocup_segundos(accion['Segundos'])
+        items[ticket_id]['intervenciones'].append(accion)
+    for ticket_id, item in items.items():
+        if len(item['intervenciones']) != item['acciones_total'] or sumas[ticket_id] != item['segundos_totales']:
+            raise RuntimeError('El detalle efectivo no coincide con la agregación del ticket')
+        item['horas_totales'] = _ocup_horas(item['segundos_totales'])
+        item['segundos_totales'] = _ocup_segundos(item['segundos_totales'])
+    return dict(resolutor=resolutor.strip(), dia=dia, semana_desde=semana_desde,
+                segundos_celda=_ocup_segundos(segundos_celda), horas_celda=_ocup_horas(segundos_celda),
+                resumen=dict(tickets_distintos=total, intervenciones=int(primera.get('resumen_acciones') or 0),
+                             segundos_totales=_ocup_segundos(segundos), horas_totales=_ocup_horas(segundos)),
+                items=list(items.values()), total=total, pagina=pagina, tamano=tamano,
+                total_paginas=(total + tamano - 1) // tamano)

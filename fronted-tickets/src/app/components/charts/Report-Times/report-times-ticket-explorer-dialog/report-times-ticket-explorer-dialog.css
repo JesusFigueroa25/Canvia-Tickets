@@ -506,3 +506,408 @@ input:focus-visible {
         max-width: none;
     }
 }
+
+/* Segundo modal para ver intervenciones de un ticket, sin componente nuevo. */
+.interventions-modal {
+    --green: #16835B;
+    --orange: #FF620F;
+    --border: #D8E8DF;
+    --muted: #667085;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: 90dvh;
+    padding: 24px;
+    background: #FCFEFD;
+    color: #101828;
+    /* La ficha y el detalle deben poder desplazarse dentro del modal. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    font-family: inherit;
+}
+
+.interventions-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.interventions-modal-header .heading {
+    min-width: 0;
+}
+
+.interventions-modal-header h2 {
+    margin: 6px 0;
+    font-size: 20px;
+}
+
+.interventions-modal-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.interventions-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.interventions-modal .intervention-scroll {
+    /* La tabla mantiene su propio scroll sin ocultar el panel inferior. */
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: clamp(140px, 28dvh, 300px);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.interventions-modal .interventions-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.interventions-modal .interventions-table th,
+.interventions-modal .interventions-table td {
+    position: static;
+    padding: 12px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #E5E9EE;
+}
+
+.interventions-modal .interventions-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #E7F3ED;
+    color: #12633F;
+    font-weight: 700;
+}
+
+.interventions-modal .interventions-table tbody tr:hover {
+    background: #F0FAF5;
+}
+
+.interventions-modal .interventions-table .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.interventions-modal .interventions-table .hours {
+    color: #16835B;
+    font-weight: 750;
+}
+
+.interventions-modal .interventions-table .project {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.interventions-modal .action-detail {
+    /* Evita cortar los campos inferiores de la intervención.
+       El desplazamiento vertical lo administra .interventions-modal. */
+    max-height: none;
+    overflow: visible;
+    flex-shrink: 0;
+    scroll-margin-top: 12px;
+}
+
+@media (max-width: 850px) {
+    .interventions-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .interventions-modal {
+        padding: 14px;
+    }
+}
+
+
+/* ===============================================
+   Datos generales del ticket - segundo modal
+   Mantiene la paleta Aurora Soft de CANVIA.
+   =============================================== */
+.interventions-modal .ticket-general-info {
+    flex: 0 0 auto;
+    min-width: 0;
+    margin-top: 14px;
+    padding: 13px 14px 14px;
+    border: 1px solid #D8E8DF;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #F5FBF7 0%, #FFFFFF 100%);
+}
+
+.interventions-modal .ticket-general-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+}
+
+.interventions-modal .ticket-general-heading-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.interventions-modal .ticket-general-heading-title mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: #16835B;
+}
+
+.interventions-modal .ticket-general-heading h3 {
+    margin: 0;
+    color: #102D25;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.interventions-modal .ticket-general-heading>span {
+    color: #667085;
+    font-size: 10px;
+}
+
+.interventions-modal .ticket-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.interventions-modal .ticket-meta-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid #E5EEE9;
+    border-radius: 9px;
+    background: #FFFFFF;
+}
+
+.interventions-modal .ticket-meta-field--half {
+    grid-column: span 3;
+}
+
+.interventions-modal .ticket-meta-field--third {
+    grid-column: span 2;
+}
+
+.interventions-modal .ticket-meta-field--full {
+    grid-column: 1 / -1;
+}
+
+.interventions-modal .ticket-meta-label {
+    color: #667085;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.interventions-modal .ticket-meta-value {
+    color: #102D25;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.interventions-modal .ticket-meta-badge {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 5px 9px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.interventions-modal .ticket-meta-badge--priority {
+    color: #12633F;
+    background: #E7F5EC;
+}
+
+.interventions-modal .ticket-meta-badge--status {
+    color: #12633F;
+    background: #DCF4E7;
+}
+
+.interventions-modal .ticket-meta-description {
+    width: 100%;
+    max-height: 96px;
+    margin: 0;
+    overflow-y: auto;
+    color: #344054;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Los indicadores quedan inmediatamente debajo de la ficha. */
+.interventions-modal .ticket-general-info+.interventions-summary {
+    margin-top: 12px;
+}
+
+@media (max-width: 850px) {
+    .interventions-modal .ticket-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .interventions-modal .ticket-meta-field--half,
+    .interventions-modal .ticket-meta-field--third {
+        grid-column: span 1;
+    }
+}
+
+@media (max-width: 560px) {
+    .interventions-modal .ticket-meta-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .interventions-modal .ticket-meta-field--half,
+    .interventions-modal .ticket-meta-field--third,
+    .interventions-modal .ticket-meta-field--full {
+        grid-column: 1 / -1;
+    }
+
+    .interventions-modal .ticket-general-info {
+        padding: 10px;
+    }
+}
+
+
+/* ==========================================================
+   Información general del ticket - estilo compacto
+   Similar a la referencia del segundo modal
+   ========================================================== */
+
+.interventions-modal .ticket-general-info--compact {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border: 1px solid #D8E8DF;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.interventions-modal .ticket-general-topline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.interventions-modal .ticket-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.interventions-modal .ticket-pill--soft {
+    color: #12633F;
+    background: #EAF6EF;
+}
+
+.interventions-modal .ticket-pill--priority {
+    color: #12633F;
+    background: #E7F5EC;
+}
+
+.interventions-modal .ticket-pill--status {
+    color: #12633F;
+    background: #DCF4E7;
+}
+
+.interventions-modal .ticket-general-main {
+    margin-bottom: 12px;
+}
+
+.interventions-modal .ticket-project {
+    margin: 0 0 6px;
+    color: #102D25;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.interventions-modal .ticket-description {
+    margin: 0;
+    color: #344054;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.interventions-modal .ticket-general-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #E5EEE9;
+}
+
+.interventions-modal .ticket-meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: flex-start;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.interventions-modal .ticket-meta-line-label {
+    color: #102D25;
+    font-weight: 700;
+}
+
+.interventions-modal .ticket-meta-line-value {
+    color: #344054;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+    .interventions-modal .ticket-general-info--compact {
+        padding: 14px;
+    }
+
+    .interventions-modal .ticket-project {
+        font-size: 16px;
+    }
+
+    .interventions-modal .ticket-meta-line {
+        flex-direction: column;
+        gap: 2px;
+    }
+}

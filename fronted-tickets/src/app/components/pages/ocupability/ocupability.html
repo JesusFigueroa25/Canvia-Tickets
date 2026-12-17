@@ -226,8 +226,7 @@
         <p>Tickets únicos y tiempos originales de sus intervenciones, sin regularizaciones manuales.</p>
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
-        <app-ocupability-ticket-explorer
-          [datos]="explorador.datos" [consulta]="consultaExplorador"
+        <app-ocupability-ticket-explorer [datos]="explorador.datos" [consulta]="consultaExplorador"
           [cargando]="filtros.cargando || explorador.cargando" [error]="explorador.error"
           [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"

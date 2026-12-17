@@ -3,12 +3,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TicketsReportTimesDashboardFilters, TicketsReportTimesFilters, TicketsReportTimesKPI, TicketsReportTimesVolumenItem, TicketsReportTimesResolverTabla, TicketsReportTimesProjectTabla, TicketsReportTimesGrafico, TicketsReportTimesImportResult } from '../models/tickets-report-times';
 
-import { TicketsReportTimesExploradorOut,
-  TicketsReportTimesResolverMatriz, TicketsReportTimesProjectMatriz } from '../models/tickets-report-times';
+import {
+  TicketsReportTimesExploradorOut,
+  TicketsReportTimesResolverMatriz, TicketsReportTimesProjectMatriz
+} from '../models/tickets-report-times';
 
-import { TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
+import {
+  TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut, TicketsOcupabilidadKPIOut,
   TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut, TicketsOcupabilidadGraficoOut,
-  TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut, TicketsOcupabilidadIntervencionesOut } from '../models/tickets-report-times';
+  TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut, TicketsOcupabilidadIntervencionesOut
+} from '../models/tickets-report-times';
+
+import { TicketsOcupabilidadDrilldownConsulta, TicketsOcupabilidadDrilldownOut } from '../models/tickets-report-times';
 
 @Injectable({
   providedIn: 'root'
@@ -213,7 +219,7 @@ export class TicketsReportTimesService {
     return this.http.get<TicketsOcupabilidadKPIOut>(`${this.ocupabilidadUrl}/kpis-ocupabilidad`, { params: this.parametrosOcupabilidad(f) });
   }
   obtenerVolumenMensualOcupabilidad(f: TicketsOcupabilidadFiltros): Observable<TicketsReportTimesVolumenItem[]> {
-    return this.http.get<TicketsReportTimesVolumenItem[]>(`${this.ocupabilidadUrl}/volumen-mensual`, { params: this.parametrosOcupabilidad({...f, periodo: undefined}) });
+    return this.http.get<TicketsReportTimesVolumenItem[]>(`${this.ocupabilidadUrl}/volumen-mensual`, { params: this.parametrosOcupabilidad({ ...f, periodo: undefined }) });
   }
   private parametrosTablaOcupabilidad(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): HttpParams {
     let p = this.parametrosOcupabilidad(f).set('granularidad', q.granularidad)
@@ -222,10 +228,10 @@ export class TicketsReportTimesService {
     return p;
   }
   obtenerOcupabilidadResolutores(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): Observable<TicketsOcupabilidadTablaOut> {
-    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-resolutores`, { params: this.parametrosTablaOcupabilidad(f,q) });
+    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-resolutores`, { params: this.parametrosTablaOcupabilidad(f, q) });
   }
   obtenerOcupabilidadProyectos(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaTabla): Observable<TicketsOcupabilidadTablaOut> {
-    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos`, { params: this.parametrosTablaOcupabilidad(f,q) });
+    return this.http.get<TicketsOcupabilidadTablaOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos`, { params: this.parametrosTablaOcupabilidad(f, q) });
   }
   obtenerOcupabilidadResolutoresGrafico(f: TicketsOcupabilidadFiltros): Observable<TicketsOcupabilidadGraficoOut> {
     return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-resolutores-grafico`, { params: this.parametrosOcupabilidad(f) });
@@ -246,5 +252,22 @@ export class TicketsReportTimesService {
     return this.http.get<TicketsOcupabilidadIntervencionesOut>(
       `${this.ocupabilidadUrl}/tickets/${encodeURIComponent(ticketId)}/intervenciones`,
       { params: this.parametrosOcupabilidad(f) });
+  }
+
+  /** Detalle efectivo de una celda semanal. No sustituir el rango global por el día. */
+  obtenerDrilldownOcupabilidad(
+    f: TicketsOcupabilidadFiltros,
+    q: TicketsOcupabilidadDrilldownConsulta
+  ): Observable<TicketsOcupabilidadDrilldownOut> {
+    let params = this.parametrosOcupabilidad(f)
+      .set('resolutor', q.resolutor.trim())
+      .set('dia', q.dia)
+      .set('semana_desde', q.semana_desde)
+      .set('pagina', String(q.pagina))
+      .set('tamano', String(q.tamano));
+    const buscar = q.buscar_ticket.trim();
+    if (buscar) params = params.set('buscar_ticket', buscar);
+    return this.http.get<TicketsOcupabilidadDrilldownOut>(
+      `${this.ocupabilidadUrl}/drilldown-resolutor`, { params });
   }
 }

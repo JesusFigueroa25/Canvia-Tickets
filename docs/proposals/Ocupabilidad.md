@@ -114,3 +114,149 @@ Pasos:
 0 Analizaras todo el contexto
 1 Me darás el componente de reporte, me darás el comando para crear el componente, junto con el contenido.
 2 Actualizaras el comp. padre, con el botón para Descargar.
+--------------------------------------------------------------------------
+
+En el dashboard de Ocupabilidad, necesito agregarle un nuevo filtro global, de Prioridad, tanto nivel backend como fronted.
+Además, debo agregarle un "Explorador de Tickets" en el dashboard de Ocupabilidad, al final de todo, ósea debajo de "Horas de Ocupabilidad por Proyecto y Mes".
+Y que tome todas las columnas importantes de la tabla SQL "tickets_report_times":
+Ticket_ID
+Ticket_type
+Fecha_Creacion
+Proyecto
+Categorizacion_Nivel_1
+Categorizacion_Nivel_2
+Categorizacion_Nivel_3
+Autor_created
+Grupo_Resolutor
+Resolutor_Apellido
+Resolutor_Nombre
+Nombre_Resolutor
+Prioridad
+Descripcion
+Estado
+Motivo
+Action_Start_Date
+Action_End_Date
+Segundos
+Minutos
+Horas
+
+
+
+
+Contexto:
+- Backend de Ocupabilidad [tickets_report_times]
+- Fronted Ocupabilidad, Service , model, Componente padre, componentes hijos
+- 10_reporte_ocupabilidad_diaria_semanal_mensual_PRD.md
+- Estructura del proyecto.
+- Tabla SQL tickets_report_times
+- Backend y fronted referencial, Incidentes Consolidados, donde se encuentra el filtro por Prioridad y el Explorador de Tickets, y también te pasare el componente referencial de Explorador de Tickets.
+
+
+Pasos:
+0. Revisaras este nuevo alcance en esta funcionalidad existente, analizaras la información y el contexto, me darás la nueva rama.
+Actualizaremos el PRD existente "10_reporte_ocupabilidad_diaria_semanal_mensual_PRD.md"
+1. Definir la regla de negocio de este alcance, con SQL server.
+2. Incluir el nuevo endpoint y agregar el nuevo filtro global, y lo validaremos.
+3. Fronted, actualizaremos el model y service, y también el componente padre Ocupabilidad, me dirás cuales son los archivos.
+4. Fronted, te pasare los componentes hijos para actualizarlos:
+# Project Structure
+
+```
+Ocupability/
+├── ocupability-monthly-summary-chart
+│   ├── ocupability-monthly-summary-chart.css
+│   ├── ocupability-monthly-summary-chart.html
+│   └── ocupability-monthly-summary-chart.ts
+├── ocupability-project-chart
+│   ├── ocupability-project-chart.css
+│   ├── ocupability-project-chart.html
+│   └── ocupability-project-chart.ts
+├── ocupability-project-table
+│   ├── ocupability-project-table.css
+│   ├── ocupability-project-table.html
+│   └── ocupability-project-table.ts
+├── ocupability-report
+│   ├── ocupability-report.css
+│   ├── ocupability-report.html
+│   ├── ocupability-report.ts
+│   ├── ocupability-report.utils.spec.ts
+│   └── ocupability-report.utils.ts
+├── ocupability-resolver-chart
+│   ├── ocupability-resolver-chart.css
+│   ├── ocupability-resolver-chart.html
+│   └── ocupability-resolver-chart.ts
+├── ocupability-resolver-table
+│   ├── ocupability-resolver-table.css
+│   ├── ocupability-resolver-table.html
+│   └── ocupability-resolver-table.ts
+└── ocupability.utils.ts
+```
+
+
+
+
+Tabla SQL tickets_report_times:
+-- ============================================================
+-- 20. tickets_report_times
+-- Tabla oficial: tiempos de acciones de tickets
+-- ============================================================
+
+CREATE TABLE dbo.tickets_report_times (
+    Report_Time_ID BIGINT IDENTITY(1,1) NOT NULL,
+
+    -- Identificacion del ticket
+    Ticket_ID VARCHAR(20) NOT NULL,
+    Ticket_type NVARCHAR(50) NULL,
+    Fecha_Creacion DATETIME2(0) NOT NULL,
+    Proyecto NVARCHAR(200) NULL,
+
+    -- Categorizacion
+    Categorizacion_Nivel_1 NVARCHAR(150) NULL,
+    Categorizacion_Nivel_2 NVARCHAR(150) NULL,
+    Categorizacion_Nivel_3 NVARCHAR(200) NULL,
+
+    -- Asignacion
+    Autor_created NVARCHAR(200) NULL,
+    Grupo_Resolutor NVARCHAR(150) NULL,
+    Resolutor_Apellido NVARCHAR(150) NULL,
+    Resolutor_Nombre NVARCHAR(150) NULL,
+    Nombre_Resolutor NVARCHAR(300) NULL,
+
+    -- Datos del ticket
+    Prioridad NVARCHAR(30) NULL,
+    Descripcion NVARCHAR(MAX) NULL,
+    Estado NVARCHAR(50) NULL,
+    Motivo NVARCHAR(250) NULL,
+
+    -- Intervalo de trabajo
+    Action_Start_Date DATETIME2(0) NOT NULL,
+    Action_End_Date DATETIME2(0) NULL,
+
+    -- Tiempo reportado
+    Segundos DECIMAL(18,2) NULL,
+    Minutos DECIMAL(18,2) NULL,
+    Horas DECIMAL(18,4) NOT NULL,
+
+    -- Control de importaciones
+    Evento_Clave BINARY(32) NOT NULL,
+    Contenido_Hash BINARY(32) NOT NULL,
+    Fecha_Importacion DATETIME2(0) NOT NULL
+        DEFAULT (SYSUTCDATETIME()),
+
+    CONSTRAINT PK_tickets_report_times
+        PRIMARY KEY (Report_Time_ID),
+
+    CONSTRAINT CK_trt_tiempos
+        CHECK (
+            (Segundos IS NULL OR Segundos >= 0)
+            AND (Minutos IS NULL OR Minutos >= 0)
+            AND Horas >= 0
+        ),
+
+    CONSTRAINT CK_trt_fechas
+        CHECK (
+            Action_End_Date IS NULL
+            OR Action_End_Date >= Action_Start_Date
+        )
+);
