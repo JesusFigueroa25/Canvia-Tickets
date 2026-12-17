@@ -361,4 +361,3 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
     return accion.Report_Time_ID;
   }
 }
-
