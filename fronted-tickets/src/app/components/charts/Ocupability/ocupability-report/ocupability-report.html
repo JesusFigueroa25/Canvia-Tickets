@@ -25,19 +25,11 @@
     </header>
 
     <div class="report-meta">
+        <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>
 
-        <span>
-            <b>Grupo:</b> {{ d.filtros.grupo_resolutor }}
-        </span>
+        <span><b>Rango global:</b> {{ rangoGlobal }}</span>
 
-        <span>
-            <b>Rango global:</b> {{ rangoGlobal }}
-        </span>
-
-        <span>
-            <b>Prioridad:</b>
-            {{ d.filtros.prioridad || 'Todas las prioridades' }}
-        </span>
+        <span><b>Prioridad:</b> {{ d.filtros.prioridad || 'Todas las prioridades' }}</span>
 
         <span *ngIf="d.filtros.periodo">
             <b>Mes activo:</b> {{ d.filtros.periodo }}
@@ -49,7 +41,6 @@
             ? 'Todos'
             : d.filtros.proyectos?.join(' · ') }}
         </span>
-
     </div>
 
     <article class="report-panel">
@@ -67,33 +58,14 @@
         </header>
 
         <div class="legend">
-
-            <span class="legend-item">
-                <i class="bajo"></i>
-                <span>Menor a 7,50 h</span>
-            </span>
-
-            <span class="legend-item">
-                <i class="normal"></i>
-                <span>7,50 a 9,00 h</span>
-            </span>
-
-            <span class="legend-item">
-                <i class="alto"></i>
-                <span>Mayor a 9,00 h</span>
-            </span>
-
-            <span class="legend-item">
-                <i class="sin-datos"></i>
-                <span>Sin horas / fuera del filtro</span>
-            </span>
+            <span class="legend-item"><i class="bajo"></i><span>Menor a 7,50 h</span></span>
+            <span class="legend-item"><i class="normal"></i><span>7,50 a 9,00 h</span></span>
+            <span class="legend-item"><i class="alto"></i><span>Mayor a 9,00 h</span></span>
+            <span class="legend-item"><i class="sin-datos"></i><span>Sin horas / fuera del filtro</span></span>
 
             <span class="legend-note" *ngIf="d.consulta.granularidad === 'mensual'">
-
                 Umbrales diarios × días de lunes a viernes cubiertos.
-
             </span>
-
         </div>
 
         <table>
@@ -154,7 +126,7 @@
             ni productividad individual. Los ceros no se evalúan; los totales no usan
             umbrales.
 
-            <span *ngIf="d.consulta.granularidad === 'mensual'">
+            <span class="legend-note" *ngIf="d.consulta.granularidad === 'mensual'">
                 La referencia mensual usa lunes a viernes dentro de los filtros y la
                 disponibilidad general, sin feriados, vacaciones ni turnos individuales.
             </span>
@@ -164,8 +136,6 @@
             diferencias mínimas.
         </p>
         -->
-
-
 
     </article>
 

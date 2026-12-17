@@ -1252,10 +1252,10 @@ export class TicketsReportTimes
       });
   }
 
-  /** Solo el botón de la tabla abre el explorador. */
-  async abrirExploradorInformes(resolutor: string): Promise<void> {
-    if (!resolutor.trim() || this.cargandoTablaResolutores) return;
-    // Un overlay de Angular Material no es visible sobre un elemento nativo :fullscreen.
+  /** El botón Tickets abre el resolutor; una celda también fija su mes. */
+  async abrirExploradorInformes(resolutor: string, periodo?: string): Promise<void> {
+    if (!resolutor.trim() || this.cargandoMatrizResolutores || !!this.errorMatrizResolutores) return;
+    // El overlay de Angular Material no se muestra sobre elementos en fullscreen nativo.
     if (document.fullscreenElement) {
       try { await document.exitFullscreen(); }
       catch (error) { console.error('No se pudo salir de pantalla completa:', error); return; }
@@ -1269,6 +1269,7 @@ export class TicketsReportTimes
       data: {
         filtros: {
           ...this.filtrosActuales,
+          periodo: periodo ?? this.filtrosActuales.periodo,
           proyectos: [...(this.filtrosActuales.proyectos ?? [])]
         },
         resolutorInicial: resolutor,
@@ -1608,6 +1609,4 @@ export class TicketsReportTimes
 
   }
 
-
 }
-

@@ -89,32 +89,12 @@
   </header>
   <ng-container *ngIf="ticketSeleccionado">
     <div class="detail-description" *ngIf="ticketActual as t">
-
-      <div class="detail-meta">
-        <span>{{ t.Ticket_type || '—' }}</span>
-        <span>{{ t.Prioridad || 'Sin especificar' }}</span>
-        <span>{{ t.Estado || '—' }}</span>
-      </div>
-
-      <!-- PROYECTO -->
-      <strong>{{ t.Proyecto || 'Sin especificar' }}</strong>
-
-      <!-- DESCRIPCIÓN -->
-      <p>{{ t.Descripcion || 'Sin descripción' }}</p>
-
-      <!-- GRUPO RESOLUTOR -->
-      <p>
-        <strong>Grupo resolutor:</strong>
-        {{ t.Grupo_Resolutor || 'Sin especificar' }}
-      </p>
-
-      <!-- CATEGORIZACIÓN COMPLETA -->
-      <p>
-        <strong>Categorización:</strong>
-        {{ t.Categorizacion_Nivel_1 || 'Sin especificar' }}/{{ t.Categorizacion_Nivel_2 || 'Sin especificar' }}/{{
-        t.Categorizacion_Nivel_3 || 'Sin especificar' }}
-      </p>
-
+      <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin
+          especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
+      <strong>{{t.Proyecto || 'Sin especificar'}}</strong>
+      <p>{{t.Descripcion || 'Sin descripción'}}</p>
+      <p><strong>Grupo resolutor:</strong> {{ t.Grupo_Resolutor || 'Sin especificar' }}</p>
+      <p><strong>Categorización:</strong> {{ categorizacion(t) }}</p>
     </div>
     <div *ngIf="cargandoDetalle" class="loading-message" role="status">Cargando intervenciones...</div>
     <div *ngIf="!cargandoDetalle && errorDetalle" class="error-message" role="alert">{{errorDetalle}} <button
@@ -137,15 +117,18 @@
         <table class="detail-table">
           <thead>
             <tr>
-              <th *ngFor="let c of columnasDetalle" scope="col" [class.numeric]="c.decimales !== undefined">{{c.titulo}}
+              <th *ngFor="let c of columnasDetalle" scope="col"
+                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'">{{c.titulo}}
               </th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let fila of a.items; trackBy: trackIntervencion">
-              <td *ngFor="let c of columnasDetalle" [class.numeric]="c.decimales !== undefined"
+              <td *ngFor="let c of columnasDetalle"
+                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'"
                 [class.long-text-cell]="c.larga"><span class="cell-content"
-                  [title]="valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span></td>
+                  [title]="c.clave === 'Segundos_Calculo' ? fila.Segundos_Calculo + ' segundos de cálculo' : valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -153,9 +136,9 @@
       <ng-template #sinAcciones>
         <div class="empty-state">No hay intervenciones para los filtros actuales.</div>
       </ng-template>
-      <p class="table-help">Los totales se calculan en el backend a partir de Segundos_Calculo. Las horas y minutos de
-        cada acción son los valores originales; pueden diferir por redondeo. Desplázate horizontalmente para consultar
-        los 21 campos originales y sus identificadores.</p>
+      <p class="table-help">El tiempo de cada intervención y los totales se basan en Segundos_Calculo. El formato de
+        Tiempo no modifica
+        los valores originales. Desplázate horizontalmente para consultar las columnas disponibles.</p>
     </ng-container>
   </ng-container>
 </dialog>

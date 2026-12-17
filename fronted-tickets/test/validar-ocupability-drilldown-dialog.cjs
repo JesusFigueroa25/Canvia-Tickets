@@ -1,0 +1,29 @@
+// Pruebas aisladas: node test/validar-ocupability-drilldown-dialog.cjs
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const file = path.join(__dirname,'../src/app/components/charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog.ts');
+const compiled = ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}}).outputText;
+class Sub { constructor(){this.closed=false;this.children=[];} add(s){if(this.closed)s.unsubscribe();else this.children.push(s);} unsubscribe(){this.closed=true;this.children.forEach(s=>s.unsubscribe());} }
+const mod={exports:{}};
+new Function('require','module','exports',compiled)(name=>{
+ if(name==='@angular/core')return {Component:()=>x=>x,Inject:()=>()=>{},ViewChild:()=>()=>{},HostListener:()=>()=>{}};
+ if(name==='@angular/material/dialog')return {MAT_DIALOG_DATA:{}};
+ if(name==='rxjs')return {Subscription:Sub};
+ throw Error(name);
+},mod,mod.exports);
+const {OcupabilityTicketExplorerDialog:Dialog}=mod.exports;
+const context={filtros:{desde:'2026-12-01',hasta:'2026-12-15',periodo:'2026-12',prioridad:'2-High',proyectos:['A']},resolutor:'Especialista de prueba',dia:'2026-12-14',semana_desde:'2026-12-14',segundosCelda:37317};
+const result={resolutor:context.resolutor,dia:context.dia,semana_desde:context.semana_desde,segundos_celda:37317,horas_celda:10.37,resumen:{tickets_distintos:41,intervenciones:42,segundos_totales:37317,horas_totales:10.37},items:[],total:41,pagina:1,tamano:25,total_paginas:2};
+function setup(){const calls=[];let closed=0,opened=0;const refs=[];const service={obtenerDrilldownOcupabilidad:(f,q)=>({subscribe:o=>{const sub=new Sub();calls.push({f,q,sub,next:r=>{if(!sub.closed)o.next(r)},error:()=>{if(!sub.closed)o.error(new Error('test'))}});return sub;}})};const d=new Dialog(service,{close:()=>closed++},context,{markForCheck(){}},{open:()=>{opened++;let cb;const ref={close(){cb?.();},afterClosed:()=>({subscribe:f=>{cb=f;const s=new Sub();const orig=s.unsubscribe.bind(s);s.unsubscribe=()=>{orig();cb=undefined};return s;}})};refs.push(ref);return ref;}});return {d,calls,refs,opened:()=>opened,closed:()=>closed};}
+test('carga inicial conserva filtros y semana',()=>{const {d,calls}=setup();d.ngOnInit();assert.deepEqual(calls[0].f,context.filtros);assert.notEqual(calls[0].f.proyectos,context.filtros.proyectos);assert.deepEqual(calls[0].q,{resolutor:context.resolutor,dia:context.dia,semana_desde:context.semana_desde,pagina:1,tamano:25,buscar_ticket:''});});
+test('duraciones y límites, fracciones y valores inválidos',()=>{const {d}=setup();for(const [s,t] of [[0,'0 segundos'],[1,'1 segundo'],[10,'10 segundos'],[59,'59 segundos'],[60,'1:00 minutos'],[80,'1:20 minutos'],[3599,'59:59 minutos'],[3600,'1:00:00 horas'],[37317,'10:21:57 horas'],[28852,'8:00:52 horas'],[80.6,'1:20.6 minutos'],[0.1,'0.1 segundos'],[null,'—'],[-1,'—']])assert.equal(d.duracion(s),t);assert.equal(d.horas(10.37),'10.37 h');assert.equal(d.horasDesdeSegundos(5400),'1.50 h');assert.equal(d.horasDesdeSegundos(13),'0.00 h');});
+test('búsqueda local y limpieza restablecen página',()=>{const {d,calls}=setup();d.ngOnInit();calls[0].next(result);d.pagina=2;d.buscarTicket=' 500-103853 ';d.aplicarBusqueda();assert.equal(calls[1].q.buscar_ticket,'500-103853');assert.equal(calls[1].q.pagina,1);calls[1].next(result);d.limpiarBusqueda();assert.equal(calls[2].q.buscar_ticket,'');});
+test('paginación por ticket y tamaño reinicia página',()=>{const {d,calls}=setup();d.ngOnInit();calls[0].next(result);d.cambiarPagina({pageIndex:1,pageSize:25});assert.equal(calls[1].q.pagina,2);calls[1].next({...result,pagina:2});d.cambiarPagina({pageIndex:1,pageSize:10});assert.equal(calls[2].q.pagina,1);assert.equal(calls[2].q.tamano,10);});
+test('cancelación y limpieza del estado al recargar/destruir',()=>{const {d,calls}=setup();d.ngOnInit();d.cargar();assert(calls[0].sub.closed);calls[0].next(result);assert.equal(d.datos,null);calls[1].next(result);assert.equal(d.datos,result);d.ngOnDestroy();assert(calls[1].sub.closed);});
+test('error y reintento',()=>{const {d,calls}=setup();d.ngOnInit();calls[0].error();assert(d.error);assert.equal(d.cargando,false);d.cargar();assert.equal(d.error,null);calls[1].next(result);assert.equal(d.datos,result);});
+test('desfase entre matriz y API no depende de búsqueda',()=>{const {d,calls}=setup();d.ngOnInit();calls[0].next({...result,resumen:{...result.resumen,segundos_totales:5400}});assert.equal(d.diferenciaCelda,false);d.cargar();calls[1].next({...result,segundos_celda:37318});assert.equal(d.diferenciaCelda,true);});
+test('modal con intervenciones anidadas, sin petición adicional',async()=>{const {d,calls,refs,opened}=setup();const a={Fuente:'MANUAL_UPDATES',Evento_ID:179157,Tipo_Evento:'MANUAL_REGULARIZADA',Segundos:5400,Segundos_Automaticos_Originales:54};const t={Ticket_ID:'500-103853',intervenciones:[a]};d.modalIntervenciones={};d.ngOnInit();calls[0].next({...result,items:[t]});await d.mostrarIntervenciones(t);assert.equal(opened(),1);assert.equal(calls.length,1);assert.equal(d.informacionTicket,a);assert.equal(d.origen(a),'Manual regularizada');d.alternarAccion(a);assert.equal(d.accionSeleccionada,a);d.alternarAccion(a);assert.equal(d.accionSeleccionada,null);refs[0].close();assert.equal(d.ticketSeleccionado,null);});
+test('identidad por fuente y evento; fechas sin zona inventada',()=>{const {d}=setup();assert.notEqual(d.trackAccion(0,{Fuente:'REPORT_TIMES',Evento_ID:1}),d.trackAccion(0,{Fuente:'MANUAL_UPDATES',Evento_ID:1}));assert.equal(d.fecha('2026-12-14T21:26:15'),'14/12/2026 21:26:15');assert.equal(d.fecha(null),'—');assert.equal(d.fecha('2026-12-14'),'14/12/2026');});

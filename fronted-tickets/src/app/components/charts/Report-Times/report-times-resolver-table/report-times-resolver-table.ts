@@ -1,15 +1,5 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges
-} from '@angular/core';
-
-import {
-  TicketsReportTimesResolverMatriz
-} from '../../../../models/tickets-report-times';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { TicketsReportTimesResolverMatriz } from '../../../../models/tickets-report-times';
 import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 
 type Metrica = 'horas_totales' | 'acciones' | 'tickets';
@@ -40,6 +30,7 @@ export class ReportTimesResolverTable implements OnChanges {
   @Input() error: string | null = null;
 
   @Output() detalleResolutor = new EventEmitter<string>();
+  @Output() detallePeriodoResolutor = new EventEmitter<{ resolutor: string; periodo: string }>();
 
 
   busqueda = '';
@@ -165,6 +156,17 @@ export class ReportTimesResolverTable implements OnChanges {
     if (!this.cargando && !this.error && nombre.trim()) {
       this.detalleResolutor.emit(nombre);
     }
+  }
+
+  /** Abre los tickets asociados a una celda de tiempo del mes y resolutor. */
+  abrirDetallePeriodo(resolutor: string, periodo: string): void {
+    if (this.cargando || this.error || this.metrica !== 'horas_totales') return;
+    if (!resolutor.trim() || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) return;
+
+    const fila = this.filas.find(item => item.nombre === resolutor);
+    if (!fila || (fila.mensual[periodo]?.segundos_totales ?? 0) <= 0) return;
+
+    this.detallePeriodoResolutor.emit({ resolutor, periodo });
   }
 
   buscar(evento: Event): void {
@@ -301,4 +303,5 @@ export class ReportTimesResolverTable implements OnChanges {
     return periodo;
   }
 }
+
 

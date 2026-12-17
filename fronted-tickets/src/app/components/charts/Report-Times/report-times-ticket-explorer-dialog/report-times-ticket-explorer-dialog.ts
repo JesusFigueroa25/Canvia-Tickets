@@ -6,14 +6,16 @@ import {
   Inject,
   OnDestroy,
   OnInit,
+  TemplateRef,
   ViewChild
 } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { Subject, takeUntil } from 'rxjs';
 import {
   TicketsReportTimesDashboardFilters,
   TicketsReportTimesExploradorAccion,
+  TicketsReportTimesExploradorTicket,
   TicketsReportTimesExploradorDialogData,
   TicketsReportTimesExploradorOut,
 } from '../../../../models/tickets-report-times';
@@ -28,11 +30,12 @@ import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 })
 export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
   @ViewChild('visorPantallaCompleta') visor?: ElementRef<HTMLElement>;
+  @ViewChild('modalIntervenciones') modalIntervenciones?: TemplateRef<unknown>;
 
   readonly tamanosPagina = [10, 25, 50, 100];
   readonly columnas = [
     'Ticket ID', 'Tipo', 'Proyecto', 'Resolutor',
-    'Inicio', 'Fin', 'Segundos', 'Tiempo', 'Prioridad', 'Estado', 'Detalle'
+    'Primera', 'Última', 'Segundos', 'Tiempo', 'Acciones', 'Prioridad', 'Estado', 'Detalle'
   ];
 
   readonly filtrosBase: TicketsReportTimesDashboardFilters;
@@ -49,6 +52,16 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
   error: string | null = null;
   pantallaCompleta = false;
   accionSeleccionada: TicketsReportTimesExploradorAccion | null = null;
+  ticketSeleccionado: TicketsReportTimesExploradorTicket | null = null;
+  private dialogoIntervenciones?: MatDialogRef<unknown>;
+
+  /** Datos generales de la intervención más reciente dentro de los filtros activos.
+   *  El backend ordena las acciones por Action_Start_Date descendente.
+   *  No se consulta de nuevo la API ni se altera la suma de horas del ticket.
+   */
+  get informacionTicket(): TicketsReportTimesExploradorAccion | null {
+    return this.ticketSeleccionado?.intervenciones?.[0] ?? null;
+  }
 
   private readonly destruir$ = new Subject<void>();
   private readonly cancelarCarga$ = new Subject<void>();
@@ -59,6 +72,7 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     @Inject(MAT_DIALOG_DATA)
     public readonly contexto: TicketsReportTimesExploradorDialogData,
     private readonly changeDetector: ChangeDetectorRef,
+    private readonly matDialog: MatDialog,
   ) {
     this.filtrosBase = {
       ...contexto.filtros,
@@ -73,6 +87,7 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
   ngOnInit(): void { this.cargar(); }
 
   ngOnDestroy(): void {
+    this.dialogoIntervenciones?.close();
     this.cancelarCarga$.next();
     this.cancelarCarga$.complete();
     this.destruir$.next();
@@ -85,6 +100,8 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.cargando = true;
     this.error = null;
     this.accionSeleccionada = null;
+    this.dialogoIntervenciones?.close();
+    this.ticketSeleccionado = null;
     this.changeDetector.markForCheck();
 
     const filtros: TicketsReportTimesDashboardFilters = {
@@ -103,10 +120,20 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
       takeUntil(this.destruir$),
     ).subscribe({
       next: resultado => {
-        this.datos = resultado;
         this.periodosDisponibles = resultado.periodos_disponibles;
         this.resolutoresDisponibles = resultado.resolutores_disponibles;
 
+        // Al cambiar de resolutor, el mes que estaba seleccionado puede no
+        // existir para el nuevo especialista. Recuperar sus tickets completos
+        // sin mostrar un estado vacío engañoso.
+        if (this.periodoLocal && !this.periodosDisponibles.includes(this.periodoLocal)) {
+          this.periodoLocal = '';
+          this.pagina = 1;
+          this.cargar();
+          return;
+        }
+
+        this.datos = resultado;
         this.cargando = false;
         this.error = null;
 
@@ -166,9 +193,67 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.cargar();
   }
 
-  alternarDetalle(accion: TicketsReportTimesExploradorAccion): void {
-    this.accionSeleccionada = this.accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID
-      ? null : accion;
+  /** Abre el segundo modal sin crear otro componente Angular. */
+  async mostrarIntervenciones(ticket: TicketsReportTimesExploradorTicket): Promise<void> {
+    // El overlay de MatDialog se encuentra fuera del elemento en pantalla completa.
+    // Salimos primero del fullscreen nativo para asegurar que el modal se vea.
+    if (document.fullscreenElement === this.visor?.nativeElement) {
+      try {
+        await document.exitFullscreen();
+      } catch (error) {
+        console.error('No se pudo salir de pantalla completa', error);
+        return;
+      }
+    }
+
+    if (!this.modalIntervenciones) return;
+
+    this.dialogoIntervenciones?.close();
+    this.ticketSeleccionado = ticket;
+    this.accionSeleccionada = null;
+
+    const referencia = this.matDialog.open(this.modalIntervenciones, {
+      width: '1100px',
+      maxWidth: '96vw',
+      maxHeight: '90dvh',
+      autoFocus: false,
+      restoreFocus: true,
+      hasBackdrop: true,
+      ariaLabel: `Intervenciones del ticket ${ticket.Ticket_ID}`,
+    });
+
+    this.dialogoIntervenciones = referencia;
+    referencia.afterClosed()
+      .pipe(takeUntil(this.destruir$))
+      .subscribe(() => {
+        if (this.dialogoIntervenciones === referencia) {
+          this.dialogoIntervenciones = undefined;
+          this.ticketSeleccionado = null;
+          this.accionSeleccionada = null;
+          this.changeDetector.markForCheck();
+        }
+      });
+  }
+
+  cerrarIntervenciones(): void {
+    this.dialogoIntervenciones?.close();
+  }
+
+  alternarDetalle(accion: TicketsReportTimesExploradorAccion, evento?: Event): void {
+    const mostrar = this.accionSeleccionada?.Report_Time_ID !== accion.Report_Time_ID;
+    this.accionSeleccionada = mostrar ? accion : null;
+
+    // Después del render, desplazar únicamente el modal hasta el detalle.
+    // No altera la selección, los filtros ni la consulta de intervenciones.
+    if (mostrar && evento?.currentTarget instanceof HTMLElement) {
+      const modal = evento.currentTarget.closest('.interventions-modal');
+      requestAnimationFrame(() => {
+        modal?.querySelector<HTMLElement>('.action-detail')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
+    }
   }
 
   async alternarPantallaCompleta(): Promise<void> {
@@ -215,8 +300,11 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
       .format(new Date(anio, mes - 1, 1));
   }
 
+  trackTicket(_indice: number, ticket: TicketsReportTimesExploradorTicket): string {
+    return ticket.Ticket_ID;
+  }
+
   trackAccion(_indice: number, accion: TicketsReportTimesExploradorAccion): number {
     return accion.Report_Time_ID;
   }
 }
-

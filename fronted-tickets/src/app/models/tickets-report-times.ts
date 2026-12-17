@@ -157,7 +157,7 @@ export interface TicketsReportTimesReportData {
 }
 
 
-/** Cada registro representa una intervención única, no un ticket agregado. */
+/** Una acción individual, disponible dentro del detalle de cada ticket consolidado. */
 export interface TicketsReportTimesExploradorAccion {
   Report_Time_ID: number;
   Ticket_ID: string;
@@ -178,9 +178,25 @@ export interface TicketsReportTimesExploradorAccion {
   Horas: number;
 }
 
+export interface TicketsReportTimesExploradorTicket {
+  Ticket_ID: string;
+  Ticket_type: string | null;
+  Proyecto: string | null;
+  Nombre_Resolutor: string | null;
+  Prioridad: string | null;
+  Estado: string | null;
+  primera_intervencion: string;
+  ultima_intervencion: string | null;
+  inicio_ultimo_registro: string;
+  acciones_total: number;
+  segundos_totales: number;
+  horas_totales: number;
+  intervenciones: TicketsReportTimesExploradorAccion[];
+}
+
 export interface TicketsReportTimesExploradorOut {
   resumen: TicketsReportTimesResumen;
-  items: TicketsReportTimesExploradorAccion[];
+  items: TicketsReportTimesExploradorTicket[];
   periodos_disponibles: string[];
   resolutores_disponibles: string[];
   total: number;
@@ -302,6 +318,8 @@ export interface TicketsOcupabilidadTicketMetadatos {
 
 /** Una fila por Ticket_ID; tiempos acumulados de las acciones filtradas. */
 export interface TicketsOcupabilidadTicketItem extends TicketsOcupabilidadTicketMetadatos {
+  /** Nombre canónico si hay un solo resolutor; null si hay varios. */
+  Nombre_Resolutor: string | null;
   Report_Time_ID_Representante: number;
   Total_Intervenciones: number;
   Total_Resolutores: number;
@@ -339,4 +357,72 @@ export interface TicketsOcupabilidadIntervencionesOut {
   ticket_id: string;
   resumen: TicketsOcupabilidadExploradorResumen;
   items: TicketsOcupabilidadIntervencion[];
+}
+
+export interface TicketsOcupabilidadDrilldownConsulta extends TicketsOcupabilidadConsultaExplorador {
+  resolutor: string;
+  dia: string; // YYYY-MM-DD (día efectivo)
+  semana_desde: string; // YYYY-MM-DD (lunes de la matriz)
+}
+
+export interface TicketsOcupabilidadDrilldownAccion {
+  Fuente: 'REPORT_TIMES' | 'MANUAL_UPDATES';
+  Evento_ID: number;
+  Ticket_ID: string;
+  Resolutor: string;
+  Proyecto: string;
+  Dia: string;
+  Segundos: number;
+  Prioridad: string;
+  Ticket_type: string | null;
+  Estado: string | null;
+  Grupo_Resolutor: string | null;
+  Descripcion: string | null;
+  Descripcion_Manual: string | null;
+  Report_Time_ID_Referencia: number | null;
+  Actualizacion_ID: number | null;
+  Inicio_Automatico_Referencia: string | null;
+  Fin_Automatico_Referencia: string | null;
+  Fecha_Registro_Manual: string | null;
+  Minutos_Manual_Original: number | null;
+  Segundos_Automaticos_Originales: number | null;
+  Fecha_Registro: string;
+  Fin_Accion_Registrado: string | null;
+  Tipo_Evento: 'AUTOMATICA' | 'MANUAL_REGULARIZADA' | 'MANUAL_AUTONOMA';
+}
+
+export interface TicketsOcupabilidadDrilldownTicket {
+  Ticket_ID: string;
+  Ticket_type: string | null;
+  Proyecto: string;
+  Nombre_Resolutor: string;
+  primera_intervencion: string;
+  ultima_intervencion: string;
+  segundos_totales: number;
+  horas_totales: number;
+  acciones_total: number;
+  Prioridad: string;
+  Estado: string | null;
+  intervenciones: TicketsOcupabilidadDrilldownAccion[];
+}
+
+export interface TicketsOcupabilidadDrilldownResumen {
+  tickets_distintos: number;
+  intervenciones: number;
+  segundos_totales: number;
+  horas_totales: number;
+}
+
+export interface TicketsOcupabilidadDrilldownOut {
+  resolutor: string;
+  dia: string;
+  semana_desde: string;
+  segundos_celda: number;
+  horas_celda: number;
+  resumen: TicketsOcupabilidadDrilldownResumen;
+  items: TicketsOcupabilidadDrilldownTicket[];
+  total: number;
+  pagina: number;
+  tamano: number;
+  total_paginas: number;
 }

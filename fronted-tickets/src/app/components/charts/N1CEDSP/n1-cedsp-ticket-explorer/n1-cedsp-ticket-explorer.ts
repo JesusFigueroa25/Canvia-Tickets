@@ -1,14 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  HostListener,
-  Inject,
-  OnDestroy,
-  OnInit,
-  TemplateRef,
-  ViewChild
-} from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { Subject, takeUntil, timeout } from 'rxjs';
@@ -96,7 +86,8 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
     this.periodoLocal = contexto.periodoInicial ?? '';
     this.resolutorLocal = String(contexto.resolutorInicial);
     this.resolutoresDisponibles = [...contexto.resolutores];
-    this.periodosDisponibles = [...contexto.periodos];
+    // Los meses del padre son el calendario general, no la actividad del resolutor.
+    // Esperar el catálogo de actividad devuelto por el explorador.
   }
 
   ngOnInit(): void { this.cargar(); }
@@ -106,7 +97,7 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
     this.cerrarDetalle();
     this.cancelarDetalle$.complete();
     if (this.visor?.nativeElement && document.fullscreenElement === this.visor.nativeElement) {
-      void document.exitFullscreen().catch(() => {});
+      void document.exitFullscreen().catch(() => { });
     }
     this.cancelarCarga$.next();
     this.cancelarCarga$.complete();
@@ -138,12 +129,23 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
       takeUntil(this.destruir$),
     ).subscribe({
       next: resultado => {
+        // El catálogo de meses refleja la actividad del resolutor y los filtros globales,
+        // independientemente del mes, tipo y búsqueda local aplicados.
+        this.periodosDisponibles = [...resultado.periodos_disponibles];
+        // Conservar el catálogo de resolutores del padre para permitir cambiar de especialista.
+        if (!this.resolutoresDisponibles.length) this.resolutoresDisponibles = resultado.resolutores_disponibles;
+
+        if (this.periodoLocal && !this.periodosDisponibles.includes(this.periodoLocal)) {
+          // El mes anterior no tiene actividad para el nuevo resolutor.
+          // Reconsultar sin mes local, sin publicar resultados del filtro anterior.
+          this.periodoLocal = '';
+          this.pagina = 1;
+          this.cargar();
+          return;
+        }
+
         this.datos = resultado;
         this.tiposTicketDisponibles = resultado.tipos_ticket_disponibles ?? [];
-        // El backend limita las opciones al resolutor consultado. Conservar el catálogo
-        // y el calendario globales recibidos del padre para permitir cambiar de especialista.
-        if (!this.resolutoresDisponibles.length) this.resolutoresDisponibles = resultado.resolutores_disponibles;
-        if (!this.periodosDisponibles.length) this.periodosDisponibles = resultado.periodos_disponibles;
 
         this.cargando = false;
         this.error = null;
@@ -177,6 +179,7 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
 
   cambiarResolutor(evento: Event): void {
     this.resolutorLocal = (evento.target as HTMLSelectElement).value;
+    this.periodosDisponibles = [];
     this.pagina = 1;
     this.cargar();
   }

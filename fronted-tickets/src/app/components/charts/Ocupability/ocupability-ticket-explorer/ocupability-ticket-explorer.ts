@@ -3,10 +3,11 @@ import { PageEvent } from '@angular/material/paginator';
 import {
   TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
   TicketsOcupabilidadTicketItem, TicketsOcupabilidadIntervencionesOut,
-  TicketsOcupabilidadIntervencion
+  TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos
 } from '../../../../models/tickets-report-times';
 
 interface Columna<T> { clave: keyof T; titulo: string; fecha?: boolean; decimales?: number; larga?: boolean; }
+type ColumnaTicket = Columna<TicketsOcupabilidadTicketItem> | Columna<{ Categorizacion: string }>;
 const METADATOS = [
   { clave: 'Ticket_ID', titulo: 'Ticket ID' },
   { clave: 'Ticket_type', titulo: 'Tipo de ticket' },
@@ -16,9 +17,6 @@ const METADATOS = [
   { clave: 'Estado', titulo: 'Estado' },
   { clave: 'Descripcion', titulo: 'Descripción', larga: true },
   { clave: 'Motivo', titulo: 'Motivo', larga: true },
-  { clave: 'Categorizacion_Nivel_1', titulo: 'Categorización nivel 1' },
-  { clave: 'Categorizacion_Nivel_2', titulo: 'Categorización nivel 2' },
-  { clave: 'Categorizacion_Nivel_3', titulo: 'Categorización nivel 3' },
   { clave: 'Autor_created', titulo: 'Autor de creación' },
   { clave: 'Grupo_Resolutor', titulo: 'Grupo resolutor' }
 ] as const;
@@ -49,46 +47,31 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   errorBusqueda = '';
   detalleExpandido = false;
   readonly tamanosPagina = [10, 25, 50, 100];
-  readonly columnas: Columna<TicketsOcupabilidadTicketItem>[] = [
-    ...METADATOS.slice(0, 7),
-
+  readonly columnas: ColumnaTicket[] = [
+    ...METADATOS.slice(0, 4),
+    { clave: 'Nombre_Resolutor', titulo: 'Resolutor' },
+    ...METADATOS.slice(4, 7),
     { clave: 'Total_Intervenciones', titulo: 'Intervenciones', decimales: 0 },
     { clave: 'Total_Resolutores', titulo: 'Resolutores', decimales: 0 },
-
-    // Columnas ocultas temporalmente
     // { clave: 'Horas_Totales', titulo: 'Horas acumuladas', decimales: 2 },
     // { clave: 'Minutos_Totales', titulo: 'Minutos acumulados', decimales: 2 },
     // { clave: 'Segundos_Totales', titulo: 'Segundos acumulados', decimales: 2 },
-
-    ...METADATOS.slice(7),
-
+    METADATOS[7],
+    { clave: 'Categorizacion', titulo: 'Categorización', larga: true },
+    ...METADATOS.slice(8),
     { clave: 'Primera_Accion', titulo: 'Primera acción', fecha: true },
     { clave: 'Ultimo_Inicio', titulo: 'Último inicio', fecha: true }
   ];
-
   readonly columnasDetalle: Columna<TicketsOcupabilidadIntervencion>[] = [
     { clave: 'Report_Time_ID', titulo: 'ID intervención' },
     { clave: 'Nombre_Resolutor', titulo: 'Resolutor' },
     { clave: 'Action_Start_Date', titulo: 'Inicio de acción', fecha: true },
     { clave: 'Action_End_Date', titulo: 'Fin de acción', fecha: true },
-    { clave: 'Segundos', titulo: 'Segundos originales', decimales: 2 },
-    { clave: 'Minutos', titulo: 'Minutos originales', decimales: 2 },
-    { clave: 'Horas', titulo: 'Horas originales', decimales: 4 },
-    { clave: 'Segundos_Calculo', titulo: 'Segundos de cálculo', decimales: 4 },
-
-    // Excluir columnas trasladadas a la cabecera del modal
-    ...METADATOS.filter(c => ![
-      'Categorizacion_Nivel_1',
-      'Categorizacion_Nivel_2',
-      'Categorizacion_Nivel_3',
-      'Grupo_Resolutor'
-    ].includes(c.clave)),
-
-    // Columnas ocultas: se conserva Nombre_Resolutor
+    { clave: 'Segundos_Calculo', titulo: 'Tiempo' },
+    ...METADATOS.filter(c => c.clave !== 'Grupo_Resolutor'),
     // { clave: 'Resolutor_Apellido', titulo: 'Apellidos del resolutor' },
     // { clave: 'Resolutor_Nombre', titulo: 'Nombres del resolutor' }
   ];
-
   readonly columnasMostradas = [...this.columnas.map(c => c.clave), 'acciones'];
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -125,8 +108,35 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
     }
     return s;
   }
-  valorTicket(fila: TicketsOcupabilidadTicketItem, c: Columna<TicketsOcupabilidadTicketItem>): string { return this.valor(fila, c); }
-  valorIntervencion(fila: TicketsOcupabilidadIntervencion, c: Columna<TicketsOcupabilidadIntervencion>): string { return this.valor(fila, c); }
+  categorizacion(fila: TicketsOcupabilidadTicketMetadatos): string {
+    return [fila.Categorizacion_Nivel_1, fila.Categorizacion_Nivel_2, fila.Categorizacion_Nivel_3]
+      .map(nivel => nivel?.trim() || 'Sin especificar').join('/');
+  }
+  /** Presentación local del tiempo; conserva hasta los 8 decimales de Segundos_Calculo. */
+  formatearDuracion(segundos: number | null | undefined): string {
+    if (segundos == null || !Number.isFinite(segundos) || segundos < 0) return '—';
+    const [entero, decimal = ''] = segundos.toFixed(8).split('.');
+    const total = Number(entero);
+    const fraccion = decimal.replace(/0+$/, '');
+    const sufijo = fraccion ? `.${fraccion}` : '';
+    if (total < 60) return `${total}${sufijo} ${segundos === 1 ? 'segundo' : 'segundos'}`;
+    const horas = Math.floor(total / 3600);
+    const minutos = Math.floor((total % 3600) / 60);
+    const resto = String(total % 60).padStart(2, '0') + sufijo;
+    if (horas === 0) return `${minutos}:${resto} minutos`;
+    return `${horas}:${String(minutos).padStart(2, '0')}:${resto} horas`;
+  }
+  valorTicket(fila: TicketsOcupabilidadTicketItem, c: ColumnaTicket): string {
+    if (c.clave === 'Categorizacion') return this.categorizacion(fila);
+    if (c.clave === 'Nombre_Resolutor') {
+      if (fila.Total_Resolutores > 1) return `Varios resolutores (${fila.Total_Resolutores})`;
+      return fila.Nombre_Resolutor?.trim() || 'Sin especificar';
+    }
+    return this.valor(fila, c);
+  }
+  valorIntervencion(fila: TicketsOcupabilidadIntervencion, c: Columna<TicketsOcupabilidadIntervencion>): string {
+    return c.clave === 'Segundos_Calculo' ? this.formatearDuracion(fila.Segundos_Calculo) : this.valor(fila, c);
+  }
   buscarAplicar(): void {
     if (this.cargando) return;
     const buscar_ticket = this.buscar.trim();
@@ -146,3 +156,5 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   cancelarModal(e: Event): void { e.preventDefault(); this.cerrarDetalle.emit(); }
   trackIntervencion(_i: number, fila: TicketsOcupabilidadIntervencion): number { return fila.Report_Time_ID; }
 }
+
+
