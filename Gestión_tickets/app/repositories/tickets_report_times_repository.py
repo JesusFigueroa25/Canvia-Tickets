@@ -790,3 +790,19 @@ def obtener_dimension_ocupabilidad(
         db, filtros, "dimension", dimension=dimension,
         granularidad=granularidad, semana_desde=semana_desde,
     )
+
+
+# Explorador de ocupabilidad: separado del motor de horas regularizadas.
+from app.repositories.tickets_ocupabilidad_explorador_sql import consultar_explorador
+
+
+def obtener_prioridades_explorador_ocupabilidad(db, filtros):
+    return consultar_explorador(db, filtros, 'prioridades')
+
+
+def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket):
+    return consultar_explorador(db, filtros, 'tickets', pagina=pagina, tamano=tamano, buscar_ticket=buscar_ticket)
+
+
+def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
+    return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id)

@@ -25,20 +25,31 @@
     </header>
 
     <div class="report-meta">
-        <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>
 
-        <span><b>Rango global:</b> {{ rangoGlobal }}</span>
+        <span>
+            <b>Grupo:</b> {{ d.filtros.grupo_resolutor }}
+        </span>
+
+        <span>
+            <b>Rango global:</b> {{ rangoGlobal }}
+        </span>
+
+        <span>
+            <b>Prioridad:</b>
+            {{ d.filtros.prioridad || 'Todas las prioridades' }}
+        </span>
 
         <span *ngIf="d.filtros.periodo">
             <b>Mes activo:</b> {{ d.filtros.periodo }}
         </span>
 
-        <span>
+        <span class="meta-proyectos">
             <b>Proyectos:</b>
             {{ d.filtros.todos_proyectos || !d.filtros.proyectos?.length
             ? 'Todos'
             : d.filtros.proyectos?.join(' · ') }}
         </span>
+
     </div>
 
     <article class="report-panel">
@@ -47,7 +58,7 @@
             <div>
                 <h2>Reporte de Ocupabilidad por Resolutor</h2>
                 <p>
-                    {{ periodo }} · {{ d.tabla.total_entidades }} resolutor(es) 
+                    {{ periodo }} · {{ d.tabla.total_entidades }} resolutor(es)
                     <span *ngIf="d.consulta.buscar">
                         · Búsqueda: {{ d.consulta.buscar }}
                     </span>
@@ -56,14 +67,33 @@
         </header>
 
         <div class="legend">
-            <span><i class="bajo"></i> Menor a 7,50 h</span>
-            <span><i class="normal"></i> 7,50 a 9,00 h</span>
-            <span><i class="alto"></i> Mayor a 9,00 h</span>
-            <span><i class="sin-datos"></i> Sin horas / fuera del filtro</span>
 
-            <span *ngIf="d.consulta.granularidad === 'mensual'">
-                Umbrales diarios × días de lunes a viernes cubiertos.
+            <span class="legend-item">
+                <i class="bajo"></i>
+                <span>Menor a 7,50 h</span>
             </span>
+
+            <span class="legend-item">
+                <i class="normal"></i>
+                <span>7,50 a 9,00 h</span>
+            </span>
+
+            <span class="legend-item">
+                <i class="alto"></i>
+                <span>Mayor a 9,00 h</span>
+            </span>
+
+            <span class="legend-item">
+                <i class="sin-datos"></i>
+                <span>Sin horas / fuera del filtro</span>
+            </span>
+
+            <span class="legend-note" *ngIf="d.consulta.granularidad === 'mensual'">
+
+                Umbrales diarios × días de lunes a viernes cubiertos.
+
+            </span>
+
         </div>
 
         <table>
@@ -135,7 +165,7 @@
         </p>
         -->
 
-      
+
 
     </article>
 
