@@ -46,8 +46,10 @@
       type="button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} resolutores en esta
-        página</span><span>Los períodos se muestran horizontalmente.</span>
-      <span *ngIf="consulta.granularidad === 'semanal'">Haz clic en las horas de un día con actividad para consultar sus tickets.</span></div>
+        página</span>
+      <span *ngIf="consulta.granularidad === 'semanal'">Haz clic en las horas de un día con actividad para consultar sus
+        tickets.</span>
+    </div>
     <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span> Intensidad: proporción del
       total de cada fila (no cumplimiento).</div>
     <div class="table-wrapper" *ngIf="d.items.length; else vacio" tabindex="0"
