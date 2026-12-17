@@ -63,9 +63,6 @@
     <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
       [pageSizeOptions]="tamanosPagina" [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons
       aria-label="Paginación de tickets"></mat-paginator>
-    <p class="table-help"><mat-icon>info_outline</mat-icon>Los totales corresponden a todos los tickets filtrados, no
-      solo a esta página. Desplázate horizontalmente para ver los campos. La búsqueda no modifica los indicadores del
-      dashboard.</p>
   </ng-container>
 </section>
 
