@@ -52,8 +52,8 @@ describe('Jornadas y exclusiones del PNG', () => {
     expect(colorHora(157.51, 21, 'Pedro Tello Rosales')).toBe('alto');
   });
   const c = tabla.columnas[0];
-  const fila = (nombre: string, s: number) => ({nombre, segundos: {[c]:s}, valores:{[c]:Math.round(s/36)/100}, segundos_totales:s, horas_totales:Math.round(s/36)/100});
-  const conLedy = {...tabla, items:[fila('Pedro Tello Rosales',20),fila('Pedro David Rey Valdiviezo',20),fila(' LÉDY  FONSECA BUSTAMANTE ',36)],total_entidades:3,segundos_columnas:{[c]:76},totales_columnas:{[c]:0.02},segundos_total_filtrado:76,horas_total_filtrado:0.02};
+  const fila = (nombre: string, s: number) => ({ nombre, segundos: { [c]: s }, valores: { [c]: Math.round(s / 36) / 100 }, segundos_totales: s, horas_totales: Math.round(s / 36) / 100 });
+  const conLedy = { ...tabla, items: [fila('Pedro Tello Rosales', 20), fila('Pedro David Rey Valdiviezo', 20), fila(' LÉDY  FONSECA BUSTAMANTE ', 36)], total_entidades: 3, segundos_columnas: { [c]: 76 }, totales_columnas: { [c]: 0.02 }, segundos_total_filtrado: 76, horas_total_filtrado: 0.02 };
   it('excluye Ledy y suma segundos, sin mutar la respuesta', () => {
     const antes = JSON.stringify(conLedy);
     const r = prepararTablaReporte(conLedy);
@@ -62,11 +62,11 @@ describe('Jornadas y exclusiones del PNG', () => {
     expect(r.segundos_total_filtrado).toBe(40);
     expect(r.totales_columnas[c]).toBe(0.01);
     expect(r.horas_total_filtrado).toBe(0.01);
-    expect(r.items.map(f=>f.nombre)).toEqual(['Pedro Tello Rosales','Pedro David Rey Valdiviezo']);
+    expect(r.items.map(f => f.nombre)).toEqual(['Pedro Tello Rosales', 'Pedro David Rey Valdiviezo']);
     expect(JSON.stringify(conLedy)).toBe(antes);
   });
   it('solo Ledy: reporte vacío y totales cero', () => {
-    const r = prepararTablaReporte({...conLedy,items:[conLedy.items[2]],total_entidades:1});
+    const r = prepararTablaReporte({ ...conLedy, items: [conLedy.items[2]], total_entidades: 1 });
     expect(r.items).toEqual([]);
     expect(r.horas_total_filtrado).toBe(0);
     expect(r.total_entidades).toBe(0);

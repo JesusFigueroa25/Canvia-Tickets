@@ -24,17 +24,14 @@
         <span class="brand">CANVIA</span>
     </header>
 
-    <div class="report-meta">
+    <!--
+      <div class="report-meta">
         <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>
-
         <span><b>Rango global:</b> {{ rangoGlobal }}</span>
-
         <span><b>Prioridad:</b> {{ d.filtros.prioridad || 'Todas las prioridades' }}</span>
-
         <span *ngIf="d.filtros.periodo">
             <b>Mes activo:</b> {{ d.filtros.periodo }}
         </span>
-
         <span class="meta-proyectos">
             <b>Proyectos:</b>
             {{ d.filtros.todos_proyectos || !d.filtros.proyectos?.length
@@ -42,9 +39,11 @@
             : d.filtros.proyectos?.join(' · ') }}
         </span>
     </div>
+    -->
 
     <article class="report-panel">
 
+        <!--    
         <header class="panel-heading">
             <div>
                 <h2>Reporte de Ocupabilidad por Resolutor</h2>
@@ -56,7 +55,11 @@
                 </p>
             </div>
         </header>
+         -->
 
+
+
+        <!-- 
         <div class="legend">
             <div class="legend-profile">
                 <b>Jornada regular:</b>
@@ -75,6 +78,8 @@
                 Umbrales diarios de cada jornada × días de lunes a viernes cubiertos.
             </span>
         </div>
+
+        -->
 
         <table>
             <colgroup>
@@ -101,10 +106,11 @@
 
             <tbody>
                 <tr *ngIf="!d.tabla.items.length">
-                    <td class="sin-datos" [attr.colspan]="d.tabla.columnas.length + 2">No hay resolutores incluidos en el reporte para los filtros seleccionados.</td>
+                    <td class="sin-datos" [attr.colspan]="d.tabla.columnas.length + 2">No hay resolutores incluidos en
+                        el reporte para los filtros seleccionados.</td>
                 </tr>
                 <tr *ngFor="let f of d.tabla.items">
-                    <th scope="row">{{ f.nombre }} <small class="jornada-tag" *ngIf="esPracticante(f.nombre)">6 h</small></th>
+                    <th scope="row">{{ f.nombre }}</th>
 
                     <td *ngFor="let c of d.tabla.columnas" [ngClass]="clase(f.valores[c] || 0,c,f.nombre)">
                         {{ celda(f.valores[c] || 0,c) }}
