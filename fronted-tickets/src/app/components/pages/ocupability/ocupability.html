@@ -177,8 +177,7 @@
         <p *ngIf="errorDrilldown" class="status-card error-card" role="alert">{{errorDrilldown}}</p>
         <app-ocupability-resolver-table [datos]="resolutor.datos" [consulta]="consultaResolutor" [semanas]="semanas"
           [filtros]="aplicados" [cargando]="filtros.cargando || resolutor.cargando" [error]="resolutor.error"
-          (celdaSeleccionada)="abrirDrilldownResolutor($event)"
-          (cambio)="cambiarTabla('resolutor',$event)"
+          (celdaSeleccionada)="abrirDrilldownResolutor($event)" (cambio)="cambiarTabla('resolutor',$event)"
           (reintentar)="cargarTabla('resolutor')"></app-ocupability-resolver-table>
       </div>
       <div class="oc-expandable" id="oc-resolver-chart" #resolverchartFs>
@@ -195,11 +194,16 @@
 
     </section>
     <section class="oc-section" id="oc-proyecto">
-      <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset">
+
+      <!--
+       <header class="report-times-section-header canvia-dashboard-heading canvia-heading-sunset">
         <h2>Análisis de Ocupabilidad por Proyecto</h2>
         <p>Distribución y evolución del tiempo registrado por proyecto o cliente.</p>
       </header>
-      <div class="oc-expandable" id="oc-project-table" #projecttableFs>
+       -->
+
+      <!--
+          <div class="oc-expandable" id="oc-project-table" #projecttableFs>
         <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !proyecto.cargando"
           (click)="alternarPantallaCompleta(projecttableFs)"
           [attr.aria-label]="graficoExpandido === 'oc-project-table' ? 'Salir de pantalla completa' : 'Ampliar matriz de proyectos'">
@@ -207,10 +211,13 @@
         </button>
         <app-ocupability-project-table [datos]="proyecto.datos" [consulta]="consultaProyecto" [semanas]="semanas"
           [filtros]="aplicados" [cargando]="filtros.cargando || proyecto.cargando" [error]="proyecto.error"
-          (cambio)="cambiarTabla('proyecto',$event)"
-          (reintentar)="cargarTabla('proyecto')"></app-ocupability-project-table>
+          (cambio)="cambiarTabla('proyecto',$event)" (reintentar)="cargarTabla('proyecto')">
+        </app-ocupability-project-table>
       </div>
-      <div class="oc-expandable" id="oc-project-chart" #projectchartFs>
+       -->
+
+      <!--
+        <div class="oc-expandable" id="oc-project-chart" #projectchartFs>
         <button type="button" class="chart-expand-btn" *ngIf="!filtros.cargando && !graficoProyecto.cargando"
           (click)="alternarPantallaCompleta(projectchartFs)"
           [attr.aria-label]="graficoExpandido === 'oc-project-chart' ? 'Salir de pantalla completa' : 'Ampliar gráfico de proyectos'">
@@ -218,8 +225,10 @@
         </button>
         <app-ocupability-project-chart [datos]="graficoProyecto.datos"
           [cargando]="filtros.cargando || graficoProyecto.cargando" [error]="graficoProyecto.error"
-          (reintentar)="cargarGraficoProyecto()"></app-ocupability-project-chart>
+          (reintentar)="cargarGraficoProyecto()">
+        </app-ocupability-project-chart>
       </div>
+       -->
 
     </section>
     <section class="oc-section" id="oc-explorador">
@@ -228,8 +237,7 @@
         <p>Tickets únicos y tiempos originales de sus intervenciones, sin regularizaciones manuales.</p>
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
-        <app-ocupability-ticket-explorer
-          [datos]="explorador.datos" [consulta]="consultaExplorador"
+        <app-ocupability-ticket-explorer [datos]="explorador.datos" [consulta]="consultaExplorador"
           [cargando]="filtros.cargando || explorador.cargando" [error]="explorador.error"
           [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
@@ -245,4 +253,3 @@
       de ocupación.</p>
   </ng-container>
 </div>
-
