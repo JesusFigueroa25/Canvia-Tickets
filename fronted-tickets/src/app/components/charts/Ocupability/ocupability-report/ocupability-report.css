@@ -233,7 +233,20 @@
     line-height: 1.5;
 }
 
-.legend>.legend-item {
+.legend-profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    width: 100%;
+}
+
+.legend-profile>b {
+    flex: 0 0 136px;
+    color: #344054;
+}
+
+.legend-item {
     display: inline-flex;
     align-items: center;
     flex: 0 0 auto;
@@ -369,4 +382,17 @@ footer {
     font-size: 11px;
     color: #667085;
     margin-top: 12px;
+}
+
+/* Identificación discreta de jornadas de seis horas, solo en el PNG. */
+.jornada-tag {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #E7F5EC;
+    color: #12633F;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
 }

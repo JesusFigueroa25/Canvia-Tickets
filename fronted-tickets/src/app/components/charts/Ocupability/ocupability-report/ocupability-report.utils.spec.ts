@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadTablaOut } from '../../../../models/tickets-report-times';
-import { colorHora, diasReferencia, fechaLima, sumarDias, anchoReporte, validarTablaReporte } from './ocupability-report.utils';
+import { colorHora, diasReferencia, fechaLima, sumarDias, anchoReporte, validarTablaReporte, esPracticanteReporte, prepararTablaReporte } from './ocupability-report.utils';
 import type { OcupabilityReportData, ColorHora } from './ocupability-report.utils';
 
 const q: TicketsOcupabilidadConsultaTabla = { granularidad: 'semanal', semana_desde: '2026-11-23', pagina: 1, tamano: 100, buscar: '' };
@@ -31,4 +31,46 @@ describe('Reporte PNG de ocupabilidad', () => {
   it('rechaza matriz incompleta', () => expect(() => validarTablaReporte({ ...tabla, total_entidades: 2 }, q)).toThrow());
   it('rechaza semana distinta', () => expect(() => validarTablaReporte({ ...tabla, semana_desde: '2026-11-30' }, q)).toThrow());
   it('rechaza semana con columnas faltantes', () => expect(() => validarTablaReporte({ ...tabla, columnas: tabla.columnas.slice(1) }, q)).toThrow());
+});
+
+
+describe('Jornadas y exclusiones del PNG', () => {
+  it.each([0, 4.99, 5, 6, 7.5, 7.51])('umbrales practicante: %s', h => {
+    const esperado = h === 0 ? 'sin-datos' : h < 5 ? 'bajo' : h > 7.5 ? 'alto' : 'normal';
+    expect(colorHora(h, 1, 'Pedro Tello Rosales')).toBe(esperado);
+    expect(colorHora(h, 1, 'Pedro David Rey Valdiviezo')).toBe(esperado);
+  });
+  it('normaliza nombres completos, sin coincidencias parciales', () => {
+    expect(esPracticanteReporte('  PEDRO  TÉLLO ROSALES ')).toBe(true);
+    expect(esPracticanteReporte('Pedro Tello')).toBe(false);
+    expect(colorHora(6, 1, 'Otro Pedro')).toBe('bajo');
+  });
+  it('escala los umbrales por días de referencia', () => {
+    expect(colorHora(104.99, 21, 'Pedro Tello Rosales')).toBe('bajo');
+    expect(colorHora(105, 21, 'Pedro Tello Rosales')).toBe('normal');
+    expect(colorHora(157.5, 21, 'Pedro Tello Rosales')).toBe('normal');
+    expect(colorHora(157.51, 21, 'Pedro Tello Rosales')).toBe('alto');
+  });
+  const c = tabla.columnas[0];
+  const fila = (nombre: string, s: number) => ({nombre, segundos: {[c]:s}, valores:{[c]:Math.round(s/36)/100}, segundos_totales:s, horas_totales:Math.round(s/36)/100});
+  const conLedy = {...tabla, items:[fila('Pedro Tello Rosales',20),fila('Pedro David Rey Valdiviezo',20),fila(' LÉDY  FONSECA BUSTAMANTE ',36)],total_entidades:3,segundos_columnas:{[c]:76},totales_columnas:{[c]:0.02},segundos_total_filtrado:76,horas_total_filtrado:0.02};
+  it('excluye Ledy y suma segundos, sin mutar la respuesta', () => {
+    const antes = JSON.stringify(conLedy);
+    const r = prepararTablaReporte(conLedy);
+    expect(r.total_entidades).toBe(2);
+    expect(r.segundos_columnas[c]).toBe(40);
+    expect(r.segundos_total_filtrado).toBe(40);
+    expect(r.totales_columnas[c]).toBe(0.01);
+    expect(r.horas_total_filtrado).toBe(0.01);
+    expect(r.items.map(f=>f.nombre)).toEqual(['Pedro Tello Rosales','Pedro David Rey Valdiviezo']);
+    expect(JSON.stringify(conLedy)).toBe(antes);
+  });
+  it('solo Ledy: reporte vacío y totales cero', () => {
+    const r = prepararTablaReporte({...conLedy,items:[conLedy.items[2]],total_entidades:1});
+    expect(r.items).toEqual([]);
+    expect(r.horas_total_filtrado).toBe(0);
+    expect(r.total_entidades).toBe(0);
+    expect(r.total_paginas).toBe(0);
+  });
+  it('sin Ledy: conserva los agregados originales', () => expect(prepararTablaReporte(tabla)).toBe(tabla));
 });
