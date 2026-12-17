@@ -1,4 +1,4 @@
-<section class="report-document" *ngIf="datos as d" [style.width.px]="ancho">
+<section class="report-document" *ngIf="reporte as d" [style.width.px]="ancho">
 
     <header class="report-header">
         <div class="hero-icon" aria-hidden="true">
@@ -24,17 +24,14 @@
         <span class="brand">CANVIA</span>
     </header>
 
-    <div class="report-meta">
+    <!--
+      <div class="report-meta">
         <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>
-
         <span><b>Rango global:</b> {{ rangoGlobal }}</span>
-
         <span><b>Prioridad:</b> {{ d.filtros.prioridad || 'Todas las prioridades' }}</span>
-
         <span *ngIf="d.filtros.periodo">
             <b>Mes activo:</b> {{ d.filtros.periodo }}
         </span>
-
         <span class="meta-proyectos">
             <b>Proyectos:</b>
             {{ d.filtros.todos_proyectos || !d.filtros.proyectos?.length
@@ -42,9 +39,11 @@
             : d.filtros.proyectos?.join(' · ') }}
         </span>
     </div>
+    -->
 
     <article class="report-panel">
 
+        <!--    
         <header class="panel-heading">
             <div>
                 <h2>Reporte de Ocupabilidad por Resolutor</h2>
@@ -56,17 +55,31 @@
                 </p>
             </div>
         </header>
+         -->
 
+
+
+        <!-- 
         <div class="legend">
-            <span class="legend-item"><i class="bajo"></i><span>Menor a 7,50 h</span></span>
-            <span class="legend-item"><i class="normal"></i><span>7,50 a 9,00 h</span></span>
-            <span class="legend-item"><i class="alto"></i><span>Mayor a 9,00 h</span></span>
-            <span class="legend-item"><i class="sin-datos"></i><span>Sin horas / fuera del filtro</span></span>
-
+            <div class="legend-profile">
+                <b>Jornada regular:</b>
+                <span class="legend-item"><i class="bajo"></i><span>Menor a 7,50 h</span></span>
+                <span class="legend-item"><i class="normal"></i><span>7,50 a 9,00 h</span></span>
+                <span class="legend-item"><i class="alto"></i><span>Mayor a 9,00 h</span></span>
+                <span class="legend-item"><i class="sin-datos"></i><span>Sin horas / fuera del filtro (ambas jornadas)</span></span>
+            </div>
+            <div class="legend-profile">
+                <b>Practicantes (6 h):</b>
+                <span class="legend-item"><i class="bajo"></i><span>Menor a 5,00 h</span></span>
+                <span class="legend-item"><i class="normal"></i><span>5,00 a 7,50 h</span></span>
+                <span class="legend-item"><i class="alto"></i><span>Mayor a 7,50 h</span></span>
+            </div>
             <span class="legend-note" *ngIf="d.consulta.granularidad === 'mensual'">
-                Umbrales diarios × días de lunes a viernes cubiertos.
+                Umbrales diarios de cada jornada × días de lunes a viernes cubiertos.
             </span>
         </div>
+
+        -->
 
         <table>
             <colgroup>
@@ -92,10 +105,14 @@
             </thead>
 
             <tbody>
+                <tr *ngIf="!d.tabla.items.length">
+                    <td class="sin-datos" [attr.colspan]="d.tabla.columnas.length + 2">No hay resolutores incluidos en
+                        el reporte para los filtros seleccionados.</td>
+                </tr>
                 <tr *ngFor="let f of d.tabla.items">
                     <th scope="row">{{ f.nombre }}</th>
 
-                    <td *ngFor="let c of d.tabla.columnas" [ngClass]="clase(f.valores[c] || 0,c)">
+                    <td *ngFor="let c of d.tabla.columnas" [ngClass]="clase(f.valores[c] || 0,c,f.nombre)">
                         {{ celda(f.valores[c] || 0,c) }}
                     </td>
 
