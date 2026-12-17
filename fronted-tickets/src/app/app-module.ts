@@ -121,6 +121,7 @@ import { OcupabilityResolverTable } from './components/charts/Ocupability/ocupab
 import { OcupabilityProjectTable } from './components/charts/Ocupability/ocupability-project-table/ocupability-project-table';
 import { OcupabilityReport } from './components/charts/Ocupability/ocupability-report/ocupability-report';
 import { ParallelTicketTimelineChart } from './components/charts/Paralelos/parallel-ticket-timeline-chart/parallel-ticket-timeline-chart';
+import { ParallelResolverDurationTable } from './components/charts/Paralelos/parallel-resolver-duration-table/parallel-resolver-duration-table';
 import { N1Cedsp } from './components/pages/n1-cedsp/n1-cedsp';
 import { N1CedspMonthlySummaryChart } from './components/charts/N1CEDSP/n1-cedsp-monthly-summary-chart/n1-cedsp-monthly-summary-chart';
 import { N1CedspResolverChart } from './components/charts/N1CEDSP/n1-cedsp-resolver-chart/n1-cedsp-resolver-chart';
@@ -228,6 +229,7 @@ import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability
     ParallelResolverMonthlyTable,
     ParallelTicketDetailDialog,
     ParallelResolverRankingChart,
+    ParallelResolverDurationTable,
     ParallelTicketExplorerTable,
     ParallelProjectMonthlyTable,
     ParallelProjectMonthlyChart,
@@ -279,3 +281,4 @@ import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability
   bootstrap: [App],
 })
 export class AppModule {}
+

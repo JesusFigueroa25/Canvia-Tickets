@@ -10,6 +10,7 @@ import {
     TicketsParallelMonthlyItem,
     TicketsParallelResolverItem,
     TicketsParallelResolverPage,
+    TicketsParallelResolverDurationPage,
     TicketsParallelProjectItem,
     TicketsParallelProjectPage,
     TicketsParallelTicketsOut,
@@ -112,6 +113,26 @@ export class TicketsManualUpdatesService {
         return this.http.get<TicketsParallelResolverPage>(`${this.apiUrl}/paralelos-resolutores`, { params });
     }
 
+    /** Duración única por resolutor vigente. El rango filtra CADA periodo, no la suma total. */
+    obtenerDuracionParalelosResolutores(
+        filtros: TicketsParallelDashboardFilters = {},
+        pagina: number = 1,
+        tamano: number = 100,
+        minimoSegundos: number | null = null,
+        maximoSegundos: number | null = null
+    ): Observable<TicketsParallelResolverDurationPage> {
+        let params = this.construirPaginacion(this.construirParametros(filtros), pagina, tamano);
+        if (minimoSegundos !== null) {
+            params = params.set('duracion_min_segundos', String(minimoSegundos));
+        }
+        if (maximoSegundos !== null) {
+            params = params.set('duracion_max_segundos', String(maximoSegundos));
+        }
+        return this.http.get<TicketsParallelResolverDurationPage>(
+            `${this.apiUrl}/paralelos-resolutores-duracion`, { params }
+        );
+    }
+
     obtenerParalelosTickets(
         filtros: TicketsParallelDashboardFilters = {},
         pagina: number = 1,
@@ -180,3 +201,4 @@ export class TicketsManualUpdatesService {
         return this.http.get<TicketsParallelProjectPage>(`${this.apiUrl}/paralelos-proyectos`, { params });
     }
 }
+

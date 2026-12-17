@@ -19,9 +19,6 @@ from sqlalchemy import case
 
 from app.schemas.tickets_report_times_schema import TicketsReportTimesDashboardFilters
 
-# Drill-down de la matriz efectiva; independiente del explorador original.
-from app.repositories.tickets_ocupabilidad_drilldown_sql import consultar_drilldown
-
 TAMANO_INSERT = 60
 COLUMNAS_PERSISTENTES = [*COLUMNAS_NEGOCIO, "Evento_Clave", "Contenido_Hash"]
 
@@ -894,6 +891,10 @@ def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket):
 
 def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
     return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id)
+
+
+# Drill-down de la matriz efectiva; independiente del explorador original.
+from app.repositories.tickets_ocupabilidad_drilldown_sql import consultar_drilldown
 
 
 def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,

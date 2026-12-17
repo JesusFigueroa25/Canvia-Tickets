@@ -1269,6 +1269,8 @@ export class TicketsReportTimes
       data: {
         filtros: {
           ...this.filtrosActuales,
+          // Una celda mensual prevalece sobre el mes global. El botón Tickets
+          // mantiene el período global que ya se venía aplicando.
           periodo: periodo ?? this.filtrosActuales.periodo,
           proyectos: [...(this.filtrosActuales.proyectos ?? [])]
         },
@@ -1609,4 +1611,7 @@ export class TicketsReportTimes
 
   }
 
+
 }
+
+

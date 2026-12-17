@@ -2,130 +2,96 @@
   aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)" (close)="solicitarCierre()">
 
   <header class="dialog-header">
-    <div>
-      <h2 id="parallel-detail-title">
-        Detalle de Tickets en Paralelo
-      </h2>
-
-      <p>
+    <div class="dialog-heading">
+      <span class="header-eyebrow">CANVIA / ANÁLISIS DE TICKETS</span>
+      <h2 id="parallel-detail-title">Detalle de tickets en paralelo</h2>
+      <div class="header-context">
         <span class="ticket-id">{{ ticket.ticket_id }}</span>
-        · {{ nombreTipo(ticket.ticket_type) }}
-        · Resolutor: {{ ticket.resolutor }}
-      </p>
+        <span class="header-dot" aria-hidden="true"></span>
+        <span>{{ nombreTipo(ticket.ticket_type) }}</span>
+        <span class="header-dot" aria-hidden="true"></span>
+        <span class="header-resolver">{{ ticket.resolutor }}</span>
+      </div>
     </div>
 
     <div class="dialog-actions">
-
-      <button type="button" class="fullscreen-icon" [attr.aria-label]="pantallaCompleta
-          ? 'Restaurar tamaño'
-          : 'Pantalla completa'" [attr.aria-pressed]="pantallaCompleta" [title]="pantallaCompleta
-          ? 'Restaurar tamaño'
-          : 'Pantalla completa'" (click)="alternarPantallaCompleta()">
-
-        <mat-icon>
-          {{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}
-        </mat-icon>
-
+      <button type="button" class="fullscreen-icon"
+        [attr.aria-label]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"
+        [attr.aria-pressed]="pantallaCompleta" [title]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"
+        (click)="alternarPantallaCompleta()">
+        <mat-icon>{{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
       </button>
-
       <button type="button" class="close-icon" aria-label="Cerrar detalle" title="Cerrar detalle"
-        (click)="solicitarCierre()" autofocus>
-
+        (click)="solicitarCierre()">
         <mat-icon>close</mat-icon>
-
       </button>
-
     </div>
   </header>
-  <div class="dialog-body" [attr.aria-busy]="cargando">
-    <section class="detail-block" aria-label="Información del ticket seleccionado" *ngIf="ticketVisible as t">
-      <h3>Ticket seleccionado</h3>
-      <!--   
-        <p class="traceability-note"><mat-icon aria-hidden="true">info_outline</mat-icon>
-        <span>Las coincidencias se calculan entre tickets propios del resolutor. Su identidad nominal debe coincidir
-          con el responsable del padre registrado en el consolidado.
-        </span>
-      </p>
-        -->
-      <dl class="ticket-grid">
-        <div>
-          <dt>Tipo</dt>
-          <dd>{{ nombreTipo(t.ticket_type) }}</dd>
+
+  <main class="dialog-body" [attr.aria-busy]="cargando">
+    <!-- Solo esta sección cambia: ficha y métricas como en el modal de intervenciones. -->
+    <section class="overview-card" aria-label="Información del ticket seleccionado" *ngIf="ticketVisible as t">
+
+      <!-- Ficha compacta: etiquetas, proyecto, descripción y datos en líneas. -->
+      <div class="ticket-profile ticket-profile--reference">
+        <div class="ticket-profile-badges">
+          <span class="ticket-profile-kind">{{ nombreTipo(t.ticket_type) }}</span>
+          <span [attr.data-canvia-priority]="t.prioridad || null">{{ t.prioridad || 'Sin prioridad' }}</span>
+          <span class="ticket-profile-origin">{{ t.origen_atencion || 'Origen no determinado' }}</span>
         </div>
-        <div class="specialist-field">
-          <dt>Resolutor</dt>
-          <dd class="green">{{ t.resolutor }}</dd>
+        <h4 class="ticket-profile-project">{{ t.proyecto || 'Proyecto no disponible' }}</h4>
+        <p class="ticket-profile-description-text">{{ t.descripcion || 'Descripción no disponible' }}</p>
+        <div class="ticket-profile-meta-lines">
+          <div class="ticket-profile-meta-line" *ngIf="t.alp">
+            <span>ALP:</span>
+            <strong>{{ t.alp }}</strong>
+          </div>
+          <div class="ticket-profile-meta-line">
+            <span>Motivo:</span>
+            <strong>{{ t.motivo || 'No disponible' }}</strong>
+          </div>
         </div>
-        <!--   
-     <div>
-          <dt>Responsable del padre</dt>
-          <dd>{{ nombreResponsable(t.resolutor_padre) }}</dd>
+      </div>
+
+      <!-- Cuatro indicadores independientes, inspirados en la referencia. -->
+      <div class="ticket-metrics-grid" aria-label="Indicadores de coincidencia del ticket">
+        <div class="ticket-metric ticket-metric--time">
+          <span>Tiempo de coincidencia</span>
+          <strong>{{ formatearDuracion(t.segundos_coincidencia_total ?? 0) }}</strong>
+          <small>Sin duplicar intervalos</small>
         </div>
-        -->
-        <div>
-          <dt>Origen de atención</dt>
-          <dd>{{ t.origen_atencion || 'No determinado' }}</dd>
+        <div class="ticket-metric">
+          <span>Coincidencias</span>
+          <strong>{{ t.coincidencias }}</strong>
+          <small>Cruces registrados</small>
         </div>
-        <div>
-          <dt>Tareas distintas con coincidencias</dt>
-          <dd>{{ t.cantidad_tareas_paralelas ?? '—' }}</dd>
+        <div class="ticket-metric ticket-metric--date">
+          <span>Primera coincidencia</span>
+          <strong>{{ formatearFecha(t.primera_coincidencia) }}</strong>
         </div>
-        <div>
-          <dt>Proyecto</dt>
-          <dd>{{ t.proyecto || 'Sin especificar' }}</dd>
+        <div class="ticket-metric ticket-metric--date">
+          <span>Última coincidencia</span>
+          <strong>{{ formatearFecha(t.ultima_coincidencia) }}</strong>
         </div>
-        <div>
-          <dt>ALP</dt>
-          <dd>{{ t.alp || '—' }}</dd>
-        </div>
-        <div>
-          <dt>Prioridad</dt>
-          <dd>{{ t.prioridad || '—' }}</dd>
-        </div>
-        <div>
-          <dt>Motivo</dt>
-          <dd>{{ t.motivo || '—' }}</dd>
-        </div>
-        <div>
-          <dt>Primera coincidencia</dt>
-          <dd>{{ formatearFecha(t.primera_coincidencia) }}</dd>
-        </div>
-        <div>
-          <dt>Última coincidencia</dt>
-          <dd>{{ formatearFecha(t.ultima_coincidencia) }}</dd>
-        </div>
-        <div>
-          <dt>Otros tickets distintos</dt>
-          <dd>{{ t.otros_tickets_paralelos }}</dd>
-        </div>
-        <div>
-          <dt>Máximo simultáneo (incluye base)</dt>
-          <dd class="green">{{ t.maximo_tickets_simultaneos }}</dd>
-        </div>
-        <div>
-          <dt>Coincidencias</dt>
-          <dd>{{ t.coincidencias }}</dd>
-        </div>
-        <div>
-          <dt>Fuente de metadatos</dt>
-          <dd>{{ t.fuente_metadatos }}</dd>
-        </div>
-        <div class="wide">
-          <dt>Descripción</dt>
-          <dd class="description">{{ t.descripcion || 'Sin descripción' }}</dd>
-        </div>
-      </dl>
+      </div>
     </section>
-    <div *ngIf="cargando" class="status" role="status"><span class="spinner"></span> Consultando coincidencias y
-      evidencias...</div>
-    <div *ngIf="!cargando && error" class="status error" role="alert">{{ error }}
+    <div *ngIf="cargando" class="status" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Consultando coincidencias y evidencias...
+    </div>
+    <div *ngIf="!cargando && error" class="status error" role="alert">
+      <span>{{ error }}</span>
       <button type="button" class="outline-btn" (click)="solicitarReintento()">Reintentar</button>
     </div>
-    <section class="detail-block timeline-block" *ngIf="!cargando && !error && datos as detalleLinea">
-      <div class="timeline-header">
-        <div>
-          <h3>Línea de tiempo de simultaneidad</h3>
-          <p class="note">Visualiza los intervalos originales y las coincidencias del ticket seleccionado.</p>
+
+    <section class="timeline-section" *ngIf="!cargando && !error && datos as detalleLinea">
+      <div class="section-heading timeline-heading">
+        <div class="section-heading-content">
+          <div class="section-heading-title">
+            <span class="section-accent" aria-hidden="true"></span>
+            <h3>Línea de tiempo de simultaneidad</h3>
+          </div>
+          <p>Explora visualmente los intervalos originales y sus cruces.</p>
         </div>
         <button type="button" class="timeline-button" (click)="alternarLineaTiempo()"
           [disabled]="!detalleLinea.coincidencias.length" [attr.aria-expanded]="mostrarLineaTiempo"
@@ -135,18 +101,29 @@
         </button>
       </div>
       <app-parallel-ticket-timeline-chart *ngIf="mostrarLineaTiempo" id="parallel-timeline-content"
-        [datos]="detalleLinea"></app-parallel-ticket-timeline-chart>
+        [datos]="detalleLinea">
+      </app-parallel-ticket-timeline-chart>
     </section>
-    <section class="detail-block" *ngIf="!cargando && !error && datos as respuesta">
-      <h3>Coincidencias entre tickets propios</h3>
-      <p class="note">Cada fila representa un intervalo de coincidencia entre tickets padre propios atendidos por su
-        mismo resolutor.
-        Los tickets origen muestran las acciones directas o tareas con intersección temporal en ese intervalo.
-        Un mismo padre puede aparecer en varias filas; los relacionados pueden corresponder a otros tipos, proyectos o
-        prioridades, siempre del mismo resolutor.</p>
-      <p class="status" *ngIf="respuesta.coincidencias.length === 0">No se encontraron coincidencias para el ticket y
-        resolutor.</p>
-      <div class="table-scroll" tabindex="0" aria-label="Intervalos de coincidencia"
+
+    <!-- TABLA DE COINCIDENCIAS RESTAURADA. Se conserva orden y trazabilidad del explorador previo. -->
+    <section class="relations-section" *ngIf="!cargando && !error && datos as respuesta">
+      <div class="section-heading relation-heading">
+        <div class="section-heading-title">
+          <span class="section-accent" aria-hidden="true"></span>
+          <h3>Coincidencias entre tickets propios</h3>
+        </div>
+        <span class="relations-count">{{ respuesta.coincidencias.length }} intervalos</span>
+      </div>
+      <p class="section-description">
+        Cada fila representa un intervalo de coincidencia entre tickets padre propios del mismo resolutor.
+        Los tickets origen identifican las atenciones directas o las tareas que intervinieron en el cruce.
+      </p>
+
+      <div class="status empty" *ngIf="respuesta.coincidencias.length === 0">
+        No existen coincidencias para el ticket y los filtros seleccionados.
+      </div>
+
+      <div class="table-scroll" tabindex="0" aria-label="Tabla de intervalos de coincidencia"
         *ngIf="respuesta.coincidencias.length > 0">
         <table class="relations-table">
           <thead>
@@ -161,8 +138,7 @@
               <th scope="col">Origen relacionado</th>
               <th scope="col">Inicio paralelo</th>
               <th scope="col">Fin paralelo</th>
-              <!-- <th scope="col">Descripción</th> -->
-              <!-- <th scope="col">Evidencias</th> -->
+              <th scope="col">Evidencias</th>
             </tr>
           </thead>
           <tbody>
@@ -170,14 +146,16 @@
               <tr>
                 <td><span class="ticket-id">{{ c.ticket_relacionado }}</span></td>
                 <td>{{ nombreTipo(c.tipo_relacionado) }}</td>
-
                 <td class="green date-cell" [title]="c.segundos_paralelo + ' segundos'">
                   {{ formatearDuracion(c.segundos_paralelo) }}
                 </td>
-                <td class="wrap-cell">{{ c.proyecto_relacionado || 'Sin especificar' }}<small
-                    *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small></td>
-                <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada ||
-                    '—' }}</span></td>
+                <td class="wrap-cell">
+                  {{ c.proyecto_relacionado || 'Sin especificar' }}
+                  <small *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small>
+                </td>
+                <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">
+                    {{ c.prioridad_relacionada || '—' }}
+                  </span></td>
                 <td class="wrap-cell green">{{ c.resolutor }}</td>
                 <td class="origin-list-cell">
                   <div class="origin-entry" *ngFor="let o of origenesPorCoincidencia[i]?.seleccionado">
@@ -193,32 +171,52 @@
                 </td>
                 <td class="date-cell">{{ formatearFecha(c.inicio_paralelo) }}</td>
                 <td class="date-cell">{{ formatearFecha(c.fin_paralelo) }}</td>
-
-                <!--
-                  <td class="wrap-cell description">
-                    {{ c.descripcion_relacionada || '—' }}
-                  </td>
-                  -->
-                <!--  <td>
-                  <button type="button" class="outline-btn" [attr.aria-expanded]="expandidos.has(i)"
-                    [attr.aria-controls]="'parallel-evidence-' + i" (click)="alternarEvidencia(i)">{{ expandidos.has(i)
-                    ? 'Ocultar' : 'Ver' }} ({{ c.evidencia.length }})
+                <td>
+                  <button type="button" class="outline-btn evidence-action" [attr.aria-expanded]="expandidos.has(i)"
+                    [attr.aria-controls]="'parallel-evidence-' + i" (click)="alternarEvidencia(i)">
+                    {{ expandidos.has(i) ? 'Ocultar' : 'Ver' }} ({{ c.evidencia.length }})
                   </button>
-                </td> -->
-
-
+                </td>
               </tr>
-             
-
+              <tr class="evidence-row" *ngIf="expandidos.has(i)">
+                <td colspan="11">
+                  <div class="evidence-panel" [id]="'parallel-evidence-' + i">
+                    <h4>Evidencias de la coincidencia</h4>
+                    <div class="evidence-list">
+                      <div class="evidence-item" *ngFor="let e of c.evidencia; trackBy: identificarEvidencia">
+                        <div class="evidence-heading">
+                          <span class="role" [class.role-base]="e.rol === 'Seleccionado'">{{ e.rol }}</span>
+                          <strong>{{ e.ticket_origen }}</strong>
+                          <span class="evidence-type">{{ e.tipo_origen }}</span>
+                        </div>
+                        <div class="evidence-dates">
+                          {{ formatearFecha(e.inicio_original) }} — {{ formatearFecha(e.fin_original) }}
+                        </div>
+                        <div class="evidence-foot">
+                          Report Time #{{ e.report_time_id }}
+                          <span *ngIf="e.estado_origen"> · {{ e.estado_origen }}</span>
+                          <span *ngIf="e.motivo_origen"> · {{ e.motivo_origen }}</span>
+                        </div>
+                      </div>
+                      <div *ngIf="!c.evidencia.length" class="origin-empty">Sin evidencias registradas.</div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
             </ng-container>
           </tbody>
         </table>
       </div>
     </section>
-    <p class="method-note">Las coincidencias representan intervalos registrados, no atención humana simultánea
-      comprobada. Las modificaciones manuales no forman parte de la evidencia temporal. No se suman duraciones de
-      coincidencias superpuestas.</p>
-  </div>
-  <footer class="dialog-footer"><button type="button" class="close-button" (click)="solicitarCierre()">Cerrar</button>
+    <p class="method-note">
+      Los tiempos representan superposición entre intervalos de Report Times, no necesariamente trabajo efectivo
+      simultáneo.
+      El tiempo total evita duplicar segundos cuando varios cruces se superponen.
+    </p>
+  </main>
+
+  <footer class="dialog-footer">
+    <span>Datos de atención paralela · CANVIA</span>
+    <button type="button" class="close-button" (click)="solicitarCierre()">Cerrar detalle</button>
   </footer>
 </dialog>

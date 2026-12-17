@@ -3,6 +3,13 @@ import { PageEvent } from '@angular/material/paginator';
 import { nombreDia, nombreMes, numero } from '../ocupability.utils';
 import { OcupabilidadGranularidad, TicketsOcupabilidadConsultaTabla, TicketsOcupabilidadFila, TicketsOcupabilidadFiltros, TicketsOcupabilidadSemana, TicketsOcupabilidadTablaOut } from '../../../../models/tickets-report-times';
 import { formatearTiempo } from '../../../../utils/formatear-tiempo';
+/** Selección de una celda efectiva; nunca representa un total ni un mes. */
+export interface OcupabilityCeldaResolutor {
+  resolutor: string;
+  dia: string;
+  semana_desde: string;
+  segundosCelda: number;
+}
 @Component({ selector: 'app-ocupability-resolver-table', standalone: false, templateUrl: './ocupability-resolver-table.html', styleUrl: './ocupability-resolver-table.css' })
 export class OcupabilityResolverTable implements OnChanges {
   @Input() datos: TicketsOcupabilidadTablaOut | null = null; @Input() cargando = false; @Input() error: string | null = null;
@@ -16,6 +23,7 @@ export class OcupabilityResolverTable implements OnChanges {
   readonly tamanosPagina = [10, 25, 50, 100];
   @Input() semanas: TicketsOcupabilidadSemana[] = []; @Input() filtros: TicketsOcupabilidadFiltros = {};
   @Output() cambio = new EventEmitter<TicketsOcupabilidadConsultaTabla>(); @Output() reintentar = new EventEmitter<void>();
+  @Output() celdaSeleccionada = new EventEmitter<OcupabilityCeldaResolutor>();
   readonly numero = numero; readonly formatearTiempo = formatearTiempo;
   buscar = ''; orden = 'total'; ascendente = false; filas: TicketsOcupabilidadFila[] = [];
   ngOnChanges(cambios: SimpleChanges): void { if (cambios['consulta']) this.buscar = this.consulta.buscar; if (cambios['datos']) { this.orden = 'total'; this.ascendente = false; this.filas = [...(this.datos?.items ?? [])]; } }
@@ -48,6 +56,19 @@ export class OcupabilityResolverTable implements OnChanges {
 
   etiqueta(p: string): string { return this.consulta.granularidad === 'semanal' ? nombreDia(p) : nombreMes(p); }
   fuera(p: string): boolean { return this.consulta.granularidad === 'semanal' && ((!!this.filtros.desde && p < this.filtros.desde) || (!!this.filtros.hasta && p > this.filtros.hasta) || (!!this.filtros.periodo && !p.startsWith(this.filtros.periodo))); }
+  puedeAbrirCelda(fila: TicketsOcupabilidadFila, dia: string): boolean {
+    const segundos = fila.segundos[dia];
+    return !this.cargando && !this.error && this.consulta.granularidad === 'semanal' &&
+      this.datos?.granularidad === 'semanal' && !!this.consulta.semana_desde &&
+      this.datos.semana_desde === this.consulta.semana_desde &&
+      this.datos.columnas.includes(dia) && /^\d{4}-\d{2}-\d{2}$/.test(dia) &&
+      !this.fuera(dia) && Number.isFinite(segundos) && segundos > 0;
+  }
+  abrirCelda(fila: TicketsOcupabilidadFila, dia: string): void {
+    if (!this.puedeAbrirCelda(fila, dia) || !this.datos?.items.includes(fila) || !this.datos.semana_desde) return;
+    this.celdaSeleccionada.emit({ resolutor: fila.nombre, dia,
+      semana_desde: this.datos.semana_desde, segundosCelda: fila.segundos[dia] });
+  }
   intensidad(fila: TicketsOcupabilidadFila, periodo: string): number {
     if (this.fuera(periodo) || fila.segundos_totales <= 0) return 0;
     return Math.min(1, Math.max(0, (fila.segundos[periodo] ?? 0) / fila.segundos_totales));
@@ -59,3 +80,4 @@ export class OcupabilityResolverTable implements OnChanges {
     this.filas = [...(this.datos?.items ?? [])].sort((a, b) => signo * (col === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es-PE') : (col === 'total' ? a.segundos_totales - b.segundos_totales : (a.segundos[col] ?? 0) - (b.segundos[col] ?? 0))));
   }
 }
+

@@ -1,10 +1,8 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
-import {
-  TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
+import { TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
   TicketsOcupabilidadTicketItem, TicketsOcupabilidadIntervencionesOut,
-  TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos
-} from '../../../../models/tickets-report-times';
+  TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos } from '../../../../models/tickets-report-times';
 
 interface Columna<T> { clave: keyof T; titulo: string; fecha?: boolean; decimales?: number; larga?: boolean; }
 type ColumnaTicket = Columna<TicketsOcupabilidadTicketItem> | Columna<{ Categorizacion: string }>;

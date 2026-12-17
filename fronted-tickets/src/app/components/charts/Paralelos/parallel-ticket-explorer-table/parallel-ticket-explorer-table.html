@@ -198,6 +198,7 @@
           <th scope="col">Prioridad</th>
           <th scope="col">Primera coincidencia</th>
           <th scope="col">Última coincidencia</th>
+          <th scope="col" class="number-column time-column">Tiempo</th>
           <th scope="col" class="number-column">Otros tickets</th>
           <th scope="col" class="number-column">Máx. simultáneos</th>
           <th scope="col" class="number-column">Coincidencias</th>
@@ -314,6 +315,12 @@
             {{ formatearFecha(fila.ultima_coincidencia) }}
           </td>
 
+          <!-- TIEMPO ÚNICO DE COINCIDENCIA DEL TICKET -->
+          <td class="number-cell time-value"
+              [title]="(fila.segundos_coincidencia_total ?? 0) + ' segundos sin duplicaciones'">
+            {{ formatearDuracion(fila.segundos_coincidencia_total ?? 0) }}
+          </td>
+
           <!-- OTROS TICKETS -->
           <td class="number-cell">
             {{ fila.otros_tickets_paralelos | number:'1.0-0' }}
@@ -338,7 +345,7 @@
         <!-- ESTADO SIN RESULTADOS -->
         <tr *ngIf="!cargando && !error && filas.length === 0">
 
-          <td colspan="12" class="empty-cell">
+          <td colspan="13" class="empty-cell">
 
             <div class="empty-content">
 
@@ -507,8 +514,9 @@
     </span>
 
     <span>
-      Primera y última coincidencia son extremos, no un intervalo continuo.
-      Los filtros de presentación no eliminan los cruces válidos con otros
+      Tiempo: suma de los intervalos de coincidencia del ticket, sin duplicaciones;
+      no es la resta entre primera y última coincidencia.
+      Los filtros de presentación no eliminan cruces válidos con otros
       tickets propios fuera de esos filtros.
     </span>
 
@@ -518,3 +526,4 @@
   <ng-content></ng-content>
 
 </article>
+

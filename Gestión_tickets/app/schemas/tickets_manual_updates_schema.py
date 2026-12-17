@@ -89,6 +89,10 @@ class TicketsParallelTicketItem(BaseModel):
     coincidencias: int
     primera_coincidencia: datetime
     ultima_coincidencia: datetime
+    segundos_coincidencia_total: int = Field(
+        default=0, ge=0,
+        description="Unión de los intervalos de coincidencia del ticket sin duplicar segundos",
+    )
 
 
 class TicketsParallelTicketsOut(BaseModel):
@@ -146,6 +150,27 @@ class TicketsParallelResolverPage(BaseModel):
 class TicketsParallelProjectPage(BaseModel):
     items: list[TicketsParallelProjectItem]
     total: int = Field(ge=0, description="Número de proyectos distintos")
+    pagina: int = Field(ge=1)
+    tamano: int = Field(ge=1)
+
+
+
+
+class TicketsParallelResolverDurationItem(BaseModel):
+    resolutor: str
+    tickets_distintos: int = Field(ge=0)
+    coincidencias: int = Field(ge=0, description='Parejas no dirigidas e intervalos de cruce distintos')
+    periodos_unicos: int = Field(ge=0)
+    segundos_minimo: int = Field(ge=0)
+    segundos_maximo: int = Field(ge=0)
+    segundos_totales: int = Field(ge=0)
+    primera_coincidencia: datetime
+    ultima_coincidencia: datetime
+
+
+class TicketsParallelResolverDurationPage(BaseModel):
+    items: list[TicketsParallelResolverDurationItem]
+    total: int = Field(ge=0)
     pagina: int = Field(ge=1)
     tamano: int = Field(ge=1)
 

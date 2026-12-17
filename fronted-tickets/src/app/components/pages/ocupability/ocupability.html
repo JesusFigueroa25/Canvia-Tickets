@@ -174,8 +174,10 @@
           [attr.aria-label]="graficoExpandido === 'oc-resolver-table' ? 'Salir de pantalla completa' : 'Ampliar matriz de resolutores'">
           <mat-icon>{{ graficoExpandido === 'oc-resolver-table' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
         </button>
+        <p *ngIf="errorDrilldown" class="status-card error-card" role="alert">{{errorDrilldown}}</p>
         <app-ocupability-resolver-table [datos]="resolutor.datos" [consulta]="consultaResolutor" [semanas]="semanas"
           [filtros]="aplicados" [cargando]="filtros.cargando || resolutor.cargando" [error]="resolutor.error"
+          (celdaSeleccionada)="abrirDrilldownResolutor($event)"
           (cambio)="cambiarTabla('resolutor',$event)"
           (reintentar)="cargarTabla('resolutor')"></app-ocupability-resolver-table>
       </div>
@@ -226,7 +228,8 @@
         <p>Tickets únicos y tiempos originales de sus intervenciones, sin regularizaciones manuales.</p>
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
-        <app-ocupability-ticket-explorer [datos]="explorador.datos" [consulta]="consultaExplorador"
+        <app-ocupability-ticket-explorer
+          [datos]="explorador.datos" [consulta]="consultaExplorador"
           [cargando]="filtros.cargando || explorador.cargando" [error]="explorador.error"
           [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
@@ -242,3 +245,4 @@
       de ocupación.</p>
   </ng-container>
 </div>
+

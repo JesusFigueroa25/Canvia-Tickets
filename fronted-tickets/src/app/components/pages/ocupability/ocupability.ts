@@ -1,4 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementRef, ViewChild } from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { OcupabilityTicketExplorerDialog, OcupabilityTicketExplorerDialogData } from '../../charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog';
+import type { OcupabilityCeldaResolutor } from '../../charts/Ocupability/ocupability-resolver-table/ocupability-resolver-table';
 import { Observable, Subscription, Subject, firstValueFrom, takeUntil, timeout } from 'rxjs';
 import { toPng } from 'html-to-image';
 import { OcupabilityReportData, fechaLima, validarTablaReporte } from '../../charts/Ocupability/ocupability-report/ocupability-report.utils';
@@ -53,15 +56,24 @@ export class Ocupability implements OnInit, OnDestroy {
   semanas: TicketsOcupabilidadSemana[] = [];
   errorFiltro = '';
   private subs = new Map<Recurso, Subscription>();
-  constructor(private readonly servicio: TicketsReportTimesService, private readonly cdr: ChangeDetectorRef) { }
+  errorDrilldown = '';
+  private dialogoDrilldown?: MatDialogRef<OcupabilityTicketExplorerDialog>;
+  private abriendoDrilldown = false;
+  private versionDrilldown = 0;
+  private destruidoDrilldown = false;
+  constructor(private readonly servicio: TicketsReportTimesService, private readonly cdr: ChangeDetectorRef,
+    private readonly matDialog: MatDialog) { }
   ngOnInit(): void { this.cargarFiltros(); }
   ngOnDestroy(): void {
+    this.destruidoDrilldown = true;
+    this.invalidarDrilldown();
     this.reporteDestruido = true;
     this.invalidarReporteOcupabilidad();
     this.cancelarReporte.complete();
     this.subs.forEach(s => s.unsubscribe());
   }
   private pedir<T>(clave: Recurso, destino: Estado<T>, obs: Observable<T>, alRecibir?: (v: T) => void): void {
+    if (clave === 'filtros' || clave === 'resolutor') this.invalidarDrilldown();
     if (clave === 'filtros' || clave === 'kpis' || clave === 'resolutor') this.invalidarReporteOcupabilidad();
     this.subs.get(clave)?.unsubscribe();
     destino.datos = null; destino.error = null; destino.cargando = true;
@@ -87,10 +99,8 @@ export class Ocupability implements OnInit, OnDestroy {
     if (this.prioridad && !(this.filtros.datos?.prioridades ?? []).includes(this.prioridad)) {
       this.errorFiltro = 'Selecciona una prioridad válida.'; return;
     }
-    this.aplicados = {
-      desde: this.desde || undefined, hasta: this.hasta || undefined, grupo_resolutor: this.grupo,
-      prioridad: this.prioridad || undefined, proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length
-    };
+    this.aplicados = { desde: this.desde || undefined, hasta: this.hasta || undefined, grupo_resolutor: this.grupo,
+      prioridad: this.prioridad || undefined, proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length };
     this.actualizarSemanas(); this.cargarVolumen(); this.cargarDetalle();
   }
   limpiarFiltros(): void {
@@ -131,7 +141,7 @@ export class Ocupability implements OnInit, OnDestroy {
   cambiarConsultaExplorador(q: TicketsOcupabilidadConsultaExplorador): void {
     const buscar_ticket = q.buscar_ticket.trim();
     if (!Number.isInteger(q.pagina) || q.pagina < 1 || !Number.isInteger(q.tamano) ||
-      q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20) return;
+        q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20) return;
     const reiniciar = q.tamano !== this.consultaExplorador.tamano || buscar_ticket !== this.consultaExplorador.buscar_ticket;
     this.consultaExplorador = { pagina: reiniciar ? 1 : q.pagina, tamano: q.tamano, buscar_ticket };
     this.cargarExplorador();
@@ -161,6 +171,59 @@ export class Ocupability implements OnInit, OnDestroy {
   cargarTabla(d: OcupabilidadDimension): void {
     const r = d === 'resolutor'; const q = r ? this.consultaResolutor : this.consultaProyecto;
     this.pedir(d, r ? this.resolutor : this.proyecto, r ? this.servicio.obtenerOcupabilidadResolutores(this.aplicados, q) : this.servicio.obtenerOcupabilidadProyectos(this.aplicados, q));
+  }
+
+  private invalidarDrilldown(): void {
+    ++this.versionDrilldown;
+    this.errorDrilldown = '';
+    // Mantener la referencia hasta afterClosed evita abrir otro modal durante la animación.
+    this.dialogoDrilldown?.close();
+  }
+
+  async abrirDrilldownResolutor(celda: OcupabilityCeldaResolutor): Promise<void> {
+    if (this.destruidoDrilldown || this.abriendoDrilldown || this.dialogoDrilldown ||
+        this.filtros.cargando || this.resolutor.cargando || this.resolutor.error) return;
+    const tabla = this.resolutor.datos;
+    const q = this.consultaResolutor;
+    const f = this.aplicados;
+    if (!tabla || tabla.granularidad !== 'semanal' || q.granularidad !== 'semanal' ||
+        !q.semana_desde || tabla.semana_desde !== q.semana_desde || celda.semana_desde !== q.semana_desde ||
+        !tabla.columnas.includes(celda.dia) || !/^\d{4}-\d{2}-\d{2}$/.test(celda.dia) ||
+        (f.desde && celda.dia < f.desde) || (f.hasta && celda.dia > f.hasta) ||
+        (f.periodo && !celda.dia.startsWith(f.periodo))) return;
+    const fila = tabla.items.find(item => item.nombre === celda.resolutor);
+    const segundos = fila?.segundos[celda.dia];
+    if (segundos == null || !Number.isFinite(segundos) || segundos <= 0 || segundos !== celda.segundosCelda) return;
+    const data: OcupabilityTicketExplorerDialogData = {
+      filtros: { ...f, proyectos: [...(f.proyectos ?? [])] },
+      resolutor: fila!.nombre, dia: celda.dia, semana_desde: q.semana_desde, segundosCelda: segundos
+    };
+    const version = this.versionDrilldown;
+    this.errorDrilldown = '';
+    this.abriendoDrilldown = true;
+    try {
+      // MatDialog se monta en el overlay global, fuera de la matriz fullscreen.
+      if (document.fullscreenElement) await document.exitFullscreen();
+      if (this.destruidoDrilldown || version !== this.versionDrilldown ||
+          this.resolutor.datos !== tabla || this.consultaResolutor !== q || this.aplicados !== f) return;
+      if (document.fullscreenElement) throw new Error('fullscreen');
+      const ref = this.matDialog.open(OcupabilityTicketExplorerDialog, {
+        data, width: '1500px', maxWidth: '96vw', maxHeight: '94dvh',
+        autoFocus: 'first-tabbable', restoreFocus: true,
+        ariaLabel: `Tickets e intervenciones de ${data.resolutor}, ${data.dia}`
+      });
+      this.dialogoDrilldown = ref;
+      ref.afterClosed().subscribe(() => {
+        if (this.dialogoDrilldown === ref) this.dialogoDrilldown = undefined;
+        if (!this.destruidoDrilldown) this.cdr.markForCheck();
+      });
+    } catch {
+      if (!this.destruidoDrilldown && version === this.versionDrilldown)
+        this.errorDrilldown = 'No se pudo abrir el explorador. Sal de pantalla completa si está activa y vuelve a seleccionar la celda.';
+    } finally {
+      this.abriendoDrilldown = false;
+      if (!this.destruidoDrilldown) this.cdr.markForCheck();
+    }
   }
 
   private convertirFecha(valor: string | null): Date | null {
@@ -286,3 +349,4 @@ export class Ocupability implements OnInit, OnDestroy {
   }
 
 }
+

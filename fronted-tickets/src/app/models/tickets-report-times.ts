@@ -359,6 +359,8 @@ export interface TicketsOcupabilidadIntervencionesOut {
   items: TicketsOcupabilidadIntervencion[];
 }
 
+// Drill-down diario de ocupabilidad: eventos efectivos tras regularizaciones.
+/** La semana y los filtros originales de la matriz se conservan al consultar el día. */
 export interface TicketsOcupabilidadDrilldownConsulta extends TicketsOcupabilidadConsultaExplorador {
   resolutor: string;
   dia: string; // YYYY-MM-DD (día efectivo)
@@ -396,6 +398,7 @@ export interface TicketsOcupabilidadDrilldownTicket {
   Ticket_type: string | null;
   Proyecto: string;
   Nombre_Resolutor: string;
+  /** Primera y última fecha de registro, no necesariamente inicio/fin del trabajo manual. */
   primera_intervencion: string;
   ultima_intervencion: string;
   segundos_totales: number;
@@ -409,7 +412,9 @@ export interface TicketsOcupabilidadDrilldownTicket {
 export interface TicketsOcupabilidadDrilldownResumen {
   tickets_distintos: number;
   intervenciones: number;
+  /** Duración efectiva sin redondear a horas. */
   segundos_totales: number;
+  /** Horas decimales redondeadas por el backend. */
   horas_totales: number;
 }
 
@@ -417,8 +422,10 @@ export interface TicketsOcupabilidadDrilldownOut {
   resolutor: string;
   dia: string;
   semana_desde: string;
+  /** Total de la celda sin aplicar el buscador local. */
   segundos_celda: number;
   horas_celda: number;
+  /** Total de la búsqueda, no únicamente de la página visible. */
   resumen: TicketsOcupabilidadDrilldownResumen;
   items: TicketsOcupabilidadDrilldownTicket[];
   total: number;

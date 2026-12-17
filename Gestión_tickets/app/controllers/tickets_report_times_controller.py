@@ -10,10 +10,9 @@ from app.database.sqlserver import get_sqlserver_db
 from app.etl.validator import ETLValidationError
 from app.schemas.tickets_report_times_schema import TicketsReportTimesImportOut
 from app.services import tickets_report_times_service
-from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownOut
-from app.repositories.tickets_ocupabilidad_drilldown_sql import validar_contexto as validar_contexto_drilldown
 
 logger = logging.getLogger(__name__)
+
 router = APIRouter(
     prefix="/tickets-report-times",
     tags=["Tickets Report Times"],
@@ -32,6 +31,8 @@ from app.schemas.tickets_report_times_schema import (
     TicketsReportTimesProjectMatrizOut,
     TicketsReportTimesGraficoOut,
 )
+
+
 
 @router.post("/import", response_model=TicketsReportTimesImportOut)
 def importar_tickets_report_times(
@@ -362,6 +363,11 @@ def obtener_intervenciones_ocupabilidad(
     if not ticket_id or len(ticket_id) > 20:
         raise HTTPException(status_code=422, detail="Ticket ID inválido")
     return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id)
+
+
+from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownOut
+from app.repositories.tickets_ocupabilidad_drilldown_sql import validar_contexto as validar_contexto_drilldown
+
 
 @router.get("/ocupabilidad/drilldown-resolutor", response_model=TicketsOcupabilidadDrilldownOut)
 def obtener_drilldown_ocupabilidad(

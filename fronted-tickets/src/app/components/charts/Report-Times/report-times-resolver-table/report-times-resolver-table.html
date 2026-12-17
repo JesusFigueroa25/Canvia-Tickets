@@ -121,9 +121,21 @@
           </td>
 
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column"
-            [class.zero-value]="obtenerValor(fila, periodo) === 0"><span class="canvia-volume-cell" [style.--canvia-intensity]="metrica === 'horas_totales' ? (obtenerTotalSegundos(fila) > 0 ? obtenerSegundos(fila, periodo) / obtenerTotalSegundos(fila) : 0) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
-            {{ formatearValor(obtenerValor(fila, periodo), obtenerSegundos(fila, periodo)) }}
-          </span></td>
+            [class.zero-value]="obtenerValor(fila, periodo) === 0">
+            <span class="canvia-volume-cell"
+              [style.--canvia-intensity]="metrica === 'horas_totales' ? (obtenerTotalSegundos(fila) > 0 ? obtenerSegundos(fila, periodo) / obtenerTotalSegundos(fila) : 0) : (obtenerTotal(fila) > 0 ? obtenerValor(fila, periodo) / obtenerTotal(fila) : 0)">
+              <button *ngIf="metrica === 'horas_totales' && obtenerSegundos(fila, periodo) > 0; else valorMensual"
+                type="button" class="monthly-drilldown" [disabled]="cargando || !!error"
+                [attr.aria-label]="'Ver tickets de ' + fila.nombre + ' en ' + formatearPeriodo(periodo)"
+                [title]="'Ver tickets de ' + fila.nombre + ' — ' + formatearPeriodo(periodo)"
+                (click)="abrirDetallePeriodo(fila.nombre, periodo)">
+                {{ formatearValor(obtenerValor(fila, periodo), obtenerSegundos(fila, periodo)) }}
+              </button>
+              <ng-template #valorMensual>
+                {{ formatearValor(obtenerValor(fila, periodo), obtenerSegundos(fila, periodo)) }}
+              </ng-template>
+            </span>
+          </td>
 
           <td class="total-column row-total">
             {{ formatearValor(obtenerTotal(fila), obtenerTotalSegundos(fila)) }}
@@ -186,4 +198,5 @@
   </div>
 
 </article>
+
 

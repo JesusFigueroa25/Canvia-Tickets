@@ -543,7 +543,8 @@
           </div>
         </div>
       </div><app-report-times-resolver-table [datos]="datosMatrizResolutores" [cargando]="cargandoMatrizResolutores"
-        [error]="errorMatrizResolutores" (detalleResolutor)="abrirExploradorInformes($event)"
+        [error]="errorMatrizResolutores"
+        (detalleResolutor)="abrirExploradorInformes($event)"
         (detallePeriodoResolutor)="abrirExploradorInformes($event.resolutor, $event.periodo)"
         [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))"
         [attr.inert]="((cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))) ? '' : null"></app-report-times-resolver-table>
@@ -650,4 +651,7 @@
     </div>
 
   </section>
+
+
 </div>
+
