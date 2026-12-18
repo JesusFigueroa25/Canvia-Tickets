@@ -1,5 +1,6 @@
+import { withCanviaChartTheme } from '../../../chart-theme';
 import { auroraSoftChart } from '../../../aurora-soft-chart';
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, SimpleChanges } from '@angular/core';
 
 import Chart from 'chart.js/auto';
 import type { ChartDataset, ChartOptions } from 'chart.js';
@@ -37,6 +38,25 @@ export class RequirementProductivityEvolution
   proyectoActivo = '';
 
   private chart: Chart<'line', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'line'> = {};
+  private darkTheme = false;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    if (this.chart) {
+      queueMicrotask(() => {
+        if (!this.chart || this.darkTheme !== value) return;
+        this.chart.options = withCanviaChartTheme(this.chartOptionsLight, value);
+        this.chart.update('none');
+      });
+    }
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
 
   readonly colores: string[] = [
     '#FF620F',
@@ -63,7 +83,8 @@ export class RequirementProductivityEvolution
     this.crearGrafico();
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes && Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (this.cargando || this.error) {
       return;
     }
@@ -299,6 +320,7 @@ export class RequirementProductivityEvolution
       }
     };
 
+    this.chartOptionsLight = opciones;
     this.chart = new Chart<'line', number[], string>(
       this.productivityCanvas.nativeElement,
       {
@@ -310,7 +332,7 @@ export class RequirementProductivityEvolution
           datasets: []
         },
 
-        options: opciones
+        options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode)
       }
     );
 
@@ -473,5 +495,6 @@ export class RequirementProductivityEvolution
   }
 
 }
+
 
 

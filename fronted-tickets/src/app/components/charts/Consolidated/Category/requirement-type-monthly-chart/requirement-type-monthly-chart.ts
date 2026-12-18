@@ -1,6 +1,7 @@
+import { withCanviaChartTheme } from '../../../chart-theme';
 import { auroraSoftChart } from '../../../aurora-soft-chart';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import { RequirementOcupabilidadMensualOut } from '../../../../../models/requirement-consolidated';
 
@@ -20,7 +21,25 @@ export class RequirementTypeMonthlyChart implements OnChanges {
 
   modo: 'tickets' | 'horas' = 'tickets';
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar'> = {};
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
   anchoGrafico = 0;
   paginaTipos = 0;
   readonly tiposPorPagina = 8;
@@ -28,7 +47,8 @@ export class RequirementTypeMonthlyChart implements OnChanges {
   private readonly colores = ['#FF620F', '#FFB184', '#16835B', '#63B891', '#D97706', '#F4C95D', '#12633F', '#A8DCC2', '#4279AD', '#7CA6D0', '#667085', '#9A3412'];
   private readonly formato = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
-  ngOnChanges(): void {
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes && Object.keys(changes).length === 1 && changes['darkMode']) return;
     this.paginaTipos = 0;
     this.reconstruirGrafico();
   }
@@ -89,7 +109,7 @@ export class RequirementTypeMonthlyChart implements OnChanges {
         barPercentage: unSoloMes ? .90 : .88,
       })),
     };
-    this.chartOptions = {
+    this.chartOptionsLight = {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
@@ -139,7 +159,7 @@ export class RequirementTypeMonthlyChart implements OnChanges {
           anchor: 'end',
           align: 'end',
           offset: 3,
-          color: '#344054',
+          color: () => this.darkMode ? '#F1F5F9' : '#344054',
           font: { size: 10.5, weight: 'bold' },
           formatter: (value: number) => value > 0 ? this.formato.format(value) : '',
         },
@@ -170,5 +190,7 @@ export class RequirementTypeMonthlyChart implements OnChanges {
         },
       },
     };
+    this.actualizarTema();
   }
 }
+

@@ -1,4 +1,4 @@
-<section class="chart-card canvia-chart-v2" #panel>
+<section class="chart-card canvia-chart-v2" #panel [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <button type="button" class="parallel-expand-btn" (click)="alternarPantallaCompleta(panel)"
     [attr.aria-label]="expandido ? 'Salir de pantalla completa' : 'Ampliar ranking de resolutores'">
     <mat-icon>{{ expandido ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
@@ -61,5 +61,6 @@
   </footer>
   <p *ngIf="errorPantallaCompleta" class="chart-status error" role="alert">{{ errorPantallaCompleta }}</p>
 </section>
+
 
 

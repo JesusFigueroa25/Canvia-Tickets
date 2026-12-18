@@ -1,4 +1,4 @@
-<div class="ocupability-page canvia-tokens">
+<div class="canvia-dark-page-ready canvia-tokens canvia-theme-surface ocupability-page">
   <header class="page-header canvia-page-hero">
     <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
     <div class="page-header-content canvia-hero-copy">
@@ -6,12 +6,14 @@
       <h1>Reportes de Ocupabilidad</h1>
       <p>Seguimiento del tiempo de trabajo registrado por resolutor y proyecto, por día, semana y mes.</p>
     </div>
+    <app-theme-toggle></app-theme-toggle>
     <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
       <button type="button" (click)="irASeccion('oc-resumen')">Resumen Ejecutivo</button>
       <button type="button" (click)="irASeccion('oc-resolutor')">Resolutor</button>
       <!-- <button type="button" (click)="irASeccion('oc-proyecto')">Proyecto</button> -->
       <button type="button" (click)="irASeccion('oc-explorador')">Explorador de Tickets</button>
-      <button mat-flat-button type="button" class="canvia-hero-action oc-report-download"
+      <button mat-flat-button type="button"
+        class="canvia-hero-action oc-report-download canvia-material-dark canvia-tokens canvia-theme-surface"
         [disabled]="!puedeDescargarReporteOcupabilidad" (click)="descargarReporteOcupabilidad()">
         <mat-icon>download</mat-icon>{{ exportandoReporteOcupabilidad ? 'Generando reporte…' : 'Descargar reporte' }}
       </button>
@@ -20,7 +22,7 @@
   <p class="oc-report-status" role="status" aria-live="polite" *ngIf="exportandoReporteOcupabilidad">Preparando el
     reporte completo de resolutores en PNG…</p>
   <p class="status-card error-card" role="alert" *ngIf="errorReporteOcupabilidad">{{ errorReporteOcupabilidad }}</p>
-  <div #reporteOcupabilidadImagen class="oc-report-export-stage" aria-hidden="true" inert
+  <div #reporteOcupabilidadImagen class="oc-report-export-stage canvia-tokens" aria-hidden="true" inert
     *ngIf="datosReporteOcupabilidad as datos">
     <app-ocupability-report [datos]="datos"></app-ocupability-report>
   </div>
@@ -30,41 +32,48 @@
       <div class="filter-field">
         <label for="oc-desde">Desde</label>
         <mat-form-field appearance="outline"
-          class="full-width canvia-tokens canvia-material-project canvia-datepicker-field" subscriptSizing="dynamic">
+          class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface"
+          subscriptSizing="dynamic">
           <input id="oc-desde" matInput [matDatepicker]="pickerDesde" [value]="fechaDesde" [max]="fechaHasta"
             (dateInput)="cambiarFecha('desde', $event.value)" placeholder="Seleccionar fecha" required>
           <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
-          <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+          <mat-datepicker #pickerDesde
+            panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field">
         <label for="oc-hasta">Hasta</label>
         <mat-form-field appearance="outline"
-          class="full-width canvia-tokens canvia-material-project canvia-datepicker-field" subscriptSizing="dynamic">
+          class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface"
+          subscriptSizing="dynamic">
           <input id="oc-hasta" matInput [matDatepicker]="pickerHasta" [value]="fechaHasta" [min]="fechaDesde"
             (dateInput)="cambiarFecha('hasta', $event.value)" placeholder="Seleccionar fecha" required>
           <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
-          <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+          <mat-datepicker #pickerHasta
+            panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field">
         <label>Grupo Resolutor</label>
-        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project"
+        <mat-form-field appearance="outline"
+          class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface"
           subscriptSizing="dynamic">
           <mat-select [value]="grupo" aria-label="Grupo resolutor"
-            panelClass="canvia-tokens canvia-filter-panel"><mat-option
+            panelClass="canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface"><mat-option
               [value]="grupo">{{grupo}}</mat-option></mat-select>
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field">
         <label for="oc-prioridad">Prioridad</label>
-        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project"
+        <mat-form-field appearance="outline"
+          class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface"
           subscriptSizing="dynamic">
           <mat-select id="oc-prioridad" [value]="prioridad" (selectionChange)="prioridad=$event.value"
-            aria-label="Prioridad" panelClass="canvia-tokens canvia-filter-panel">
+            aria-label="Prioridad"
+            panelClass="canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-option value="">Todas las prioridades</mat-option>
             <ng-container *ngFor="let p of filtros.datos?.prioridades ?? []">
               <mat-option *ngIf="p !== 'Sin especificar'" [value]="p">{{p}}</mat-option>
@@ -75,11 +84,12 @@
       </div>
       <div class="filter-field project-filter">
         <label>Proyectos</label>
-        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project"
+        <mat-form-field appearance="outline"
+          class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface"
           subscriptSizing="dynamic">
           <mat-select multiple [value]="proyectos" (selectionChange)="proyectos=$event.value"
             (openedChange)="busquedaProyecto=''" placeholder="Todos los proyectos" aria-label="Proyectos"
-            panelClass="oc-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel">
+            panelClass="oc-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-select-trigger>{{ proyectos.length }} proyectos seleccionados</mat-select-trigger>
             <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
               <mat-icon aria-hidden="true">search</mat-icon>
@@ -104,16 +114,19 @@
       <div class="filter-actions">
         <div *ngIf="filtros.cargando" class="canvia-filter-actions-placeholder" aria-hidden="true"><span
             class="canvia-filter-placeholder"></span><span class="canvia-filter-placeholder"></span></div>
-        <button mat-stroked-button type="button" class="clear-button" (click)="limpiarFiltros()"
+        <button mat-stroked-button type="button"
+          class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface" (click)="limpiarFiltros()"
           [disabled]="!filtros.datos || filtros.cargando"><mat-icon>restart_alt</mat-icon>Limpiar</button>
-        <button mat-flat-button type="submit" class="apply-button"
+        <button mat-flat-button type="submit"
+          class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface"
           [disabled]="!filtros.datos || filtros.cargando || !desde || !hasta || desde > hasta"><mat-icon>filter_alt</mat-icon>Aplicar</button>
       </div>
     </form>
     <p class="filter-note scope-note">Incluye especialistas de N1 con historial previo en BD y EBS. Sin seleccionar
       proyectos se incluyen todos.</p>
-    <div *ngIf="filtros.error" class="status-card error-card" role="alert">{{filtros.error}} <button mat-stroked-button
-        type="button" (click)="cargarFiltros()">Reintentar</button></div>
+    <div *ngIf="filtros.error" class="status-card error-card" role="alert">{{filtros.error}} <button
+        class="canvia-material-dark canvia-tokens canvia-theme-surface" mat-stroked-button type="button"
+        (click)="cargarFiltros()">Reintentar</button></div>
     <p *ngIf="errorFiltro" class="status-card error-card" role="alert">{{errorFiltro}}</p>
   </section>
   <section *ngIf="filtros.cargando || kpis.cargando" class="kpis-section" aria-label="Cargando indicadores"
@@ -126,23 +139,27 @@
   </section>
   <ng-container *ngIf="filtros.datos || filtros.cargando">
     <div *ngIf="aplicados.periodo" class="month-selection"><strong>Mes activo:
-        {{nombreMes(aplicados.periodo)}}</strong><button mat-stroked-button type="button"
-        (click)="seleccionarMes('')">Limpiar mes</button></div>
-    <div *ngIf="kpis.error" class="status-card error-card" role="alert">{{kpis.error}} <button mat-stroked-button
+        {{nombreMes(aplicados.periodo)}}</strong><button class="canvia-material-dark canvia-tokens canvia-theme-surface"
+        mat-stroked-button type="button" (click)="seleccionarMes('')">Limpiar mes</button></div>
+    <div *ngIf="kpis.error" class="status-card error-card" role="alert">{{kpis.error}} <button
+        class="canvia-material-dark canvia-tokens canvia-theme-surface" mat-stroked-button
         (click)="cargarKpis()">Reintentar</button></div>
     <ng-container *ngIf="kpis.datos as k">
       <section class="kpis-section">
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets" [valor]="entero(k.total_tickets)"
-          icono="confirmation_number" color="orange"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado"
-          [valor]="formatearTiempo(k.segundos_totales,k.horas_totales)" icono="schedule" color="green"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores"
-          [valor]="entero(k.total_resolutores)" icono="groups" color="orange"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes"
-          [valor]="formatearTiempo(k.promedio_segundos,k.promedio_horas)" icono="access_time"
-          color="green"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes"
-          [valor]="numero(k.promedio_tickets)" icono="analytics" color="orange"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+          titulo="Total de Tickets" [valor]="entero(k.total_tickets)" icono="confirmation_number"
+          color="orange"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+          titulo="Tiempo Total Registrado" [valor]="formatearTiempo(k.segundos_totales,k.horas_totales)"
+          icono="schedule" color="green"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+          titulo="Total Resolutores" [valor]="entero(k.total_resolutores)" icono="groups" color="orange"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+          titulo="Promedio Tiempo/Mes" [valor]="formatearTiempo(k.promedio_segundos,k.promedio_horas)"
+          icono="access_time" color="green"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+          titulo="Promedio Tickets/Mes" [valor]="numero(k.promedio_tickets)" icono="analytics"
+          color="orange"></app-kpi-card>
       </section>
       <p class="filter-note kpi-note">Promedios calculados sobre {{ k.meses_con_datos }} mes(es) con registros.</p>
     </ng-container>
@@ -158,8 +175,9 @@
           [attr.aria-label]="graficoExpandido === 'oc-monthly-summary-chart' ? 'Salir de pantalla completa' : 'Ampliar resumen ejecutivo'">
           <mat-icon>{{ graficoExpandido === 'oc-monthly-summary-chart' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
         </button>
-        <app-ocupability-monthly-summary-chart [datos]="volumen.datos" [cargando]="filtros.cargando || volumen.cargando"
-          [error]="volumen.error" [mesActivo]="aplicados.periodo || ''" (mesSeleccionado)="seleccionarMes($event)"
+        <app-ocupability-monthly-summary-chart [darkMode]="darkMode" [datos]="volumen.datos"
+          [cargando]="filtros.cargando || volumen.cargando" [error]="volumen.error"
+          [mesActivo]="aplicados.periodo || ''" (mesSeleccionado)="seleccionarMes($event)"
           (reintentar)="cargarVolumen()"></app-ocupability-monthly-summary-chart>
       </div>
     </section>
@@ -175,9 +193,10 @@
           <mat-icon>{{ graficoExpandido === 'oc-resolver-table' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
         </button>
         <p *ngIf="errorDrilldown" class="status-card error-card" role="alert">{{errorDrilldown}}</p>
-        <app-ocupability-resolver-table [datos]="resolutor.datos" [consulta]="consultaResolutor" [semanas]="semanas"
-          [filtros]="aplicados" [cargando]="filtros.cargando || resolutor.cargando" [error]="resolutor.error"
-          (celdaSeleccionada)="abrirDrilldownResolutor($event)" (cambio)="cambiarTabla('resolutor',$event)"
+        <app-ocupability-resolver-table [darkMode]="darkMode" [datos]="resolutor.datos" [consulta]="consultaResolutor"
+          [semanas]="semanas" [filtros]="aplicados" [cargando]="filtros.cargando || resolutor.cargando"
+          [error]="resolutor.error" (celdaSeleccionada)="abrirDrilldownResolutor($event)"
+          (cambio)="cambiarTabla('resolutor',$event)"
           (reintentar)="cargarTabla('resolutor')"></app-ocupability-resolver-table>
       </div>
       <div class="oc-expandable" id="oc-resolver-chart" #resolverchartFs>
@@ -186,7 +205,7 @@
           [attr.aria-label]="graficoExpandido === 'oc-resolver-chart' ? 'Salir de pantalla completa' : 'Ampliar gráfico de resolutores'">
           <mat-icon>{{ graficoExpandido === 'oc-resolver-chart' ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
         </button>
-        <app-ocupability-resolver-chart [datos]="graficoResolutor.datos"
+        <app-ocupability-resolver-chart [darkMode]="darkMode" [datos]="graficoResolutor.datos"
           [cargando]="filtros.cargando || graficoResolutor.cargando" [error]="graficoResolutor.error"
           (reintentar)="cargarGraficoResolutor()">
         </app-ocupability-resolver-chart>
@@ -237,9 +256,9 @@
         <p>Tickets únicos y tiempos originales de sus intervenciones, sin regularizaciones manuales.</p>
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
-        <app-ocupability-ticket-explorer [datos]="explorador.datos" [consulta]="consultaExplorador"
-          [cargando]="filtros.cargando || explorador.cargando" [error]="explorador.error"
-          [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
+        <app-ocupability-ticket-explorer [darkMode]="darkMode" [datos]="explorador.datos"
+          [consulta]="consultaExplorador" [cargando]="filtros.cargando || explorador.cargando"
+          [error]="explorador.error" [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
           [pantallaCompletaActiva]="graficoExpandido === 'oc-ticket-explorer'"
           (cambio)="cambiarConsultaExplorador($event)" (reintentar)="cargarExplorador()"
@@ -249,6 +268,6 @@
         </app-ocupability-ticket-explorer>
       </div>
     </section>
-   
+
   </ng-container>
 </div>

@@ -1,4 +1,5 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando">
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode"
+  [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <div class="table-title">
       <h3>Reporte de Ocupabilidad por Resolutor</h3>
@@ -26,13 +27,12 @@
 
         </select>
       </label>
-      <form class="oc-search-form" (submit)="$event.preventDefault(); buscarAplicar()">
-        <div class="search-control"><mat-icon aria-hidden="true">search</mat-icon><input type="search" maxlength="300"
-            placeholder="Buscar resolutor..." aria-label="Buscar resolutor" [value]="buscar"
-            (input)="buscar=$any($event.target).value"><button *ngIf="buscar || consulta.buscar" class="clear-search"
-            type="button" (click)="limpiar()" aria-label="Limpiar búsqueda">×</button></div>
-        <button type="submit" class="oc-search-button">Buscar</button>
-      </form>
+      <div class="search-control">
+        <mat-icon aria-hidden="true">search</mat-icon>
+
+        <input type="text" maxlength="300" placeholder="Buscar resolutor..." aria-label="Buscar resolutor"
+          [value]="buscar" (input)="buscarLocal($any($event.target).value)">
+      </div>
     </div>
   </header>
   <div *ngIf="cargando" class="oc-skeleton" role="status" aria-label="Cargando información">
@@ -43,7 +43,7 @@
     </div>
   </div>
   <div *ngIf="!cargando && error" class="oc-status error" role="alert">{{error}} <button mat-stroked-button
-      type="button" (click)="reintentar.emit()">Reintentar</button></div>
+      type="button" (click)="reintentar.emit()" [class.canvia-material-dark]="darkMode">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} resolutores en esta
         página</span>
@@ -52,7 +52,7 @@
     </div>
     <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span> Intensidad: proporción del
       total de cada fila (no cumplimiento).</div>
-    <div class="table-wrapper" *ngIf="d.items.length; else vacio" tabindex="0"
+    <div class="table-wrapper" *ngIf="filas.length; else vacio" tabindex="0"
       aria-label="Matriz de ocupabilidad por resolutor">
       <table class="pivot-table">
         <thead>

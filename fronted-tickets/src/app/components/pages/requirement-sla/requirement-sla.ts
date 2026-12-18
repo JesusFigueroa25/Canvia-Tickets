@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy } from '@angular/core';
+import { ThemeService } from '../../../services/theme.service';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, Optional } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RequirementSLADashboardFilters, RequirementSLAFilters, RequirementSLAKPI, RequirementSLASolucionTendenciaItem, RequirementSLAVolumenItem, RequirementSLAProyectoItem, RequirementSLAParticipacionProyectoItem, RequirementSLAParetoItem, RequirementSLATendenciaItem, RequirementSLAResolutorItem, RequirementSLATicketsOut } from '../../../models/requirement-sla';
@@ -25,6 +26,8 @@ type NuevoVisualSla =
 })
 
 export class RequirementSla implements OnDestroy {
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
+
 
 
 
@@ -154,7 +157,8 @@ export class RequirementSla implements OnDestroy {
     private formBuilder: FormBuilder,
     private requirementSlaService: RequirementSlaService,
     private changeDetector: ChangeDetectorRef,
-    private elementRef: ElementRef<HTMLElement>
+    private elementRef: ElementRef<HTMLElement>,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
 
 
@@ -1276,3 +1280,4 @@ export class RequirementSla implements OnDestroy {
 
 
 }
+

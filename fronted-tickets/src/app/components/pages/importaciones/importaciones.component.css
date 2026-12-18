@@ -11,7 +11,7 @@
     padding: 0;
     margin: 0;
     font-family: inherit;
-    color: #101828;
+    color: light-dark(#101828, #F1F5F9);
 }
 
 .importaciones-header {
@@ -39,14 +39,14 @@
     font-size: 33px;
     font-weight: 750;
     letter-spacing: -0.9px;
-    color: #101828;
+    color: light-dark(#101828, #F1F5F9);
 }
 
 .importaciones-header p {
     margin: 12px 0 0;
     font-size: 13px;
     line-height: 1.7;
-    color: #475467;
+    color: light-dark(#475467, #CBD5E1);
 }
 
 .header-info {
@@ -55,10 +55,10 @@
     gap: 9px;
     margin-top: 10px;
     padding: 10px 14px;
-    border: 1px solid #E5E9EE;
+    border: 1px solid light-dark(#E5E9EE, #354152);
     border-radius: 10px;
-    background: #FFFFFF;
-    color: #475467;
+    background: light-dark(#FFFFFF, #1C2532);
+    color: light-dark(#475467, #CBD5E1);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
@@ -92,13 +92,13 @@
 
 .section-heading p {
     margin: 7px 0 0;
-    color: #475467;
+    color: light-dark(#475467, #CBD5E1);
     font-size: 12px;
     line-height: 1.6;
 }
 
 .section-counter {
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
     font-size: 12px;
     white-space: nowrap;
 }
@@ -121,12 +121,12 @@
     gap: 10px;
     margin-top: 28px;
     padding: 16px 18px;
-    background: #FFFFFF;
-    border: 1px solid #E5E9EE;
+    background: light-dark(#FFFFFF, #1C2532);
+    border: 1px solid light-dark(#E5E9EE, #354152);
     border-radius: 12px;
     font-size: 12px;
     line-height: 1.6;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
 }
 
 .footer-indicator {
@@ -165,17 +165,25 @@
 }
 
 /* CANVIA — Aurora Futuristic Importaciones | 2.8.4.4 */
-.importaciones-header { position: relative; box-sizing: border-box; align-items: center; padding: 24px; gap: 20px; margin-bottom: 28px; border-radius: 24px; border: 1px solid rgba(255,255,255,.95); background: radial-gradient(ellipse at 100% 0%,rgba(52,211,153,.17),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,255,255,.68)); box-shadow: 0 8px 28px rgba(0,52,33,.06),inset 0 0 0 1px rgba(22,131,91,.06); }
+.importaciones-header { position: relative; box-sizing: border-box; align-items: center; padding: 24px; gap: 20px; margin-bottom: 28px; border-radius: 24px; border: 1px solid rgba(255,255,255,.95); background: radial-gradient(ellipse at 100% 0%,rgba(52,211,153,.17),transparent 60%),linear-gradient(135deg,light-dark(rgba(255,255,255,.96), rgba(28, 37, 50, .96)),light-dark(rgba(255,255,255,.68), rgba(28, 37, 50, .68))); box-shadow: 0 8px 28px rgba(0,52,33,.06),inset 0 0 0 1px rgba(22,131,91,.06); }
 .header-content { min-width: 0; display: flex; align-items: center; gap: 16px; }
 .header-accent { width: 5px; height: 44px; flex-shrink: 0; margin: 0; border-radius: 999px; background: linear-gradient(180deg,#FFB184,#FF620F); }
-.importaciones-header h1 { color: #102D25; font-size: clamp(25px,3vw,34px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
-.header-info { margin: 0; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: normal; background: #F2FCF5; border-color: #C8E2D4; color: #12633F; border-radius: 999px; }
-.info-dot { flex-shrink: 0; box-shadow: 0 0 0 3px #D1FAE5; }
+.importaciones-header h1 { color: light-dark(#102D25, #F1F5F9); font-size: clamp(25px,3vw,34px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.header-info { margin: 0; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: normal; background: light-dark(#F2FCF5, #18352D); border-color: light-dark(#C8E2D4, #40594F); color: light-dark(#12633F, #63B891); border-radius: 999px; }
+.info-dot { flex-shrink: 0; box-shadow: 0 0 0 3px light-dark(#D1FAE5, #314A3F); }
 .section-heading { position: relative; border-left: 3px solid #16835B; padding: 4px 0 4px 14px; align-items: center; }
 .section-heading > div { min-width: 0; }
-.section-heading h2 { color: #102D25; font-size: clamp(19px,2.2vw,24px); letter-spacing: -.025em; }
+.section-heading h2 { color: light-dark(#102D25, #F1F5F9); font-size: clamp(19px,2.2vw,24px); letter-spacing: -.025em; }
 .section-heading p { font-size: 13px; }
-.section-counter { white-space: normal; padding: 7px 12px; color: #12633F; background: rgba(255,255,255,.83); border: 1px solid #C8E2D4; border-radius: 999px; font-weight: 600; }
+.section-counter { white-space: normal; padding: 7px 12px; color: light-dark(#12633F, #63B891); background: light-dark(rgba(255,255,255,.83), rgba(28, 37, 50, .83)); border: 1px solid light-dark(#C8E2D4, #40594F); border-radius: 999px; font-weight: 600; }
 .importaciones-grid { gap: 20px; grid-template-columns: repeat(auto-fit,minmax(min(100%,440px),1fr)); }
-.importaciones-footer { border-radius: 16px; border-color: #DCECE3; background: rgba(255,255,255,.9); color: #475467; box-shadow: 0 2px 8px rgba(16,24,40,.06); }
+.importaciones-footer { border-radius: 16px; border-color: light-dark(#DCECE3, #354152); background: light-dark(rgba(255,255,255,.9), rgba(28, 37, 50, .9)); color: light-dark(#475467, #CBD5E1); box-shadow: 0 2px 8px rgba(16,24,40,.06); }
 @media(max-width: 700px) { .importaciones-header { padding: 16px; gap: 12px; border-radius: 20px; align-items: flex-start; } .section-heading { align-items: flex-start; gap: 10px; } .importaciones-grid { gap: 16px; } }
+
+
+/* Tema local de la página y sus componentes. */
+:host { color-scheme: light; }
+:host-context([data-canvia-theme="dark"]) { color-scheme: dark; }
+
+.importaciones-header > app-theme-toggle { flex: 0 0 auto; }
+@media (max-width: 768px) { .importaciones-header { flex-wrap: wrap; } }

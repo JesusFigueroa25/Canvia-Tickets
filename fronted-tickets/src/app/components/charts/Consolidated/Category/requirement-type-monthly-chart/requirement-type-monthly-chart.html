@@ -1,4 +1,4 @@
-<article class="chart-card canvia-chart-v2 canvia-tokens" [attr.aria-busy]="cargando">
+<article class="chart-card canvia-chart-v2 canvia-tokens" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <header class="chart-header canvia-chart-header-v2">
     <h2>Distribución Mensual por Tipo de Requerimiento</h2>
     <p>Aperturas por mes y horas por inicio de acción. Comparación de períodos dentro de cada categoría.</p>
@@ -21,18 +21,18 @@
   <ng-container *ngIf="!cargando && !error">
     <ng-container *ngIf="datos as d">
       <div class="ocup-summary">
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens"
+        <app-kpi-card [themeEnabled]="darkMode" class="canvia-kpi-soft canvia-tokens"
           [titulo]="modo === 'tickets' ? 'Total tickets' : 'Total horas'"
           [valor]="(modo === 'tickets' ? (d.resumen.total_tickets | number:'1.0-0') : (d.resumen.total_horas | number:'1.2-2')) || '0'"
-          icono="analytics" color="orange"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Mes de mayor volumen" [valor]="mesTop"
-          icono="calendar_month" color="green"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio tickets/mes"
+          icono="analytics" color="orange" [class.canvia-theme-surface]="darkMode"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="darkMode" class="canvia-kpi-soft canvia-tokens" titulo="Mes de mayor volumen" [valor]="mesTop"
+          icono="calendar_month" color="green" [class.canvia-theme-surface]="darkMode"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="darkMode" class="canvia-kpi-soft canvia-tokens" titulo="Promedio tickets/mes"
           [valor]="(d.resumen.promedio_tickets_mes | number:'1.2-2') || '0'" icono="confirmation_number"
-          color="green"></app-kpi-card>
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio HH/mes"
+          color="green" [class.canvia-theme-surface]="darkMode"></app-kpi-card>
+        <app-kpi-card [themeEnabled]="darkMode" class="canvia-kpi-soft canvia-tokens" titulo="Promedio HH/mes"
           [valor]="(d.resumen.promedio_horas_mes | number:'1.2-2') || '0'" icono="schedule"
-          color="orange"></app-kpi-card>
+          color="orange" [class.canvia-theme-surface]="darkMode"></app-kpi-card>
       </div>
       <ng-container *ngIf="tieneActividad; else sinActividad">
         <div class="ocup-controls" *ngIf="totalPaginasTipos > 1" aria-label="Paginación de categorías">
@@ -56,3 +56,4 @@
     </ng-container>
   </ng-container>
 </article>
+

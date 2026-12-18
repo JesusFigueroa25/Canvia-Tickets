@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
@@ -72,7 +73,7 @@ export class OcupabilityResolverChart implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     indexAxis: 'y',
@@ -129,7 +130,7 @@ export class OcupabilityResolverChart implements OnChanges {
           return !haySegmentosPosteriores;
         },
 
-        color: '#344054',
+        color: () => this.darkMode ? '#F1F5F9' : '#344054',
         anchor: 'end',
         align: 'end',
         offset: 6,
@@ -270,7 +271,26 @@ export class OcupabilityResolverChart implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       if (
         this.mesActivo &&
@@ -438,3 +458,4 @@ export class OcupabilityResolverChart implements OnChanges {
       : nombre;
   }
 }
+

@@ -232,3 +232,91 @@
 .executive-card { min-height: 340px; }
 .card-heading h3 { font-weight: 600; }
 @media (max-width: 520px) { .executive-card { min-height: 320px; } }
+
+/* ============================================================
+   CANVIA — HOME | RESUMEN EJECUTIVO OSCURO
+   ============================================================ */
+
+:host-context([data-canvia-theme="dark"]) .executive-card {
+    background: linear-gradient(
+        145deg,
+        var(--canvia-surface-card),
+        var(--canvia-surface-page)
+    );
+    border-color: var(--canvia-border-default);
+    box-shadow: var(--canvia-elevation-1);
+}
+
+:host-context([data-canvia-theme="dark"])
+:is(.card-heading h3, .focus-project strong, .footer-item strong) {
+    color: var(--canvia-text-primary);
+}
+
+:host-context([data-canvia-theme="dark"])
+:is(.card-heading p, .metric-caption, .metric-neutral,
+    .executive-message, .focus-label, .footer-item span,
+    .footer-item small) {
+    color: var(--canvia-text-secondary);
+}
+
+:host-context([data-canvia-theme="dark"]) .card-footer {
+    border-top-color: var(--canvia-border-default);
+}
+
+/* Evolucion operativa y estado de advertencia */
+
+:host-context([data-canvia-theme="dark"])
+.icon-orange {
+    background: var(--canvia-state-warning-surface);
+    color: var(--canvia-state-warning-text);
+}
+
+:host-context([data-canvia-theme="dark"])
+.metric-orange {
+    color: var(--canvia-state-warning-text);
+}
+
+/* Cumplimiento SLA */
+
+:host-context([data-canvia-theme="dark"]) .icon-status {
+    background: var(--canvia-state-success-surface);
+    color: var(--canvia-state-success-text);
+}
+
+:host-context([data-canvia-theme="dark"])
+.metric-status,
+:host-context([data-canvia-theme="dark"]) .card-success .status-text {
+    color: var(--canvia-state-success-text);
+}
+
+/* Mantener las variantes de advertencia y peligro por encima
+   de los estilos generales de cumplimiento. */
+
+:host-context([data-canvia-theme="dark"])
+.card-warning .icon-status {
+    background: var(--canvia-state-warning-surface);
+    color: var(--canvia-state-warning-text);
+}
+
+:host-context([data-canvia-theme="dark"])
+.card-warning .metric-status,
+:host-context([data-canvia-theme="dark"])
+.card-warning .status-text {
+    color: var(--canvia-state-warning-text);
+}
+
+/* Incumplimientos y foco de atencion */
+
+:host-context([data-canvia-theme="dark"])
+.icon-focus,
+:host-context([data-canvia-theme="dark"]) .card-danger .icon-status {
+    background: var(--canvia-state-error-surface);
+    color: var(--canvia-state-error-text);
+}
+
+:host-context([data-canvia-theme="dark"])
+.metric-focus,
+:host-context([data-canvia-theme="dark"]) .card-danger .metric-status,
+:host-context([data-canvia-theme="dark"]) .card-danger .status-text {
+    color: var(--canvia-state-error-text);
+}

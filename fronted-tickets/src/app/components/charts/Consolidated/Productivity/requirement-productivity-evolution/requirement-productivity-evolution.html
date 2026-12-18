@@ -1,4 +1,4 @@
-<article class="chart-card canvia-chart-v2">
+<article class="chart-card canvia-chart-v2" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-chart-theme]="darkMode">
 
   <!-- ENCABEZADO -->
   <header class="chart-header canvia-chart-header-v2">
@@ -55,11 +55,11 @@
         </label>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic"
-          class="productivity-project-field canvia-tokens canvia-material-project">
+          class="productivity-project-field canvia-tokens canvia-material-project" [class.canvia-material-dark]="darkMode" [class.canvia-theme-surface]="darkMode">
           <mat-select id="productivity-project" aria-labelledby="productivity-project-label" [value]="proyectoActivo"
             [disabled]="cargando || !!error || !datos?.proyectos?.length"
             (selectionChange)="seleccionarProyecto($event.value)"
-            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            [panelClass]="darkMode ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface' : 'daily-report-project-panel canvia-tokens canvia-filter-panel'">
             <mat-option value="">
               Todos los proyectos (Top 10)
             </mat-option>

@@ -1,4 +1,7 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3"
+    [class.canvia-shared-theme]="darkMode"
+    [class.canvia-tokens]="darkMode"
+    [class.canvia-theme-surface]="darkMode">
 
     <div class="table-header">
 
@@ -29,11 +32,14 @@
 
             <!-- COMBO DE PROYECTOS CON BUSCADOR -->
             <mat-form-field *ngIf="modoBusqueda === 'combo'" appearance="outline"
-                class="search-field project-select-field canvia-tokens canvia-material-project">
+                class="search-field project-select-field canvia-tokens canvia-material-project"
+                [class.canvia-theme-surface]="darkMode" [class.canvia-material-dark]="darkMode">
 
                 <mat-icon matPrefix>search</mat-icon>
 
-                <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los proyectos" [value]="proyectoSeleccionado"
+                <mat-select [panelClass]="darkMode
+                    ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-project-explorer-panel canvia-theme-surface canvia-material-dark'
+                    : 'daily-report-project-panel canvia-tokens canvia-filter-panel'" placeholder="Todos los proyectos" [value]="proyectoSeleccionado"
                     (openedChange)="abrirComboProyecto($event)" (selectionChange)="seleccionarProyecto($event.value)">
 
                     <!-- BUSCADOR -->
@@ -64,7 +70,8 @@
 
 
             <!-- BUSCADOR ANTERIOR -->
-            <mat-form-field *ngIf="modoBusqueda === 'texto'" appearance="outline" class="search-field canvia-tokens canvia-material-project">
+            <mat-form-field *ngIf="modoBusqueda === 'texto'" appearance="outline" class="search-field canvia-tokens canvia-material-project"
+                [class.canvia-theme-surface]="darkMode" [class.canvia-material-dark]="darkMode">
 
                 <mat-icon matPrefix>
                     search
@@ -215,7 +222,7 @@
 
     <div class="table-container">
 
-        <table mat-table [dataSource]="dataSource" [class.compact-table]="modo === 'consolidado'" matSort>
+        <table mat-table [class.canvia-material-dark]="darkMode" [dataSource]="dataSource" [class.compact-table]="modo === 'consolidado'" matSort>
 
             <ng-container matColumnDef="proyecto">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header>
@@ -355,7 +362,7 @@
     </div>
 
 
-    <mat-paginator [pageSize]="5" [pageSizeOptions]="[5, 10, 25, 50, 100]" showFirstLastButtons>
+    <mat-paginator [class.canvia-material-dark]="darkMode" [pageSize]="5" [pageSizeOptions]="[5, 10, 25, 50, 100]" showFirstLastButtons>
     </mat-paginator>
 
 </section>

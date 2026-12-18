@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { ChangeDetectorRef, Component, HostListener, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -36,7 +37,7 @@ export class ParallelResolverRankingChart implements OnChanges {
   private elementoExpandido?: HTMLElement;
 
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',
     interaction: { mode: 'nearest', intersect: true },
     layout: { padding: { top: 8, right: 65, bottom: 4, left: 6 } },
@@ -47,7 +48,7 @@ export class ParallelResolverRankingChart implements OnChanges {
           const valor = Number(context.dataset.data[context.dataIndex] ?? 0);
           return valor > 0 && context.chart.isDatasetVisible(context.datasetIndex) && !context.chart.data.datasets.some((d, i) => i > context.datasetIndex && context.chart.isDatasetVisible(i) && Number(d.data[context.dataIndex] ?? 0) > 0);
         },
-        color: '#344054', anchor: 'end', align: 'end', offset: 5, clamp: true, clip: false,
+        color: () => this.darkMode ? '#F1F5F9' : '#344054', anchor: 'end', align: 'end', offset: 5, clamp: true, clip: false,
         font: { size: 11, weight: 'bold' },
         formatter: (_valor: number, context) => context.chart.data.datasets.reduce((s, d, i) => s + (context.chart.isDatasetVisible(i) ? Number(d.data[context.dataIndex] ?? 0) : 0), 0).toLocaleString('es-PE')
       },
@@ -79,6 +80,24 @@ export class ParallelResolverRankingChart implements OnChanges {
       y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false, color: '#475467', font: { size: 11 } } }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   constructor(private cdr: ChangeDetectorRef) {}
   ngOnChanges(changes: SimpleChanges): void {
@@ -132,6 +151,7 @@ export class ParallelResolverRankingChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
 
 
 

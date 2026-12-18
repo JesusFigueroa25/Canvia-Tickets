@@ -16,6 +16,8 @@ type Columna =
   styleUrl: './change-activities-table.css'
 })
 export class ChangeActivitiesTable implements OnChanges {
+  @Input() darkMode = false;
+
   @Input() datos: ChangeConsolidatedActividadesBDOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;

@@ -1,4 +1,4 @@
-<section class="chart-card canvia-chart-v2">
+<section class="chart-card canvia-chart-v2" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
 
   <header class="chart-header canvia-chart-header-v2">
     <div class="header-content">
@@ -67,7 +67,7 @@
 
   <!-- ERROR -->
   <div *ngIf="!cargando && error" class="chart-status error" role="alert">
-    {{ error }} <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button>
+    {{ error }} <button mat-stroked-button type="button" (click)="reintentar.emit()" [class.canvia-material-dark]="darkMode">Reintentar</button>
   </div>
 
   <div *ngIf="!cargando && !error && sinDatos" class="chart-status">
@@ -95,3 +95,4 @@
   </footer>
 
 </section>
+

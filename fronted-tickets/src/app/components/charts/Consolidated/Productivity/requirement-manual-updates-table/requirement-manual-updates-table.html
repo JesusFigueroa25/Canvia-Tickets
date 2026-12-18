@@ -1,11 +1,11 @@
-<section class="table-card canvia-table-v3" aria-label="Detalle de tickets con registros manuales">
+<section class="table-card canvia-table-v3" aria-label="Detalle de tickets con registros manuales" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
   <header class="table-header">
     <div class="header-copy">
       <h2>Detalle por Resolutor</h2>
       <p>Distribución de requerimientos con actualizaciones manuales. Búsqueda local sobre los registros de la página
         actual.</p>
     </div>
-    <mat-form-field appearance="outline" class="resolver-search canvia-tokens canvia-material-project">
+    <mat-form-field appearance="outline" class="resolver-search canvia-tokens canvia-material-project" [class.canvia-material-dark]="darkMode" [class.canvia-theme-surface]="darkMode">
       <mat-label>Buscar resolutor asignado</mat-label>
       <mat-icon matPrefix>search</mat-icon>
       <input matInput type="search" [value]="textoBusqueda" (input)="actualizarBusqueda($event)"
@@ -21,7 +21,7 @@
   <div class="table-status error" *ngIf="!cargando && error" role="alert">{{ error }}</div>
 
   <div class="table-container" *ngIf="!cargando && !error">
-    <table mat-table [dataSource]="filasVisibles" class="manual-table">
+    <table mat-table [dataSource]="filasVisibles" class="manual-table" [class.canvia-material-dark]="darkMode">
       <!--  Grupo resolutor <ng-container matColumnDef="grupo_resolutor">
         <th mat-header-cell *matHeaderCellDef>Grupo resolutor</th>
         <td mat-cell *matCellDef="let item">{{ item.grupo_resolutor }}</td>

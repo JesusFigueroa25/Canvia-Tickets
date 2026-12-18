@@ -213,6 +213,7 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.accionSeleccionada = null;
 
     const referencia = this.matDialog.open(this.modalIntervenciones, {
+        panelClass: 'canvia-material-dark',
       width: '1100px',
       maxWidth: '96vw',
       maxHeight: '90dvh',
@@ -318,3 +319,4 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     return accion.Report_Time_ID;
   }
 }
+

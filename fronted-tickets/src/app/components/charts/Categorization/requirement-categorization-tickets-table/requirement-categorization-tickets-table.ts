@@ -10,6 +10,8 @@ import { AuditTicket, AuditTicketList, AuditSolutionStatus } from '../../../../m
   styleUrl: './requirement-categorization-tickets-table.css'
 })
 export class RequirementCategorizationTicketsTable implements OnChanges {
+  @Input() darkMode = false;
+
 
   @Input() datos: AuditTicketList | null = null;
   @Input() cargando = false;
@@ -42,6 +44,7 @@ export class RequirementCategorizationTicketsTable implements OnChanges {
 
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
 
     if (changes['datos']) {
 
@@ -278,3 +281,4 @@ export class RequirementCategorizationTicketsTable implements OnChanges {
     return (this.datos?.total ?? 0) > 0;
   }
 }
+

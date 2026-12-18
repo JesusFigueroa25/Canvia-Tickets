@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
@@ -28,7 +29,7 @@ export class N1CedspMonthlySummaryChart implements OnChanges {
   }
 
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar'> = {
+  private readonly chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'nearest', intersect: true },
     animation: { duration: 250 },
@@ -47,7 +48,7 @@ export class N1CedspMonthlySummaryChart implements OnChanges {
       datalabels: {
         display: c => Number(c.dataset.data[c.dataIndex]) > 0,
         anchor: 'end', align: 'end', offset: 5, clamp: true, clip: false,
-        color: '#101828', font: { size: 12, weight: 'bold' },
+        color: () => this.darkTheme ? '#F1F5F9' : '#101828', font: { size: 12, weight: 'bold' },
         formatter: (v,c) => c.datasetIndex === 0 ? numeroN1(Number(v)) : formatearTiempo(this.datos?.[c.dataIndex]?.segundos_totales ?? 0),
       },
       tooltip: { backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', borderColor: '#326856', borderWidth: 1, cornerRadius: 12, padding: 12,
@@ -56,6 +57,20 @@ export class N1CedspMonthlySummaryChart implements OnChanges {
       },
     },
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
   ngOnChanges(): void {
     const d = this.datos ?? [];
     this.chartData = { labels: d.map(i => mesN1(i.periodo)), datasets: [

@@ -3,12 +3,12 @@
 .interventions-modal {
   display: block;
   min-width: 0;
-  --surface: var(--canvia-surface-card, #FFFFFF);
-  --ink: var(--canvia-text-primary, #101828);
-  --muted: var(--canvia-text-secondary, #667085);
-  --edge: var(--canvia-border-default, #D8E8DF);
+  --surface: var(--canvia-surface-card, light-dark(#FFFFFF, #1C2532));
+  --ink: var(--canvia-text-primary, light-dark(#101828, #F1F5F9));
+  --muted: var(--canvia-text-secondary, light-dark(#667085, #94A3B8));
+  --edge: var(--canvia-border-default, light-dark(#D8E8DF, #354152));
   --green: var(--canvia-text-brand, #12633F);
-  --soft: var(--canvia-surface-green, #E7F3ED);
+  --soft: var(--canvia-surface-green, light-dark(#E7F3ED, #18352D));
   --orange: #FF620F;
 }
 
@@ -71,7 +71,7 @@ h2 {
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .07em;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .eyebrow mat-icon {
@@ -99,7 +99,7 @@ button:disabled {
 button:focus-visible,
 input:focus-visible,
 .table-scroll:focus-visible {
-  outline: 2px solid #16835B;
+  outline: 2px solid light-dark(#16835B, #63B891);
   outline-offset: 2px;
 }
 
@@ -113,7 +113,7 @@ input:focus-visible,
   background: var(--soft);
   border: 1px solid var(--edge);
   border-radius: 10px;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .filter-bar {
@@ -144,7 +144,7 @@ input:focus-visible,
 
 .fixed-context strong {
   font-size: 13px;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .ticket-search {
@@ -195,7 +195,7 @@ input:focus-visible,
 
 .clear-button,
 .detail-button {
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   background: var(--soft);
   border-color: var(--edge);
 }
@@ -244,7 +244,7 @@ button:hover:not(:disabled) {
   font-size: 22px;
   font-weight: 700;
   margin: 4px 0;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -290,7 +290,7 @@ th {
   top: 0;
   z-index: 2;
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-size: 11px;
   font-weight: 650;
 }
@@ -320,7 +320,7 @@ th {
 .ticket-id,
 .time-cell strong {
   font-weight: 700;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .time-cell strong {
@@ -347,29 +347,29 @@ tr:hover td {
   padding: 4px 9px;
   border-radius: 999px;
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-size: 11px;
   font-weight: 600;
 }
 
 .chip.manual {
-  background: #FFF1E7;
-  color: #9A3412;
+  background: light-dark(#FFF1E7, #39291F);
+  color: light-dark(#9A3412, #FDBA74);
 }
 
 [data-canvia-priority^="1-"] {
-  background: #FEE4E2;
-  color: #B42318;
+  background: light-dark(#FEE4E2, #44292D);
+  color: light-dark(#B42318, #FDA4AF);
 }
 
 [data-canvia-priority^="2-"] {
-  background: #FFF1E7;
-  color: #9A3412;
+  background: light-dark(#FFF1E7, #39291F);
+  color: light-dark(#9A3412, #FDBA74);
 }
 
 [data-canvia-priority^="3-"] {
-  background: #FFF5D6;
-  color: #854D0E;
+  background: light-dark(#FFF5D6, #44391F);
+  color: light-dark(#854D0E, #F4C95D);
 }
 
 .state,
@@ -382,7 +382,7 @@ tr:hover td {
   padding: 12px;
   border-radius: 10px;
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-size: 12px;
   overflow-wrap: anywhere;
   margin: 0;
@@ -395,8 +395,8 @@ tr:hover td {
 }
 
 .error {
-  background: #FFF5F4;
-  color: #B42318;
+  background: light-dark(#FFF5F4, #44292D);
+  color: light-dark(#B42318, #FDA4AF);
 }
 
 .explorer-footer {
@@ -520,6 +520,19 @@ tr:hover td {
 }
 
 .chip.proceso {
-  background: #EFF6FF;
-  color: #1D4ED8;
+  background: light-dark(#EFF6FF, #243853);
+  color: light-dark(#1D4ED8, #93C5FD);
+}
+
+:host-context([data-canvia-theme="dark"]) .explorer-dialog .detail-button:not(:disabled) { color: #A8DCC2; }
+
+::ng-deep html[data-canvia-theme="dark"]:has(app-ocupability-ticket-explorer-dialog .canvia-material-dark mat-paginator mat-select[aria-expanded="true"]) .mat-mdc-paginator-panel {
+  --mat-select-panel-background-color: #1C2532;
+  --mat-option-label-text-color: #F1F5F9;
+  --mat-option-hover-state-layer-color: #253142;
+  --mat-option-focus-state-layer-color: #253142;
+  --mat-option-selected-state-label-text-color: #63B891;
+  --mat-option-selected-state-layer-color: #18352D;
+  color-scheme: dark;
+  background-color: #1C2532;
 }

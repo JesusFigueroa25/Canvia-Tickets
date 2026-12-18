@@ -1,8 +1,10 @@
+import { ThemeService } from '../../../services/theme.service';
+import { withCanviaChartTheme } from '../../charts/chart-theme';
+import type { ChartOptions } from 'chart.js';
 import { auroraSoftChart } from '../../charts/aurora-soft-chart';
 import {
   AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener,
-  OnDestroy, OnInit, ViewChild
-} from '@angular/core';
+  OnDestroy, OnInit, ViewChild, Optional, effect } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import Chart from 'chart.js/auto';
 import type { Plugin } from 'chart.js';
@@ -70,6 +72,9 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   errorPantallaCompleta: string | null = null;
 
   private chart: Chart<'bar', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
   private filtrosSub?: Subscription;
   private dashboardSub?: Subscription;
   private ticketsSub?: Subscription;
@@ -86,7 +91,18 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   ];
 
   constructor(private fb: FormBuilder, private service: TicketsManualUpdatesService,
-    private cdr: ChangeDetectorRef) {
+    private cdr: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService) {
+    if (this.themeService) {
+      effect(() => {
+        const dark = this.darkMode;
+        if (this.chart) {
+          this.chart.options = withCanviaChartTheme(this.chartOptionsLight, dark);
+          this.chart.update('none');
+        }
+      });
+    }
+
     this.filtrosForm = this.fb.group({
       desde: this.fb.control<Date | null>(null, Validators.required),
       hasta: this.fb.control<Date | null>(null, Validators.required),
@@ -427,6 +443,114 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   private inicializarGrafico(): void {
     if (!this.resumenCanvas) return;
 
+    this.chartOptionsLight = {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+      layout: {
+        padding: {
+          top: 24,
+          right: 8,
+          left: 8
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            usePointStyle: true,
+            padding: 16,
+            color: '#667085'
+          }
+        },
+        datalabels: {
+          display: c =>
+            Number(c.dataset.data[c.dataIndex] ?? 0) > 0
+              ? 'auto'
+              : false,
+          anchor: 'end',
+          align: 'end',
+          offset: 2,
+          clamp: true,
+          clip: false,
+          color: () => this.darkMode ? '#F1F5F9' : '#344054',
+          font: {
+            size: 10,
+            weight: 'bold'
+          },
+          formatter: (v: number) =>
+            v.toLocaleString('es-PE')
+        },
+        tooltip: {
+          animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
+          bodyColor: '#FFFFFF',
+          footerColor: '#D1FAE5',
+          borderColor: '#326856',
+          borderWidth: 1,
+          cornerRadius: 12,
+          padding: 12,
+          titleSpacing: 4,
+          bodySpacing: 5,
+          caretSize: 6,
+          boxPadding: 5,
+          callbacks: {
+            label: c =>
+              `${c.dataset.label}: ${Number(
+                c.parsed.y ?? 0
+              ).toLocaleString('es-PE')}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: {
+            display: false
+          },
+          ticks: {
+            color: '#667085',
+            maxRotation: 0,
+            autoSkip: true
+          }
+        },
+        y: {
+          border: { dash: [2, 5] },
+          beginAtZero: true,
+          grace: '15%',
+          ticks: {
+            precision: 0,
+            color: '#667085'
+          },
+          title: {
+            display: true,
+            text: 'Tickets propios'
+          },
+          grid: {
+            color: '#DCE8E2'
+          }
+        }
+      },
+      onClick: (_event, elementos) => {
+        const indice = elementos[0]?.index;
+
+        const item = indice === undefined
+          ? undefined
+          : this.resumenMensual[indice];
+
+        if (item) {
+          this.cambiarPeriodo(
+            this.periodoSeleccionado === item.periodo
+              ? null
+              : item.periodo
+          );
+        }
+      }
+    };
+
     this.chart = new Chart<'bar', number[], string>(
       this.resumenCanvas.nativeElement,
       {
@@ -448,113 +572,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
         plugins: [auroraSoftChart<'bar'>(),
         ChartDataLabels as unknown as Plugin<'bar'>
         ],
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false
-          },
-          layout: {
-            padding: {
-              top: 24,
-              right: 8,
-              left: 8
-            }
-          },
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                usePointStyle: true,
-                padding: 16,
-                color: '#667085'
-              }
-            },
-            datalabels: {
-              display: c =>
-                Number(c.dataset.data[c.dataIndex] ?? 0) > 0
-                  ? 'auto'
-                  : false,
-              anchor: 'end',
-              align: 'end',
-              offset: 2,
-              clamp: true,
-              clip: false,
-              color: '#344054',
-              font: {
-                size: 10,
-                weight: 'bold'
-              },
-              formatter: (v: number) =>
-                v.toLocaleString('es-PE')
-            },
-            tooltip: {
-              animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-              backgroundColor: '#12372D',
-              titleColor: '#D1FAE5',
-              bodyColor: '#FFFFFF',
-              footerColor: '#D1FAE5',
-              borderColor: '#326856',
-              borderWidth: 1,
-              cornerRadius: 12,
-              padding: 12,
-              titleSpacing: 4,
-              bodySpacing: 5,
-              caretSize: 6,
-              boxPadding: 5,
-              callbacks: {
-                label: c =>
-                  `${c.dataset.label}: ${Number(
-                    c.parsed.y ?? 0
-                  ).toLocaleString('es-PE')}`
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: {
-                display: false
-              },
-              ticks: {
-                color: '#667085',
-                maxRotation: 0,
-                autoSkip: true
-              }
-            },
-            y: {
-              border: { dash: [2, 5] },
-              beginAtZero: true,
-              grace: '15%',
-              ticks: {
-                precision: 0,
-                color: '#667085'
-              },
-              title: {
-                display: true,
-                text: 'Tickets propios'
-              },
-              grid: {
-                color: '#DCE8E2'
-              }
-            }
-          },
-          onClick: (_event, elementos) => {
-            const indice = elementos[0]?.index;
-
-            const item = indice === undefined
-              ? undefined
-              : this.resumenMensual[indice];
-
-            if (item) {
-              this.cambiarPeriodo(
-                this.periodoSeleccionado === item.periodo
-                  ? null
-                  : item.periodo
-              );
-            }
-          }
-        }
+        options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode)
       }
     );
 
@@ -598,6 +616,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
   }
 }
+
 
 
 

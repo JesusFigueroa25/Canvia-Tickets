@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
@@ -60,9 +61,17 @@ export class RequirementCategorizationSolutions implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = this.crearOpciones();
+  private chartOptionsLight: ChartOptions<'bar'> = this.crearOpciones();
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+  @Input() set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, value);
+  }
+  get darkMode(): boolean { return this.darkTheme; }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.prepararGrafico();
     }
@@ -273,5 +282,6 @@ export class RequirementCategorizationSolutions implements OnChanges {
     return this.totalTickets > 0 && !this.datosInconsistentes;
   }
 }
+
 
 

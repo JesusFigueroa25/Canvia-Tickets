@@ -1,4 +1,4 @@
-<section class="pareto-card canvia-table-v3">
+<section class="pareto-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
 
   <!--HEADER-->
   <div class="table-header">
@@ -255,7 +255,8 @@
       tieneDatos &&
       filasFiltradas.length > 10
     " [length]="filasFiltradas.length" [pageIndex]="paginaActual" [pageSize]="tamanoPagina"
-    [pageSizeOptions]="opcionesPaginacion" [showFirstLastButtons]="true" (page)="cambiarPagina($event)">
+    [pageSizeOptions]="opcionesPaginacion" [showFirstLastButtons]="true" (page)="cambiarPagina($event)" [class.canvia-material-dark]="darkMode">
   </mat-paginator>
 
 </section>
+

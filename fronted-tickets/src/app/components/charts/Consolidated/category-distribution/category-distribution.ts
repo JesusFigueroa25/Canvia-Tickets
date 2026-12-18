@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -53,7 +54,25 @@ export class CategoryDistribution implements OnChanges {
     '#A8DCC2'
   ];
 
-  chartOptions: ChartOptions<'bar'> = {};
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   ngOnChanges(changes: SimpleChanges): void {
 
@@ -146,7 +165,7 @@ export class CategoryDistribution implements OnChanges {
       ]
     };
 
-    this.chartOptions = {
+    this.chartOptionsLight = {
 
       responsive: true,
       maintainAspectRatio: false,
@@ -228,7 +247,7 @@ export class CategoryDistribution implements OnChanges {
           anchor: 'end',
           align: 'end',
           offset: 4,
-          color: '#344054',
+          color: () => this.darkMode ? '#F1F5F9' : '#344054',
           font: { size: 13, weight: 'bold' },
           formatter: (value: number) => {
             return value.toLocaleString('es-PE');
@@ -336,7 +355,9 @@ export class CategoryDistribution implements OnChanges {
         }
       }
     };
+    this.actualizarTema();
   }
 }
+
 
 

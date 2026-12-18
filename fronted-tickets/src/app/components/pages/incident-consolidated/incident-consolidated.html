@@ -1,4 +1,4 @@
-<div class="incident-consolidated-page">
+<div class="incident-consolidated-page canvia-dark-page-ready canvia-tokens canvia-theme-surface">
     <span class="canvia-extension-sr" role="status"><span *ngIf="cargandoFiltros">Cargando opciones y preparando el
             dashboard…</span></span>
 
@@ -23,6 +23,7 @@
 
             <!-- NAVEGACION INTERNA SIN CAMBIAR LA URL -->
 
+            <app-theme-toggle></app-theme-toggle>
             <nav class="section-nav canvia-hero-nav" aria-label="Navegación del dashboard">
 
                 <button type="button" (click)="irASeccion('graficos-principales')">
@@ -78,7 +79,7 @@
                         <label>Desde</label>
 
                         <mat-form-field appearance="outline"
-                            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+                            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
 
                             <input matInput [matDatepicker]="pickerDesde" formControlName="desde"
                                 placeholder="Seleccionar fecha">
@@ -87,7 +88,7 @@
                             </mat-datepicker-toggle>
 
                             <mat-datepicker #pickerDesde
-                                panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+                                panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
 
                             <mat-error *ngIf="filtrosForm.get('desde')?.hasError('required')">
                                 Este campo es obligatorio.
@@ -102,7 +103,7 @@
                         <label>Hasta</label>
 
                         <mat-form-field appearance="outline"
-                            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+                            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
 
                             <input matInput [matDatepicker]="pickerHasta" formControlName="hasta"
                                 placeholder="Seleccionar fecha">
@@ -111,7 +112,7 @@
                             </mat-datepicker-toggle>
 
                             <mat-datepicker #pickerHasta
-                                panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+                                panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
 
                             <mat-error *ngIf="filtrosForm.get('hasta')?.hasError('required')">
                                 Este campo es obligatorio.
@@ -127,10 +128,11 @@
                 <div class="filter-field">
                     <label>Prioridad</label>
 
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+                    <mat-form-field appearance="outline"
+                        class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
 
                         <mat-select formControlName="prioridad" placeholder="Todas"
-                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
 
                             <mat-option [value]="null">
                                 Todas
@@ -152,10 +154,11 @@
                 <div class="filter-field">
                     <label>Motivo de Estado</label>
 
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+                    <mat-form-field appearance="outline"
+                        class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
 
                         <mat-select formControlName="motivo_estado" placeholder="Todos"
-                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
 
                             <mat-option [value]="null">
                                 Todos
@@ -177,10 +180,11 @@
                 <div class="filter-field">
                     <label>Motivo de Resolución</label>
 
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+                    <mat-form-field appearance="outline"
+                        class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
 
                         <mat-select formControlName="motivo_resolucion" placeholder="Todos"
-                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
 
                             <mat-option [value]="null">
                                 Todos
@@ -202,10 +206,12 @@
                 <div class="filter-field">
                     <label>Grupo Resolutor</label>
 
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+                    <mat-form-field appearance="outline"
+                        class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
 
-                        <mat-select formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores" placeholder="Todos"
-                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                        <mat-select formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores"
+                            placeholder="Todos"
+                            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                             <mat-select-trigger>{{ resumenGruposResolutores }}</mat-select-trigger>
 
                             <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo">
@@ -220,7 +226,8 @@
                             (click)="limpiarSeleccionGruposResolutores($event)">
                             <mat-icon>close</mat-icon>
                         </button>
-                        <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos. Sin selección se incluyen todos.</mat-error>
+                        <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos.
+                            Sin selección se incluyen todos.</mat-error>
 
                     </mat-form-field>
                     <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
@@ -233,14 +240,18 @@
                         <span class="canvia-filter-placeholder"></span>
                     </div>
 
-                    <button mat-button type="button" class="clear-button" (click)="limpiarFiltros()">
+                    <button mat-button type="button"
+                        class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface"
+                        (click)="limpiarFiltros()">
 
                         <mat-icon>restart_alt</mat-icon>
                         Limpiar
 
                     </button>
 
-                    <button mat-flat-button type="submit" class="apply-button" [disabled]="filtrosForm.invalid">
+                    <button mat-flat-button type="submit"
+                        class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface"
+                        [disabled]="filtrosForm.invalid">
 
                         <mat-icon>filter_alt</mat-icon>
                         Aplicar
@@ -350,8 +361,8 @@
     <!-- KPIS GENERALES-->
     <span class="canvia-extension-sr" role="status"><span
             *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis">Cargando indicadores…</span></span>
-    <section class="kpis-section canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
-        aria-hidden="true">
+    <section class="kpis-section canvia-tokens canvia-theme-surface"
+        *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis" aria-hidden="true">
         <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
                 class="canvia-skeleton__block canvia-skeleton__icon"></span>
             <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
@@ -376,20 +387,20 @@
 
     <section class="kpis-section" *ngIf="kpis">
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Incidentes" [valor]="kpis.total_tickets"
-            icono="confirmation_number" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Total de Incidentes" [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="kpis.total_proyectos"
-            icono="business" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Total de Proyectos" [valor]="kpis.total_proyectos" icono="business" color="green">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Alta Criticidad" [valor]="kpis.alta_criticidad"
-            icono="priority_high" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Alta Criticidad" [valor]="kpis.alta_criticidad" icono="priority_high" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="% Alta Criticidad"
-            [valor]="kpis.porcentaje_alta_criticidad + '%'" icono="percent" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="% Alta Criticidad" [valor]="kpis.porcentaje_alta_criticidad + '%'" icono="percent" color="orange">
         </app-kpi-card>
 
     </section>
@@ -400,7 +411,8 @@
         <header class="section-header monthly-report-header canvia-dashboard-heading canvia-heading-sunset">
             <div class="monthly-report-heading">
                 <h1>Gráficos Principales</h1>
-                <button mat-flat-button type="button" class="monthly-download-button canvia-hero-action"
+                <button mat-flat-button type="button"
+                    class="monthly-download-button canvia-hero-action canvia-material-dark canvia-tokens canvia-theme-surface"
                     [disabled]="!reporteMensualListo || exportandoReporteMensual" (click)="descargarReporteMensual()"
                     aria-label="Descargar reporte de Análisis de Tickets Mensuales en PNG">
                     {{ exportandoReporteMensual ? 'Descargando…' : 'Reporte 1' }}
@@ -428,7 +440,7 @@
         <p class="monthly-report-status" role="status" *ngIf="datosReporteMensual?.narrativa?.origen === 'reglas'">
             IA no disponible: se utiliza el análisis mediante reglas TypeScript.
         </p>
-        <div #reporteMensualImagen class="monthly-report-export-stage" aria-hidden="true" inert
+        <div #reporteMensualImagen class="monthly-report-export-stage canvia-tokens" aria-hidden="true" inert
             *ngIf="datosReporteMensual as datos">
             <app-incident-monthly-report [datos]="datos" (renderizado)="confirmarRenderMensual($event)"
                 (errorRenderizado)="fallarRenderMensual($event)">
@@ -446,7 +458,7 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-volumen' ? 'fullscreen_exit' : 'fullscreen'
                         }}</mat-icon>
                 </button>
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoVolumenMensual))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -461,7 +473,7 @@
                             </div>
                         </div>
                     </div>
-                </div><app-volume-month modo="consolidado" entidadConsolidado="incidentes"
+                </div><app-volume-month [darkMode]="darkMode" modo="consolidado" entidadConsolidado="incidentes"
                     [datosConsolidados]="volumenMensual" [habilitarFiltroMes]="true"
                     [periodoSeleccionado]="periodoSeleccionado" [cargando]="cargandoVolumenMensual"
                     (periodoChange)="cambiarPeriodo($event)"
@@ -471,7 +483,7 @@
             </div>
 
             <!-- Distribución por Tipo de Incidente -->
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item chart-expandable"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item chart-expandable canvia-theme-surface"
                 *ngIf="((cargandoFiltros) || ((cargandoTipos))) && !(tiposGrafico.length > 0)">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -492,7 +504,7 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-tipos' ? 'fullscreen_exit' : 'fullscreen'
                         }}</mat-icon>
                 </button>
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoTipos))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -507,7 +519,7 @@
                             </div>
                         </div>
                     </div>
-                </div><app-category-distribution titulo="Distribución por Tipo de Incidente"
+                </div><app-category-distribution [darkMode]="darkMode" titulo="Distribución por Tipo de Incidente"
                     descripcion="Tipos de incidentes ordenados por volumen de tickets." orientacion="vertical"
                     [datos]="tiposGrafico" [seleccionMultiple]="true" [tiposSeleccionados]="tiposIncidenteSeleccionados"
                     [cargando]="cargandoTipos" (tiposChange)="cambiarTiposIncidente($event)"
@@ -529,7 +541,7 @@
         <!-- Rendimiento por Resolutor: tabla sin pantalla completa -->
 
         <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width canvia-theme-surface"
             *ngIf="(cargandoFiltros) && !(rendimientoResolutores || cargandoRendimientoResolutores)" aria-hidden="true">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -549,7 +561,7 @@
         </div>
         <div class="chart-full-width canvia-extension-host"
             *ngIf="rendimientoResolutores || cargandoRendimientoResolutores">
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -566,7 +578,7 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-resolutor-performance-table [datos]="rendimientoResolutores"
+            </div><app-resolutor-performance-table [darkMode]="darkMode" [datos]="rendimientoResolutores"
                 [opcionesResolutores]="opcionesFiltros.nombres_resolutores"
                 [resolutorSeleccionado]="resolutorSeleccionado" [cargando]="cargandoRendimientoResolutores"
                 (resolutorChange)="cambiarResolutor($event)" (paginaChange)="cambiarPaginaResolutores($event)"
@@ -578,7 +590,7 @@
         <!-- Número de Tickets por Resolutor -->
 
         <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width canvia-theme-surface"
             *ngIf="(cargandoFiltros) && !(ticketsPorResolutor || cargandoTicketsPorResolutor)" aria-hidden="true">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -599,7 +611,7 @@
                 <mat-icon>{{ graficoExpandido === 'fullscreen-resolutores' ? 'fullscreen_exit' : 'fullscreen'
                     }}</mat-icon>
             </button>
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -611,8 +623,9 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-resolver-monthly-tickets [datos]="ticketsPorResolutor" [cargando]="cargandoTicketsPorResolutor"
-                [limite]="limiteTicketsPorResolutor" [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores"
+            </div><app-resolver-monthly-tickets [darkMode]="darkMode" [datos]="ticketsPorResolutor"
+                [cargando]="cargandoTicketsPorResolutor" [limite]="limiteTicketsPorResolutor"
+                [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores"
                 (limiteChange)="cambiarLimiteTicketsPorResolutor($event)"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTicketsPorResolutor))"
                 [attr.inert]="((cargandoFiltros) || ((cargandoTicketsPorResolutor))) ? '' : null">
@@ -627,13 +640,13 @@
                 <h1>Empresa</h1>
                 <div class="empresa-report-actions">
                     <button mat-flat-button type="button"
-                        class="project-report-button monthly-download-button canvia-hero-action"
+                        class="project-report-button monthly-download-button canvia-hero-action canvia-material-dark canvia-tokens canvia-theme-surface"
                         [disabled]="!puedeGenerarReporteProyectos" (click)="generarReporteProyectos()"
                         aria-label="Descargar Reporte 2: Análisis de Tickets por Proyecto">
                         {{ exportandoReporteProyectos ? 'Preparando…' : 'Reporte 2' }}
                     </button>
                     <button mat-flat-button type="button"
-                        class="selected-project-report-button monthly-download-button canvia-hero-action"
+                        class="selected-project-report-button monthly-download-button canvia-hero-action canvia-material-dark canvia-tokens canvia-theme-surface"
                         [disabled]="!puedeGenerarReporteProyectoMensual" (click)="generarReporteProyectoMensual()"
                         aria-label="Descargar Reporte 3: Tickets por Mes - Proyecto Seleccionado"
                         [title]="proyectoSeleccionado ? 'Descargar el reporte del proyecto con las fechas efectivas aplicadas' : 'Selecciona un proyecto en el Explorador por Proyectos'">
@@ -646,7 +659,8 @@
 
         <p class="project-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteProyectos">
-            {{ estadoReporteProyectos === 'analizando' ? 'Generando análisis con IA de Reporte 2…' : estadoReporteProyectos === 'cargando' ? 'Consultando datos de Reporte 2…' : estadoReporteProyectos ===
+            {{ estadoReporteProyectos === 'analizando' ? 'Generando análisis con IA de Reporte 2…' :
+            estadoReporteProyectos === 'cargando' ? 'Consultando datos de Reporte 2…' : estadoReporteProyectos ===
             'preparando' ? 'Preparando documento de Reporte 2…' : 'Generando PNG de Reporte 2…' }}
         </p>
         <p class="project-report-status monthly-report-status" role="status"
@@ -660,15 +674,16 @@
         <p class="monthly-report-status" role="status" *ngIf="datosReporteProyectos?.narrativa?.origen === 'reglas'">
             IA no disponible: se utiliza el análisis mediante reglas TypeScript.
         </p>
-        <div #reporteProyectosImagen class="project-report-export-stage monthly-report-export-stage" aria-hidden="true"
-            inert *ngIf="datosReporteProyectos as datos">
+        <div #reporteProyectosImagen class="project-report-export-stage monthly-report-export-stage canvia-tokens"
+            aria-hidden="true" inert *ngIf="datosReporteProyectos as datos">
             <app-incident-project-report [datos]="datos" (renderizado)="confirmarRenderProyectos($event)"
                 (errorRenderizado)="fallarRenderProyectos($event)"></app-incident-project-report>
         </div>
 
         <p class="selected-project-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteProyectoMensual">
-            {{ estadoReporteProyectoMensual === 'analizando' ? 'Generando análisis con IA de Reporte 3…' : estadoReporteProyectoMensual === 'cargando' ? 'Consultando datos del proyecto para Reporte 3…' :
+            {{ estadoReporteProyectoMensual === 'analizando' ? 'Generando análisis con IA de Reporte 3…' :
+            estadoReporteProyectoMensual === 'cargando' ? 'Consultando datos del proyecto para Reporte 3…' :
             estadoReporteProyectoMensual === 'preparando' ? 'Preparando Reporte 3…' : 'Generando PNG de Reporte 3…' }}
         </p>
         <p class="selected-project-report-status monthly-report-status" role="status"
@@ -680,18 +695,20 @@
             <button type="button" [disabled]="!puedeGenerarReporteProyectoMensual"
                 (click)="reintentarReporteProyectoMensual()">Reintentar</button>
         </div>
-        <p class="monthly-report-status" role="status" *ngIf="datosReporteProyectoMensual?.narrativa?.origen === 'reglas'">
+        <p class="monthly-report-status" role="status"
+            *ngIf="datosReporteProyectoMensual?.narrativa?.origen === 'reglas'">
             IA no disponible: se utiliza el análisis mediante reglas TypeScript.
         </p>
-        <div #reporteProyectoMensualImagen class="selected-project-report-export-stage monthly-report-export-stage"
-            aria-hidden="true" inert *ngIf="datosReporteProyectoMensual as datos">
+        <div #reporteProyectoMensualImagen
+            class="selected-project-report-export-stage monthly-report-export-stage canvia-tokens" aria-hidden="true"
+            inert *ngIf="datosReporteProyectoMensual as datos">
             <app-incident-project-monthly-report [datos]="datos" (renderizado)="confirmarRenderProyectoMensual($event)"
                 (errorRenderizado)="fallarRenderProyectoMensual($event)"></app-incident-project-monthly-report>
         </div>
 
         <div class="charts-grid">
             <!-- EXPLORADOR POR PROYECTOS -->
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-grid-item table-expandable"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-grid-item table-expandable canvia-theme-surface"
                 *ngIf="((cargandoFiltros) || ((cargandoProyectos))) && !(proyectos.length > 0 || proyectosExcluidos.length > 0)">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -712,7 +729,7 @@
             <div class="chart-grid-item table-expandable canvia-extension-host" id="fullscreen-tabla-proyectos"
                 #tablaProyectosFs *ngIf="proyectos.length > 0 || proyectosExcluidos.length > 0">
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoProyectos))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -734,10 +751,11 @@
                             </div>
                         </div>
                     </div>
-                </div><app-project-explorer-table modo="consolidado" entidadConsolidado="incidentes"
-                    [datosConsolidados]="proyectos" modoBusqueda="combo" [opcionesProyectos]="opcionesProyectos"
-                    [proyectoSeleccionado]="proyectoSeleccionado" (proyectoChange)="cambiarProyecto($event)"
-                    [habilitarExclusionProyectos]="true" [proyectosExcluidos]="proyectosExcluidos"
+                </div><app-project-explorer-table [darkMode]="darkMode" modo="consolidado"
+                    entidadConsolidado="incidentes" [datosConsolidados]="proyectos" modoBusqueda="combo"
+                    [opcionesProyectos]="opcionesProyectos" [proyectoSeleccionado]="proyectoSeleccionado"
+                    (proyectoChange)="cambiarProyecto($event)" [habilitarExclusionProyectos]="true"
+                    [proyectosExcluidos]="proyectosExcluidos"
                     (proyectosExcluidosChange)="cambiarProyectosExcluidos($event)" [habilitarPantallaCompleta]="true"
                     [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-proyectos'"
                     (pantallaCompletaSolicitada)="alternarPantallaCompleta(tablaProyectosFs)"
@@ -748,7 +766,7 @@
             </div>
 
             <!-- Top 10: Tickets por Proyecto y Mes -->
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item chart-expandable"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item chart-expandable canvia-theme-surface"
                 *ngIf="((cargandoFiltros) || ((cargandoTopProyectos))) && !(topProyectos.proyectos.length > 0)">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -769,7 +787,7 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-proyectos' ? 'fullscreen_exit' : 'fullscreen'
                         }}</mat-icon>
                 </button>
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoTopProyectos))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -784,8 +802,8 @@
                             </div>
                         </div>
                     </div>
-                </div><app-project-monthly-top [datos]="topProyectos" [proyectoSeleccionado]="proyectoSeleccionado"
-                    [periodoSeleccionado]="periodoSeleccionado"
+                </div><app-project-monthly-top [darkMode]="darkMode" [datos]="topProyectos"
+                    [proyectoSeleccionado]="proyectoSeleccionado" [periodoSeleccionado]="periodoSeleccionado"
                     [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTopProyectos))"
                     [attr.inert]="((cargandoFiltros) || ((cargandoTopProyectos))) ? '' : null">
                 </app-project-monthly-top>
@@ -793,7 +811,7 @@
         </div>
 
         <!-- N.º de Incidencias por Prioridad -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width chart-expandable"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width chart-expandable canvia-theme-surface"
             *ngIf="((cargandoFiltros) || ((cargandoPrioridadMensual))) && !(prioridadMensual.length > 0)">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -814,7 +832,7 @@
                 <mat-icon>{{ graficoExpandido === 'fullscreen-prioridad-mensual' ? 'fullscreen_exit' : 'fullscreen'
                     }}</mat-icon>
             </button>
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoPrioridadMensual))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -826,14 +844,14 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-priority-monthly-stack [datos]="prioridadMensual"
+            </div><app-priority-monthly-stack [darkMode]="darkMode" [datos]="prioridadMensual"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridadMensual))"
                 [attr.inert]="((cargandoFiltros) || ((cargandoPrioridadMensual))) ? '' : null">
             </app-priority-monthly-stack>
         </div>
 
         <!-- Distribución por Prioridad -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width chart-expandable"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-full-width chart-expandable canvia-theme-surface"
             *ngIf="((cargandoFiltros) || ((cargandoPrioridades))) && !(prioridadesGrafico.length > 0)">
             <div aria-hidden="true">
                 <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -854,7 +872,7 @@
                 <mat-icon>{{ graficoExpandido === 'fullscreen-prioridades' ? 'fullscreen_exit' : 'fullscreen'
                     }}</mat-icon>
             </button>
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoPrioridades))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -866,7 +884,7 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-category-distribution titulo="Distribución por Prioridad"
+            </div><app-category-distribution [darkMode]="darkMode" titulo="Distribución por Prioridad"
                 descripcion="Cantidad de incidentes según su nivel de criticidad." orientacion="vertical"
                 [coloresPorPrioridad]="true" [ordenPrioridad]="true" [datos]="prioridadesGrafico"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridades))"
@@ -881,7 +899,7 @@
             <div class="monthly-report-heading">
                 <h1>Alertas</h1>
                 <button mat-flat-button type="button"
-                    class="recurring-alerts-report-button monthly-download-button canvia-hero-action"
+                    class="recurring-alerts-report-button monthly-download-button canvia-hero-action canvia-material-dark canvia-tokens canvia-theme-surface"
                     [disabled]="!puedeGenerarReporteAlertas" (click)="generarReporteAlertas()"
                     aria-label="Descargar Reporte 4: Análisis de las Alertas Recurrentes">
                     {{ exportandoReporteAlertas ? 'Preparando…' : 'Reporte 4' }}
@@ -892,7 +910,8 @@
 
         <p class="recurring-alerts-report-status monthly-report-status" role="status" aria-live="polite"
             *ngIf="exportandoReporteAlertas">
-            {{ estadoReporteAlertas === 'analizando' ? 'Generando análisis con IA de Reporte 4…' : estadoReporteAlertas === 'cargando' ? 'Consultando alertas de Reporte 4…' : estadoReporteAlertas ===
+            {{ estadoReporteAlertas === 'analizando' ? 'Generando análisis con IA de Reporte 4…' : estadoReporteAlertas
+            === 'cargando' ? 'Consultando alertas de Reporte 4…' : estadoReporteAlertas ===
             'preparando' ? 'Preparando Reporte 4…' : 'Generando PNG de Reporte 4…' }}
         </p>
         <p class="recurring-alerts-report-status monthly-report-status" role="status"
@@ -906,8 +925,8 @@
         <p class="monthly-report-status" role="status" *ngIf="datosReporteAlertas?.narrativa?.origen === 'reglas'">
             IA no disponible: se utiliza el análisis mediante reglas TypeScript.
         </p>
-        <div #reporteAlertasImagen class="recurring-alerts-export-stage monthly-report-export-stage" aria-hidden="true"
-            inert *ngIf="datosReporteAlertas as datos">
+        <div #reporteAlertasImagen class="recurring-alerts-export-stage monthly-report-export-stage canvia-tokens"
+            aria-hidden="true" inert *ngIf="datosReporteAlertas as datos">
             <app-incident-recurring-alerts-report [datos]="datos" (renderizado)="confirmarRenderAlertas($event)"
                 (errorRenderizado)="fallarRenderAlertas($event)"></app-incident-recurring-alerts-report>
         </div>
@@ -915,7 +934,7 @@
         <!-- EXPLORADOR POR DESCRIPCIONES X MES -->
 
         <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width"
+        <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-full-width canvia-theme-surface"
             *ngIf="(cargandoFiltros) && !(exploradorDescripciones || cargandoExploradorDescripciones)"
             aria-hidden="true">
             <div aria-hidden="true">
@@ -937,7 +956,7 @@
         <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-descripciones"
             #tablaDescripcionesFs *ngIf="exploradorDescripciones || cargandoExploradorDescripciones">
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoExploradorDescripciones))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -954,7 +973,7 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-description-month-explorer [datos]="exploradorDescripciones"
+            </div><app-description-month-explorer [darkMode]="darkMode" [datos]="exploradorDescripciones"
                 [descripcionSeleccionada]="descripcionSeleccionada" [busqueda]="busquedaDescripcion"
                 [cargando]="cargandoExploradorDescripciones" (descripcionChange)="cambiarDescripcion($event)"
                 (busquedaChange)="cambiarBusquedaDescripciones($event)"
@@ -972,7 +991,7 @@
             <!-- TABLA DETALLE DE EVENTOS TÉCNICOS -->
 
             <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-grid-item"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table chart-grid-item canvia-theme-surface"
                 *ngIf="(cargandoFiltros) && !(detalleEventosTecnicos || cargandoDetalleEventosTecnicos)"
                 aria-hidden="true">
                 <div aria-hidden="true">
@@ -994,7 +1013,7 @@
             <div class="chart-grid-item table-expandable canvia-extension-host" id="fullscreen-tabla-eventos-tecnicos"
                 #tablaEventosFs *ngIf="detalleEventosTecnicos || cargandoDetalleEventosTecnicos">
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoDetalleEventosTecnicos))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -1016,9 +1035,9 @@
                             </div>
                         </div>
                     </div>
-                </div><app-technical-events-table [datos]="detalleEventosTecnicos" [busqueda]="busquedaDetalles"
-                    [cargando]="cargandoDetalleEventosTecnicos" [habilitarFiltroDetalle]="true"
-                    [detalleSeleccionadoId]="detalleSeleccionadoId"
+                </div><app-technical-events-table [darkMode]="darkMode" [datos]="detalleEventosTecnicos"
+                    [busqueda]="busquedaDetalles" [cargando]="cargandoDetalleEventosTecnicos"
+                    [habilitarFiltroDetalle]="true" [detalleSeleccionadoId]="detalleSeleccionadoId"
                     [detalleSeleccionadoTexto]="detalleSeleccionadoTexto"
                     (detalleChange)="cambiarDetalleTecnico($event)" (busquedaChange)="cambiarBusquedaDetalles($event)"
                     (paginaChange)="cambiarPaginaDetalles($event)" [habilitarPantallaCompleta]="true"
@@ -1033,7 +1052,7 @@
             <!-- N.º de Incidentes x Porcentajes -->
 
             <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars chart-grid-item canvia-theme-surface"
                 *ngIf="(cargandoFiltros) && !(incidentesPorcentajes || cargandoIncidentesPorcentajes)"
                 aria-hidden="true">
                 <div aria-hidden="true">
@@ -1055,7 +1074,7 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-porcentajes' ? 'fullscreen_exit' : 'fullscreen'
                         }}</mat-icon>
                 </button>
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
                     *ngIf="(cargandoFiltros) || ((cargandoIncidentesPorcentajes))">
                     <div aria-hidden="true">
                         <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -1070,7 +1089,7 @@
                             </div>
                         </div>
                     </div>
-                </div><app-incident-percentage-bars [datos]="incidentesPorcentajes"
+                </div><app-incident-percentage-bars [darkMode]="darkMode" [datos]="incidentesPorcentajes"
                     [cargando]="cargandoIncidentesPorcentajes" [limite]="limiteIncidentesPorcentajes"
                     (limiteChange)="cambiarLimiteIncidentesPorcentajes($event)"
                     [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoIncidentesPorcentajes))"
@@ -1081,7 +1100,7 @@
     </section>
 
     <!-- FASE 2.1 — IA AURORA SOFT. Exclusivamente presentación; eventos y filtros intactos. -->
-    <section id="ia-diagnostico" class="dashboard-section canvia-ai-section canvia-tokens"
+    <section id="ia-diagnostico" class="dashboard-section canvia-ai-section canvia-tokens canvia-theme-surface"
         aria-label="Diagnóstico inteligente" [attr.aria-busy]="cargandoDiagnosticoIA">
         <!-- Panel de entrada: misma jerarquía de la propuesta conceptual. -->
         <div class="canvia-ai-overview">
@@ -1214,19 +1233,25 @@
 
             <!-- Reutilización real del KPI de CANVIA (no tarjetas simuladas). -->
             <div class="canvia-ai-kpis" aria-label="Resumen de comparación mensual">
-                <app-kpi-card class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card"
+                <app-kpi-card [themeEnabled]="true"
+                    class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card canvia-theme-surface"
                     [titulo]="'Mes anterior · ' + nombreMesIA(analisis.comparacion.periodo_anterior, analisis.comparacion.periodo_anterior_nombre)"
                     [valor]="(analisis.comparacion.tickets_anterior | number:'1.0-0') ?? '0'" icono="history"
                     color="green"></app-kpi-card>
-                <app-kpi-card class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card"
+                <app-kpi-card [themeEnabled]="true"
+                    class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card canvia-theme-surface"
                     [titulo]="'Mes objetivo · ' + nombreMesIA(analisis.comparacion.periodo_actual, analisis.comparacion.periodo_actual_nombre)"
                     [valor]="(analisis.comparacion.tickets_actual | number:'1.0-0') ?? '0'" icono="calendar_month"
                     color="green"></app-kpi-card>
-                <app-kpi-card class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card" titulo="Variación absoluta"
+                <app-kpi-card [themeEnabled]="true"
+                    class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card canvia-theme-surface"
+                    titulo="Variación absoluta"
                     [valor]="analisis.comparacion.delta === null ? 'No verificable' : ((analisis.comparacion.delta | number:'1.0-0') ?? '0')"
                     icono="trending_up"
                     [color]="(analisis.comparacion.delta ?? 0) > 0 ? 'orange' : 'green'"></app-kpi-card>
-                <app-kpi-card class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card" titulo="Variación porcentual"
+                <app-kpi-card [themeEnabled]="true"
+                    class="canvia-kpi-soft canvia-tokens canvia-ai-kpi-card canvia-theme-surface"
+                    titulo="Variación porcentual"
                     [valor]="analisis.comparacion.variacion_porcentual === null ? 'No calculable' : (((analisis.comparacion.variacion_porcentual | number:'1.0-2') ?? '0') + '%')"
                     icono="percent"
                     [color]="(analisis.comparacion.variacion_porcentual ?? 0) > 0 ? 'orange' : 'green'"></app-kpi-card>
@@ -1415,8 +1440,8 @@
     </section>
 
     <!-- FASE 2.1 — MITIGACIÓN IA: rediseño visual, sin cambiar selección ni solicitudes. -->
-    <section id="ia-mitigacion" class="canvia-ai-mitigation canvia-tokens" aria-label="Mitigación inteligente"
-        [attr.aria-busy]="cargandoMitigacionIA">
+    <section id="ia-mitigacion" class="canvia-ai-mitigation canvia-tokens canvia-theme-surface"
+        aria-label="Mitigación inteligente" [attr.aria-busy]="cargandoMitigacionIA">
         <div class="canvia-ai-mitigation-heading">
             <span class="canvia-ai-hero-symbol is-green" aria-hidden="true"><mat-icon>security</mat-icon></span>
             <div class="canvia-ai-overview-copy">
@@ -1649,7 +1674,7 @@
     <!-- EXPLORADOR DE TICKETS -->
 
     <!-- Skeleton previo: sin montar componentes ni exportaciones. -->
-    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table dashboard-section"
+    <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table dashboard-section canvia-theme-surface"
         *ngIf="(cargandoFiltros) && !(ticketsDetalle || cargandoTickets)" aria-hidden="true">
         <div aria-hidden="true">
             <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -1680,7 +1705,7 @@
         <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-tickets"
             #tablaTicketsFs>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
                 *ngIf="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))">
                 <div aria-hidden="true">
                     <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -1697,10 +1722,10 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-ticket-explorer-table [tipoDashboard]="'incident-consolidated'" [datos]="ticketsDetalle"
-                [cargando]="cargandoTickets" [error]="errorTickets" [ticketIdSeleccionado]="ticketIdSeleccionado"
-                (paginaChange)="cambiarPaginaTickets($event)" (ticketIdChange)="cambiarTicketId($event)"
-                [habilitarPantallaCompleta]="true"
+            </div><app-ticket-explorer-table [darkMode]="darkMode" [tipoDashboard]="'incident-consolidated'"
+                [datos]="ticketsDetalle" [cargando]="cargandoTickets" [error]="errorTickets"
+                [ticketIdSeleccionado]="ticketIdSeleccionado" (paginaChange)="cambiarPaginaTickets($event)"
+                (ticketIdChange)="cambiarTicketId($event)" [habilitarPantallaCompleta]="true"
                 [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-tickets'"
                 (pantallaCompletaSolicitada)="alternarPantallaCompleta(tablaTicketsFs)"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"
@@ -1712,4 +1737,3 @@
     </section>
 
 </div>
-

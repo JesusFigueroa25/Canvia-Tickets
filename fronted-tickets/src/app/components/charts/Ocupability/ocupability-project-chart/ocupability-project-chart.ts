@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import {
@@ -55,7 +56,7 @@ export class OcupabilityProjectChart implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
 
@@ -107,7 +108,7 @@ export class OcupabilityProjectChart implements OnChanges {
           return valor > 0 && this.seriesVisibles.length <= 10;
         },
 
-        color: '#344054',
+        color: () => this.darkMode ? '#F1F5F9' : '#344054',
         anchor: 'end',
         align: 'end',
         offset: 4,
@@ -250,7 +251,26 @@ export class OcupabilityProjectChart implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       const existeProyecto = this.datos?.series.some(
         serie => serie.nombre === this.proyectoActivo
@@ -455,3 +475,4 @@ export class OcupabilityProjectChart implements OnChanges {
     return valor.toLocaleString('es-PE');
   }
 }
+

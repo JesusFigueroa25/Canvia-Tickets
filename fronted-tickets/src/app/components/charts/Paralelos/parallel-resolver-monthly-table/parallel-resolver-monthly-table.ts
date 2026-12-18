@@ -9,6 +9,7 @@ import { construirFilasResolutores, FilaResolutorParalelo, nombreMesParalelo, or
   styleUrl: './parallel-resolver-monthly-table.css'
 })
 export class ParallelResolverMonthlyTable implements OnChanges {
+  @Input() darkMode = false;
   @Input() datos: readonly TicketsParallelResolverItem[] = [];
   @Input() desde: string | null = null;
   @Input() hasta: string | null = null;
@@ -92,3 +93,4 @@ export class ParallelResolverMonthlyTable implements OnChanges {
     this.cdr.markForCheck();
   }
 }
+

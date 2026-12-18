@@ -317,3 +317,95 @@
   }
 
 }
+
+/* ============================================================
+   CANVIA — KPI CRYSTAL | INTEGRACIÓN DE TEMAS HOME
+   ============================================================ */
+
+:host(.canvia-kpi-home) .kpi-card {
+  background:
+    radial-gradient(ellipse at 100% 0%,
+      var(--kpi-glow),
+      transparent 65%),
+    linear-gradient(145deg,
+      var(--home-kpi-bg-start, rgba(255, 255, 255, .98)),
+      var(--home-kpi-bg-end, rgba(255, 255, 255, .82)));
+
+  border-color: var(--home-kpi-border,
+      rgba(255, 255, 255, .95));
+
+  box-shadow: var(--home-kpi-shadow,
+      0 8px 24px rgba(0, 52, 33, .07),
+      0 2px 5px rgba(16, 24, 40, .03),
+      inset 0 0 0 1px rgba(22, 131, 91, .08));
+}
+
+:host(.canvia-kpi-home) .kpi-card.orange {
+  --kpi-icon-bg: var(--home-kpi-warning-bg,
+      var(--canvia-brand-orange-light, #FFF1E7));
+}
+
+:host(.canvia-kpi-home) .kpi-card .kpi-icon {
+  background: linear-gradient(145deg,
+      var(--home-kpi-icon-start, #FFFFFF),
+      var(--kpi-icon-bg));
+
+  box-shadow:
+    0 3px 10px var(--kpi-glow),
+    inset 0 0 0 1px var(--home-kpi-border, var(--kpi-edge));
+}
+
+:host(.canvia-kpi-home) .kpi-title {
+  color: var(--home-kpi-title, #344054);
+}
+
+:host(.canvia-kpi-home) .kpi-value {
+  color: var(--home-kpi-value, #102D25);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :host(.canvia-kpi-home) .kpi-card:hover {
+    box-shadow: var(--home-kpi-shadow-hover,
+        0 12px 28px rgba(0, 52, 33, .10),
+        0 4px 10px var(--kpi-glow));
+  }
+}
+
+/* CANVIA — modo oscuro reutilizable; activación mediante themeEnabled. */
+:host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled {
+  --kpi-theme-accent: #86EFAC;
+  --kpi-theme-icon: #15382B;
+  --kpi-theme-glow: rgba(22, 131, 91, .18);
+
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--kpi-theme-glow), transparent 70%),
+    linear-gradient(135deg, #1C2532, #19212D);
+  border-color: #354152;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+:host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled.orange {
+  --kpi-theme-accent: #FDBA74;
+  --kpi-theme-icon: #422C1D;
+  --kpi-theme-glow: rgba(255, 98, 15, .12);
+}
+
+:host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled .kpi-icon {
+  background: var(--kpi-theme-icon);
+  color: var(--kpi-theme-accent);
+}
+
+:host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled .kpi-title {
+  color: #94A3B8;
+}
+
+:host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled .kpi-value {
+  color: #F1F5F9;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :host-context([data-canvia-theme="dark"]) .kpi-card.kpi-theme-enabled:hover {
+    border-color: var(--kpi-theme-accent);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .24);
+  }
+}

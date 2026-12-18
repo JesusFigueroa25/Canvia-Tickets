@@ -1,4 +1,4 @@
-<div class="tickets-report-times-page">
+<div class="canvia-dark-page-ready canvia-tokens canvia-theme-surface tickets-report-times-page">
 
   <!-- CABECERA -->
   <header class="page-header canvia-page-hero">
@@ -41,6 +41,7 @@
     -->
 
     <!-- NAVEGACIÓN POR SECCIONES -->
+    <app-theme-toggle></app-theme-toggle>
     <nav class="canvia-hero-nav" aria-label="Navegación por secciones del dashboard">
 
       <button type="button" (click)="irASeccion('rt-resumen-ejecutivo')">
@@ -73,7 +74,7 @@
     role="status">
     No hay datos para exportar con los filtros aplicados.
   </p>
-  <div #reporteImagen class="report-export-stage" aria-hidden="true" inert *ngIf="datosReporte as datos">
+  <div #reporteImagen class="report-export-stage canvia-tokens" aria-hidden="true" inert *ngIf="datosReporte as datos">
     <app-tickets-report-times-report [datos]="datos" (renderizado)="confirmarRenderReporte($event)"
       (errorRenderizado)="fallarRenderReporte($event)"></app-tickets-report-times-report>
   </div>
@@ -89,10 +90,10 @@
         <div class="filter-field">
           <label>Desde</label>
           <mat-form-field appearance="outline"
-            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
             <input matInput [matDatepicker]="pickerDesde" formControlName="desde" placeholder="Seleccionar fecha" />
             <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
-            <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+            <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
             <mat-error *ngIf="filtrosForm.get('desde')?.hasError('required')">
               Este campo es obligatorio.
             </mat-error>
@@ -104,12 +105,12 @@
           <label>Hasta</label>
 
           <mat-form-field appearance="outline"
-            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
             <input matInput [matDatepicker]="pickerHasta" formControlName="hasta" placeholder="Seleccionar fecha" />
 
             <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
 
-            <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+            <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
 
             <mat-error *ngIf="filtrosForm.get('hasta')?.hasError('required')">
               Este campo es obligatorio.
@@ -124,10 +125,10 @@
       <div class="filter-field">
         <label>Grupo Resolutor</label>
 
-        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
           <mat-select formControlName="grupo_resolutor" placeholder="Todos los grupos"
             (selectionChange)="cambiarGrupoResolutor($event.value)"
-            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+            panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-option [value]="null">
               Todos los grupos
             </mat-option>
@@ -145,10 +146,10 @@
       <div class="filter-field project-filter">
         <label>Proyectos del análisis detallado</label>
 
-        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
+        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
 
           <mat-select formControlName="proyectos" multiple placeholder="Seleccionar proyectos"
-            panelClass="report-times-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel"
+            panelClass="report-times-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface"
             (openedChange)="alAbrirComboProyecto($event)" (selectionChange)="cambiarSeleccionProyectos($event.value)">
 
             <mat-select-trigger>
@@ -220,12 +221,12 @@
           <span class="canvia-filter-placeholder"></span>
         </div>
 
-        <button mat-button type="button" class="clear-button" (click)="limpiarFiltros()">
+        <button mat-button type="button" class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface" (click)="limpiarFiltros()">
           <mat-icon>restart_alt</mat-icon>
           Limpiar
         </button>
 
-        <button mat-flat-button type="submit" class="apply-button" [disabled]="
+        <button mat-flat-button type="submit" class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface" [disabled]="
             !filtrosListos ||
             cargandoFiltros ||
             filtrosForm.invalid ||
@@ -258,7 +259,7 @@
   </section>
 
   <!-- INDICADORES -->
-  <section class="kpis-section canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
+  <section class="kpis-section canvia-tokens canvia-theme-surface" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
     aria-hidden="true">
     <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
         class="canvia-skeleton__block canvia-skeleton__icon"></span>
@@ -295,32 +296,32 @@
   <section class="kpis-section" *ngIf="kpis">
 
     <!-- TOTAL TICKETS -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Tickets" [valor]="kpis.total_tickets"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total de Tickets" [valor]="kpis.total_tickets"
       icono="confirmation_number" color="orange">
     </app-kpi-card>
 
     <!-- HORAS TOTALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Tiempo Total Registrado"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Tiempo Total Registrado"
       [valor]="formatearTiempo(kpis.segundos_totales, kpis.horas_totales)" icono="schedule" color="green">
     </app-kpi-card>
 
     <!-- TOTAL PROYECTOS -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total de Proyectos" [valor]="kpis.total_proyectos"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total de Proyectos" [valor]="kpis.total_proyectos"
       icono="business" color="green">
     </app-kpi-card>
 
     <!-- TOTAL RESOLUTORES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Resolutores" [valor]="kpis.total_resolutores"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total Resolutores" [valor]="kpis.total_resolutores"
       icono="groups" color="orange">
     </app-kpi-card>
 
     <!-- PROMEDIO DE HORAS MENSUALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tiempo/Mes"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Promedio Tiempo/Mes"
       [valor]="formatearTiempo(kpis.promedio_segundos,kpis.promedio_horas)" icono="access_time" color="green">
     </app-kpi-card>
 
     <!-- PROMEDIO DE TICKETS MENSUALES -->
-    <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Promedio Tickets/Mes"
+    <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Promedio Tickets/Mes"
       [valor]="formatearDecimal(kpis.promedio_tickets)" icono="analytics" color="orange">
     </app-kpi-card>
 
@@ -366,8 +367,8 @@
       </mat-icon>
     </button>
 
-    <div class="chart-card canvia-extension-host canvia-chart-v2">
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+    <div class="chart-card canvia-extension-host canvia-chart-v2 canvia-chart-theme">
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
         *ngIf="(cargandoFiltros) || (cargandoVolumenMensual && !errorVolumen)">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -487,7 +488,7 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
         *ngIf="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -499,7 +500,7 @@
                 class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-resolver-chart [datos]="datosGraficoResolutores" [cargando]="cargandoGraficoResolutores"
+      </div><app-report-times-resolver-chart [darkMode]="darkMode" [datos]="datosGraficoResolutores" [cargando]="cargandoGraficoResolutores"
         [error]="errorGraficoResolutores"
         [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))"
         [attr.inert]="((cargandoFiltros) || ((cargandoGraficoResolutores) && !(errorGraficoResolutores))) ? '' : null"></app-report-times-resolver-chart>
@@ -525,7 +526,7 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
         *ngIf="(cargandoFiltros) || ((cargandoMatrizResolutores) && !(errorMatrizResolutores))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -542,7 +543,7 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-resolver-table [datos]="datosMatrizResolutores" [cargando]="cargandoMatrizResolutores"
+      </div><app-report-times-resolver-table [darkMode]="darkMode" [datos]="datosMatrizResolutores" [cargando]="cargandoMatrizResolutores"
         [error]="errorMatrizResolutores"
         (detalleResolutor)="abrirExploradorInformes($event)"
         (detallePeriodoResolutor)="abrirExploradorInformes($event.resolutor, $event.periodo)"
@@ -588,7 +589,7 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface"
         *ngIf="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--chart"><span
@@ -600,7 +601,7 @@
                 class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-project-chart [datos]="datosGraficoProyectos" [cargando]="cargandoGraficoProyectos"
+      </div><app-report-times-project-chart [darkMode]="darkMode" [datos]="datosGraficoProyectos" [cargando]="cargandoGraficoProyectos"
         [error]="errorGraficoProyectos"
         [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))"
         [attr.inert]="((cargandoFiltros) || ((cargandoGraficoProyectos) && !(errorGraficoProyectos))) ? '' : null"></app-report-times-project-chart>
@@ -626,7 +627,7 @@
         </mat-icon>
       </button>
 
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
         *ngIf="(cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table"><span
@@ -643,7 +644,7 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-report-times-project-table [datos]="datosMatrizProyectos" [cargando]="cargandoMatrizProyectos"
+      </div><app-report-times-project-table [darkMode]="darkMode" [datos]="datosMatrizProyectos" [cargando]="cargandoMatrizProyectos"
         [error]="errorMatrizProyectos"
         [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))"
         [attr.inert]="((cargandoFiltros) || ((cargandoMatrizProyectos) && !(errorMatrizProyectos))) ? '' : null"></app-report-times-project-table>
@@ -654,4 +655,5 @@
 
 
 </div>
+
 

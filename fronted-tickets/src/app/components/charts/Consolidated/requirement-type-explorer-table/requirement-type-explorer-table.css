@@ -7,9 +7,9 @@
 
   --orange: #FF620F;
   --green: #16835B;
-  --text: #102D25;
-  --muted: #667085;
-  --border: #D8E8DF;
+  --text: light-dark(#102D25, #F1F5F9);
+  --muted: light-dark(#667085, #94A3B8);
+  --border: light-dark(#D8E8DF, #354152);
 }
 
 .table-card {
@@ -22,13 +22,13 @@
   padding: 22px 24px;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, .97),
-    rgba(251, 254, 252, .89)
+    light-dark(rgba(255, 255, 255, .97), rgba(28, 37, 50, .97)),
+    light-dark(rgba(251, 254, 252, .89), rgba(28, 37, 50, .89))
   );
-  border: 1px solid #FFFFFF;
+  border: 1px solid light-dark(#FFFFFF, #354152);
   border-radius: 24px;
   box-shadow:
-    0 10px 30px rgba(0, 52, 33, .07),
+    0 10px 30px light-dark(rgba(0, 52, 33, .07), rgba(0, 0, 0, .18)),
     inset 0 0 0 1px rgba(22, 131, 91, .08);
 }
 
@@ -84,7 +84,7 @@
 }
 
 :host ::ng-deep .search-field .mat-mdc-text-field-wrapper {
-  background: #FFFFFF;
+  background: light-dark(#FFFFFF, #1C2532);
   border-radius: 10px;
 }
 
@@ -95,7 +95,7 @@
 }
 
 :host ::ng-deep .search-field .mat-mdc-form-field-icon-prefix {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
 }
 
 .action-button,
@@ -106,10 +106,10 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid #A8DCC2;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
   border-radius: 10px;
-  background: #F2FCF5;
-  color: #12633F;
+  background: light-dark(#F2FCF5, #18352D);
+  color: light-dark(#12633F, #63B891);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -124,7 +124,7 @@
 
 .action-button:hover:not(:disabled),
 .table-expand-btn:hover {
-  background: #D1FAE5;
+  background: light-dark(#D1FAE5, #314A3F);
 }
 
 .action-button:disabled {
@@ -153,16 +153,16 @@
   padding: 7px 11px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #F7F9FB;
-  color: #475467;
+  background: light-dark(#F7F9FB, #253142);
+  color: light-dark(#475467, #94A3B8);
   font-size: 11px;
   font-weight: 600;
 }
 
 .selected-pill {
-  background: #E7F5EC;
-  color: #12633F;
-  border-color: #A8DCC2;
+  background: light-dark(#E7F5EC, #18352D);
+  color: light-dark(#12633F, #63B891);
+  border-color: light-dark(#A8DCC2, #40594F);
 }
 
 .selected-types {
@@ -177,10 +177,10 @@
   align-items: center;
   gap: 5px;
   padding: 5px 9px;
-  border: 1px solid #A8DCC2;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
   border-radius: 12px;
-  background: #E7F5EC;
-  color: #12633F;
+  background: light-dark(#E7F5EC, #18352D);
+  color: light-dark(#12633F, #63B891);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -203,9 +203,9 @@
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #FFFFFF;
+  background: light-dark(#FFFFFF, #1C2532);
   scrollbar-width: thin;
-  scrollbar-color: #A8DCC2 #F3F8F5;
+  scrollbar-color: light-dark(#A8DCC2, #40594F) light-dark(#F3F8F5, #1C2532);
 }
 
 .table-container[hidden] {
@@ -214,13 +214,13 @@
 
 .compact-table {
   width: 100%;
-  background: #FFFFFF;
+  background: light-dark(#FFFFFF, #1C2532);
 }
 
 th.mat-mdc-header-cell {
   height: 44px;
-  background: #E7F3ED;
-  color: #12633F;
+  background: light-dark(#E7F3ED, #18352D);
+  color: light-dark(#12633F, #63B891);
   font-size: 12px;
   font-weight: 650;
 }
@@ -228,8 +228,8 @@ th.mat-mdc-header-cell {
 td.mat-mdc-cell {
   height: 44px;
   padding: 12px 14px;
-  border-bottom: 1px solid #E5EEE9;
-  color: #344054;
+  border-bottom: 1px solid light-dark(#E5EEE9, #354152);
+  color: light-dark(#344054, #CBD5E1);
   font-size: 12px;
 }
 
@@ -255,12 +255,12 @@ td.mat-mdc-cell {
 }
 
 th.mat-column-cantidad {
-  background: #D5EBDF;
+  background: light-dark(#D5EBDF, #314A3F);
 }
 
 td.mat-column-cantidad {
-  background: #F4FAF6;
-  color: #16835B;
+  background: light-dark(#F4FAF6, #253142);
+  color: light-dark(#16835B, #63B891);
   font-weight: 700;
 }
 
@@ -283,16 +283,16 @@ td.mat-column-cantidad {
 }
 
 .type-row:hover td {
-  background: #F0FAF5;
+  background: light-dark(#F0FAF5, #253142);
 }
 
 .row-selected td,
 .row-selected:hover td {
-  background: #DCEFE5;
+  background: light-dark(#DCEFE5, #314A3F);
 }
 
 .row-selected .type-cell {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   font-weight: 650;
 }
 
@@ -316,12 +316,12 @@ td.mat-column-cantidad {
 }
 
 .error-message {
-  color: #B42318;
+  color: light-dark(#B42318, #FDA4AF);
 }
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid #12633F;
+  outline: 2px solid light-dark(#12633F, #63B891);
   outline-offset: 2px;
 }
 
@@ -340,7 +340,7 @@ mat-paginator {
 :host-context(:fullscreen) .table-card {
   height: 100%;
   min-height: 0;
-  background: #FFFFFF;
+  background: light-dark(#FFFFFF, #1C2532);
 }
 
 :host-context(:fullscreen) .table-container {
@@ -368,4 +368,26 @@ mat-paginator {
   .mat-column-cantidad {
     width: 80px;
   }
+}
+
+/* Tema local opt-in: las instancias de otros módulos y reportes permanecen claras. */
+:host {
+  color-scheme: light;
+}
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
+  color-scheme: dark;
+}
+
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
+  color: #F1F5F9;
+}
+
+::ng-deep html[data-canvia-theme="dark"]:has(app-requirement-type-explorer-table .canvia-shared-theme mat-paginator mat-select[aria-expanded="true"]) .mat-mdc-paginator-panel {
+  --mat-select-panel-background-color: #1C2532;
+  --mat-option-label-text-color: #F1F5F9;
+  --mat-option-hover-state-layer-color: #253142;
+  --mat-option-selected-state-label-text-color: #63B891;
+  --mat-option-selected-state-layer-color: #18352D;
+  color-scheme: dark;
+  background-color: #1C2532;
 }

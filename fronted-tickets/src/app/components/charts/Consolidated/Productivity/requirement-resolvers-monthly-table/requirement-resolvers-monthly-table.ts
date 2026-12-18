@@ -32,6 +32,7 @@ interface FilaMatrizDotacion {
   styleUrl: './requirement-resolvers-monthly-table.css'
 })
 export class RequirementResolversMonthlyTable implements OnChanges {
+  @Input() darkMode = false;
 
   @Input() datos: RequirementDotacionTabla | null = null;
   @Input() periodosDisponibles: string[] = [];
@@ -67,6 +68,7 @@ export class RequirementResolversMonthlyTable implements OnChanges {
 
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (
       changes['datos'] ||
       changes['periodosDisponibles']
@@ -570,3 +572,4 @@ export class RequirementResolversMonthlyTable implements OnChanges {
 
 
 }
+

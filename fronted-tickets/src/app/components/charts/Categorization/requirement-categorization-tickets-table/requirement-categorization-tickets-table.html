@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
 
   <div class="table-header">
 
@@ -26,7 +26,7 @@
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los tickets" [value]="ticketIdSeleccionado"
+      <mat-select [panelClass]="darkMode ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface' : 'daily-report-project-panel canvia-tokens canvia-filter-panel'" placeholder="Todos los tickets" [value]="ticketIdSeleccionado"
         (openedChange)="abrirComboTickets($event)" (selectionChange)="seleccionarTicketDesdeCombo($event.value)">
 
         <mat-select-trigger>
@@ -230,7 +230,7 @@
     <p>No se encontraron tickets auditados.</p>
   </div>
 
-  <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="datos.page - 1"
+  <mat-paginator [class.canvia-material-dark]="darkMode" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="datos.page - 1"
     [pageSize]="datos.page_size" [pageSizeOptions]="[10, 25, 50, 100]" [disabled]="cargando"
     (page)="cambiarPagina($event)" showFirstLastButtons>
   </mat-paginator>
@@ -239,7 +239,7 @@
 </section> <!-- CIERRE DE table-card -->
 
 <!-- VENTANA EMERGENTE DEL DETALLE -->
-<div class="ticket-modal-backdrop" *ngIf="ticketSeleccionado as ticket" (click)="cerrarDetalle()">
+<div class="ticket-modal-backdrop" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" *ngIf="ticketSeleccionado as ticket" (click)="cerrarDetalle()">
 
   <section class="detail-panel ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
     (click)="$event.stopPropagation()">
@@ -364,3 +364,5 @@
   </section>
 
 </div>
+
+

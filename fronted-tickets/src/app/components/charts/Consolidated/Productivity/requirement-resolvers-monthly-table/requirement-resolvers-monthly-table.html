@@ -1,4 +1,4 @@
-<article class="table-card canvia-table-v3">
+<article class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
 
   <!-- ENCABEZADO -->
   <header class="table-header">
@@ -324,7 +324,7 @@
 
 <!-- MODAL DE DETALLE POR RESOLUTOR -->
 <dialog #detalleDialog class="resolvers-dialog" aria-label="Detalle mensual del resolutor"
-  (click)="cerrarDialogoSiBackdrop($event)" (close)="filaDetalle = null">
+  (click)="cerrarDialogoSiBackdrop($event)" (close)="filaDetalle = null" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
 
   <div class="dialog-content" *ngIf="filaDetalle as fila">
 

@@ -1,4 +1,8 @@
-<section class="chart-card canvia-chart-v2" [ngClass]="{'chart-card-consolidado': modo === 'consolidado'}">
+<section class="chart-card canvia-chart-v2"
+    [class.canvia-shared-theme]="darkMode"
+    [class.canvia-tokens]="darkMode"
+    [class.canvia-theme-surface]="darkMode"
+    [class.canvia-chart-theme]="darkMode" [ngClass]="{'chart-card-consolidado': modo === 'consolidado'}">
 
     <div class="chart-header canvia-chart-header-v2">
         <div>
@@ -60,3 +64,4 @@
     </div>
 
 </section>
+

@@ -9,10 +9,10 @@
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #e5e9ee;
+  background: light-dark(#ffffff, #1C2532);
+  border: 1px solid light-dark(#e5e9ee, #354152);
   border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(16, 24, 40, 0.035);
+  box-shadow: 0 3px 12px light-dark(rgba(16, 24, 40, 0.035), rgba(0, 0, 0, .18));
 }
 
 /* HEADER */
@@ -30,14 +30,14 @@
 
 .chart-title h2 {
   margin: 0;
-  color: #101828;
+  color: light-dark(#101828, #F1F5F9);
   font-size: 17px;
   font-weight: 700;
 }
 
 .chart-title p {
   margin: 5px 0 0;
-  color: #667085;
+  color: light-dark(#667085, #94A3B8);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -50,14 +50,14 @@
   flex-wrap: wrap;
   gap: 12px 22px;
   padding: 15px 20px 10px;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid light-dark(#f1f3f5, #354152);
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 11px;
   font-weight: 600;
 }
@@ -77,7 +77,7 @@
   overflow-y: hidden;
   padding: 15px 16px 20px;
   scrollbar-width: thin;
-  scrollbar-color: #cdd5df transparent;
+  scrollbar-color: light-dark(#cdd5df, #475569) transparent;
 }
 
 .chart-content {
@@ -111,8 +111,8 @@
   align-items: center;
   gap: 8px;
   padding: 9px 20px;
-  color: #667085;
-  background: #f7f9fb;
+  color: light-dark(#667085, #94A3B8);
+  background: light-dark(#f7f9fb, #253142);
   font-size: 12px;
 }
 
@@ -120,7 +120,7 @@
   width: 18px;
   height: 18px;
   font-size: 18px;
-  color: #ff620f;
+  color: light-dark(#ff620f, #FDBA74);
 }
 
 /* SIN RESULTADOS */
@@ -132,7 +132,7 @@
   gap: 10px;
   min-height: 200px;
   padding: 24px;
-  color: #98a2b3;
+  color: light-dark(#98a2b3, #94A3B8);
   font-size: 12px;
   text-align: center;
 }
@@ -191,7 +191,7 @@
 }
 
 .resolver-limit-control label {
-  color: #667085;
+  color: light-dark(#667085, #94A3B8);
   font-size: 12px;
   font-weight: 600;
 }
@@ -200,10 +200,10 @@
   min-width: 100px;
   min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid #D0D5DD;
+  border: 1px solid light-dark(#D0D5DD, #718096);
   border-radius: 8px;
-  background: #FFFFFF;
-  color: #344054;
+  background: light-dark(#FFFFFF, #1C2532);
+  color: light-dark(#344054, #CBD5E1);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -223,9 +223,9 @@
 
 /* CANVIA Aurora Soft — Fase 2.8.1. Estilos locales; geometría y lógica existentes. */
 .chart-card {
-  background: var(--canvia-surface-card-translucent, rgba(255, 255, 255, .94));
-  border-color: var(--canvia-border-default, #E5E9EE);
-  box-shadow: var(--canvia-elevation-1, 0 2px 8px rgba(16, 24, 40, .06));
+  background: var(--canvia-surface-card-translucent, light-dark(rgba(255, 255, 255, .94), rgba(28, 37, 50, .94)));
+  border-color: var(--canvia-border-default, light-dark(#E5E9EE, #354152));
+  box-shadow: var(--canvia-elevation-1, 0 2px 8px light-dark(rgba(16, 24, 40, .06), rgba(0, 0, 0, .18)));
 }
 
 .chart-card:not(:fullscreen) {
@@ -234,14 +234,14 @@
 
 .chart-card .chart-header h2,
 .chart-card .chart-header h3 {
-  color: var(--canvia-text-primary, #101828);
+  color: var(--canvia-text-primary, light-dark(#101828, #F1F5F9));
   font-size: var(--canvia-font-size-card-title, 18px);
   font-weight: var(--canvia-font-weight-card-title, 600);
   overflow-wrap: anywhere;
 }
 
 .chart-card .chart-header p:not(.selection-hint) {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 
@@ -258,31 +258,31 @@
 }
 
 .chart-card .no-data {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 
 .chart-card .no-data p {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 
 .chart-card select {
-  border-color: var(--canvia-border-control, #98A2B3);
+  border-color: var(--canvia-border-control, light-dark(#98A2B3, #718096));
   border-radius: var(--canvia-radius-md, 12px);
-  background-color: var(--canvia-surface-card, #FFFFFF);
-  color: var(--canvia-text-primary, #101828);
+  background-color: var(--canvia-surface-card, light-dark(#FFFFFF, #1C2532));
+  color: var(--canvia-text-primary, light-dark(#101828, #F1F5F9));
   font-size: 13px;
   max-width: 100%;
   transition: border-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1)), background-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
 .chart-card select:hover:not(:disabled) {
-  border-color: var(--canvia-text-brand, #12633F);
+  border-color: var(--canvia-text-brand, light-dark(#12633F, #63B891));
 }
 
 .chart-card select:focus-visible {
-  outline: 2px solid var(--canvia-focus, #12633F);
+  outline: 2px solid var(--canvia-focus, light-dark(#12633F, #63B891));
   outline-offset: 2px;
 }
 
@@ -295,10 +295,10 @@
 /* CANVIA — Aurora Futuristic Light V3 | Fase 2.8.1
    Superficie cristalina y cabecera abierta. Alcance: solo tarjetas de gráficos marcadas V2. */
 .canvia-chart-v2:not(:fullscreen) {
-  background: linear-gradient(145deg, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .84) 58%, rgba(248, 255, 251, .78) 100%);
-  border: 1px solid rgba(255, 255, 255, .95);
+  background: linear-gradient(145deg, light-dark(rgba(255, 255, 255, .96), rgba(28, 37, 50, .96)) 0%, light-dark(rgba(255, 255, 255, .84), rgba(28, 37, 50, .84)) 58%, light-dark(rgba(248, 255, 251, .78), rgba(25, 33, 45, .78)) 100%);
+  border: 1px solid light-dark(rgba(255, 255, 255, .95), #354152);
   border-radius: 24px;
-  box-shadow: 0 10px 30px rgba(0, 52, 33, .075), 0 2px 5px rgba(16, 24, 40, .035), inset 0 0 0 1px rgba(22, 131, 91, .07);
+  box-shadow: 0 10px 30px light-dark(rgba(0, 52, 33, .075), rgba(0, 0, 0, .18)), 0 2px 5px light-dark(rgba(16, 24, 40, .035), rgba(0, 0, 0, .18)), inset 0 0 0 1px rgba(22, 131, 91, .07);
 }
 
 .canvia-chart-v2 .canvia-chart-header-v2 {
@@ -313,7 +313,7 @@
 }
 
 .canvia-chart-v2 .canvia-chart-header-v2 :is(h2, h3) {
-  color: #102D25;
+  color: light-dark(#102D25, #F1F5F9);
   font-size: 18px;
   font-weight: 650;
   line-height: 1.35;
@@ -322,60 +322,60 @@
 }
 
 .canvia-chart-v2 .canvia-chart-header-v2 p:not(.selection-hint) {
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .canvia-chart-v2 .canvia-chart-header-v2 .header-icon {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   background: transparent;
   border-radius: 0;
 }
 
 .canvia-chart-v2 :is(.legend-item, .legend-chip) {
   border-radius: 999px;
-  background-color: rgba(232, 246, 238, .55);
-  color: #344054;
+  background-color: light-dark(rgba(232, 246, 238, .55), rgba(24, 53, 45, .55));
+  color: light-dark(#344054, #CBD5E1);
 }
 
 .canvia-chart-v2 :is(.legend-dot, .legend-color, .legend-swatch) {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 3px rgba(22, 131, 91, .10);
+  box-shadow: 0 0 0 2px light-dark(rgba(255, 255, 255, .9), #354152), 0 0 0 3px rgba(22, 131, 91, .10);
 }
 
 .canvia-chart-v2 select:not(:disabled) {
-  color: #12633F;
-  border-color: #98A2B3;
+  color: light-dark(#12633F, #63B891);
+  border-color: light-dark(#98A2B3, #718096);
   border-radius: 12px;
-  background-color: rgba(255, 255, 255, .96);
+  background-color: light-dark(rgba(255, 255, 255, .96), rgba(28, 37, 50, .96));
   accent-color: #16835B;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .canvia-chart-v2 select:not(:disabled):hover {
-  border-color: #12633F;
+  border-color: light-dark(#12633F, #63B891);
 }
 
 .canvia-chart-v2 :is(select, button, input):focus-visible {
-  outline: 2px solid #12633F;
+  outline: 2px solid light-dark(#12633F, #63B891);
   outline-offset: 2px;
 }
 
 .canvia-chart-v2 :is(.chart-expand-btn, .monthly-report-expand-btn, .parallel-expand-btn, .project-expand-btn):not(:disabled) {
-  color: #12633F;
-  background: #EAF7EF;
-  border-color: #B7DCCA;
+  color: light-dark(#12633F, #63B891);
+  background: light-dark(#EAF7EF, #18352D);
+  border-color: light-dark(#B7DCCA, #40594F);
   border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 52, 33, .06);
+  box-shadow: 0 2px 6px light-dark(rgba(0, 52, 33, .06), rgba(0, 0, 0, .18));
 }
 
 .canvia-chart-v2 :is(.chart-expand-btn, .monthly-report-expand-btn, .parallel-expand-btn, .project-expand-btn):hover:not(:disabled) {
-  background: #D1FAE5;
-  border-color: #12633F;
+  background: light-dark(#D1FAE5, #314A3F);
+  border-color: light-dark(#12633F, #63B891);
 }
 
 .canvia-chart-v2 :is(.chart-scroll, .chart-viewport, .chart-container, .monthly-report-chart) {
-  scrollbar-color: #A8DCC2 transparent;
+  scrollbar-color: light-dark(#A8DCC2, #40594F) transparent;
   scrollbar-width: thin;
 }
 
@@ -397,13 +397,13 @@
 }
 
 .canvia-chart-v2 .donut-center strong {
-  color: #003421;
+  color: light-dark(#003421, #F1F5F9);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.035em;
 }
 
 .canvia-chart-v2 :is(.empty-state, .chart-empty, .monthly-report-empty) {
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
 }
 
 @media (max-width: 768px) {
@@ -445,14 +445,14 @@
   font-size: 18px;
   font-weight: 650;
   line-height: 1.35;
-  color: #102D25;
+  color: light-dark(#102D25, #F1F5F9);
 }
 
 .canvia-chart-v2 .chart-title p {
   margin: 6px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
 }
 
 /* Selector Top de resolutores */
@@ -469,7 +469,7 @@
 .canvia-chart-v2 .resolver-limit-control label {
   font-size: 12px;
   font-weight: 600;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   white-space: nowrap;
 }
 
@@ -478,10 +478,10 @@
   min-width: 110px;
   min-height: 38px;
   padding: 8px 12px;
-  border: 1px solid #B7DCCA;
+  border: 1px solid light-dark(#B7DCCA, #40594F);
   border-radius: 12px;
-  background-color: #FFFFFF;
-  color: #12633F;
+  background-color: light-dark(#FFFFFF, #1C2532);
+  color: light-dark(#12633F, #63B891);
   font-size: 13px;
   font-weight: 600;
   box-sizing: border-box;
@@ -517,4 +517,12 @@
   .canvia-chart-v2 .chart-title p {
     font-size: 12px;
   }
+}
+
+/* Ámbito opt-in: los consumidores que aún no se migraron mantienen su tema claro. */
+:host {
+  color-scheme: light;
+}
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
+  color-scheme: dark;
 }

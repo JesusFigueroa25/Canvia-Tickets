@@ -1,4 +1,4 @@
-<section #visorPantallaCompleta class="explorer-dialog canvia-table-v3" role="region"
+<section #visorPantallaCompleta class="explorer-dialog canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark" role="region"
   aria-label="Explorador de intervenciones de informes mensuales" [attr.aria-busy]="cargando">
 
   <header class="explorer-header">
@@ -151,7 +151,7 @@
   <footer class="explorer-footer">
     <span>Una fila por Ticket ID. El tiempo incluye todas sus intervenciones filtradas. La paginación se aplica por
       tickets distintos.</span>
-    <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
+    <mat-paginator class="canvia-material-dark canvia-tokens canvia-theme-surface" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
       [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" [disabled]="cargando" showFirstLastButtons>
     </mat-paginator>
   </footer>
@@ -160,7 +160,7 @@
 
 <!-- Segundo modal: se declara en el mismo componente y no altera el backend. -->
 <ng-template #modalIntervenciones>
-  <section *ngIf="ticketSeleccionado as ticket" class="interventions-modal"
+  <section *ngIf="ticketSeleccionado as ticket" class="interventions-modal canvia-tokens canvia-theme-surface canvia-material-dark"
     [attr.aria-label]="'Intervenciones del ticket ' + ticket.Ticket_ID">
 
     <header class="interventions-modal-header">
@@ -303,3 +303,4 @@
     </section>
   </section>
 </ng-template>
+

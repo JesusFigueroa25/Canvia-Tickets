@@ -1,4 +1,7 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3"
+    [class.canvia-shared-theme]="darkMode"
+    [class.canvia-tokens]="darkMode"
+    [class.canvia-theme-surface]="darkMode">
 
     <!-- HEADER -->
     <div class="table-header">
@@ -18,11 +21,14 @@
             </button>
 
             <!-- SELECTOR DE RESOLUTORES -->
-            <mat-form-field appearance="outline" class="resolver-select-field canvia-tokens canvia-material-project">
+            <mat-form-field appearance="outline" class="resolver-select-field canvia-tokens canvia-material-project"
+                [class.canvia-theme-surface]="darkMode" [class.canvia-material-dark]="darkMode">
 
                 <mat-icon matPrefix>search</mat-icon>
 
-                <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los resolutores" [value]="resolutorSeleccionado" [disabled]="cargando"
+                <mat-select [panelClass]="darkMode
+                    ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-theme-surface canvia-material-dark'
+                    : 'daily-report-project-panel canvia-tokens canvia-filter-panel'" placeholder="Todos los resolutores" [value]="resolutorSeleccionado" [disabled]="cargando"
                     (openedChange)="abrirComboResolutor($event)" (selectionChange)="seleccionarResolutor($event.value)">
 
                     <!-- BUSCADOR -->
@@ -80,7 +86,7 @@
     <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila (no cumplimiento).</span></div>
 <div class="table-container">
 
-        <table mat-table [dataSource]="datos?.resolutores ?? []" class="performance-table">
+        <table mat-table [class.canvia-material-dark]="darkMode" [dataSource]="datos?.resolutores ?? []" class="performance-table">
 
             <!-- RESOLUTOR -->
             <ng-container matColumnDef="nombre_resolutor">
@@ -173,7 +179,7 @@
     </div>
 
     <!-- PAGINACIÓN DEL BACKEND -->
-    <mat-paginator *ngIf="datos && datos.total_resolutores > 0" [length]="datos.total_resolutores"
+    <mat-paginator [class.canvia-material-dark]="darkMode" *ngIf="datos && datos.total_resolutores > 0" [length]="datos.total_resolutores"
         [pageIndex]="datos.pagina - 1" [pageSize]="datos.tamano" [pageSizeOptions]="[5, 10, 20, 50, 100]"
         [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons>
     </mat-paginator>

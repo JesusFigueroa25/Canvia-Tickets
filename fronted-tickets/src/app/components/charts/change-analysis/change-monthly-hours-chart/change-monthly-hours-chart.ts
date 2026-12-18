@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -28,7 +29,7 @@ export class ChangeMonthlyHoursChart implements OnChanges {
 
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private readonly chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     animation: { duration: 250 },
@@ -39,7 +40,7 @@ export class ChangeMonthlyHoursChart implements OnChanges {
       datalabels: {
         display: contexto => Number(contexto.dataset.data[contexto.dataIndex] ?? 0) > 0,
         anchor: 'end', align: 'end', offset: 4, clamp: true, clip: false,
-        color: '#344054', font: { size: 10, weight: 'bold' },
+        color: () => this.darkMode ? '#F1F5F9' : '#344054', font: { size: 10, weight: 'bold' },
         formatter: (valor: number) => `${this.horas(valor)} h`
       },
       tooltip: {
@@ -86,6 +87,24 @@ export class ChangeMonthlyHoursChart implements OnChanges {
       }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos']) this.actualizarGrafico();
@@ -152,5 +171,3 @@ export class ChangeMonthlyHoursChart implements OnChanges {
     };
   }
 }
-
-

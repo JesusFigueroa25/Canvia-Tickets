@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -91,7 +92,7 @@ export class ResolverMonthlyTickets implements OnChanges {
 
       ctx.save();
 
-      ctx.fillStyle = '#475467';
+      ctx.fillStyle = this.darkMode ? '#CBD5E1' : '#475467';
       ctx.font = '11px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -134,7 +135,7 @@ export class ResolverMonthlyTickets implements OnChanges {
   ];
 
   // CONFIGURACIÓN CHART.JS
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
 
     indexAxis: 'x',
     responsive: true,
@@ -342,7 +343,7 @@ export class ResolverMonthlyTickets implements OnChanges {
         align: 'end',
         offset: 3,
         clamp: true,
-        color: '#344054',
+        color: () => this.darkMode ? '#F1F5F9' : '#344054',
 
         font: {
           size: 10,
@@ -369,6 +370,24 @@ export class ResolverMonthlyTickets implements OnChanges {
       }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   // DETECTAR CAMBIOS
   ngOnChanges(changes: SimpleChanges): void {
@@ -564,8 +583,8 @@ export class ResolverMonthlyTickets implements OnChanges {
   // ESPACIO PARA NOMBRES DE RESOLUTORES
   private actualizarEspacioInferior(): void {
 
-    this.chartOptions = {
-      ...this.chartOptions,
+    this.chartOptionsLight = {
+      ...this.chartOptionsLight,
 
       layout: {
         padding: {
@@ -576,6 +595,7 @@ export class ResolverMonthlyTickets implements OnChanges {
         }
       }
     };
+    this.actualizarTema();
   }
 
   // DIVIDIR NOMBRE PARA EJE X
@@ -676,5 +696,3 @@ export class ResolverMonthlyTickets implements OnChanges {
     ];
   }
 }
-
-

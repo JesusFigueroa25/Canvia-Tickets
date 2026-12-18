@@ -9,6 +9,7 @@ import { catalogoProyectos, construirFilasProyectos, FilaProyectoParalelo, nombr
   styleUrl: './parallel-project-monthly-table.css'
 })
 export class ParallelProjectMonthlyTable implements OnChanges {
+  @Input() darkMode = false;
   @Input() datos: readonly TicketsParallelProjectItem[] = [];
   @Input() desde: string | null = null;
   @Input() hasta: string | null = null;
@@ -105,3 +106,4 @@ export class ParallelProjectMonthlyTable implements OnChanges {
     this.cdr.markForCheck();
   }
 }
+

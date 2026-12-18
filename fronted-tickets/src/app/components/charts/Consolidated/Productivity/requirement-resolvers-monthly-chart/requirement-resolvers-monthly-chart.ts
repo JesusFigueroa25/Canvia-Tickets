@@ -1,5 +1,6 @@
+import { withCanviaChartTheme } from '../../../chart-theme';
 import { auroraSoftChart } from '../../../aurora-soft-chart';
-import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild, SimpleChanges } from '@angular/core';
 import type { Plugin } from 'chart.js';
 import Chart from 'chart.js/auto';
 import type { ChartDataset, ChartOptions } from 'chart.js';
@@ -30,6 +31,25 @@ export class RequirementResolversMonthlyChart
   proyectoActivo = '';
 
   private chart: Chart<'bar', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+  private darkTheme = false;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    if (this.chart) {
+      queueMicrotask(() => {
+        if (!this.chart || this.darkTheme !== value) return;
+        this.chart.options = withCanviaChartTheme(this.chartOptionsLight, value);
+        this.chart.update('none');
+      });
+    }
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
 
   readonly colores = [
     '#FF620F',
@@ -55,7 +75,8 @@ export class RequirementResolversMonthlyChart
     this.crearGrafico();
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes && Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (
       this.proyectoActivo &&
       !this.datos?.proyectos.some(
@@ -272,6 +293,7 @@ export class RequirementResolversMonthlyChart
       }
     };
 
+    this.chartOptionsLight = opciones;
     this.chart = new Chart<'bar', number[], string>(
       this.resolversCanvas.nativeElement,
       {
@@ -282,7 +304,7 @@ export class RequirementResolversMonthlyChart
           datasets: []
         },
 
-        options: opciones,
+        options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode),
 
         plugins: [auroraSoftChart<'bar'>(), ChartDataLabels as unknown as Plugin<'bar'>]
       }
@@ -418,5 +440,6 @@ export class RequirementResolversMonthlyChart
       : `${primero} - ${ultimo}`;
   }
 }
+
 
 

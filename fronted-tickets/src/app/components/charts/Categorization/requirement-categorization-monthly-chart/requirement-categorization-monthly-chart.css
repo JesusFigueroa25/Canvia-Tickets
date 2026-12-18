@@ -14,8 +14,8 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 18px 20px 20px;
-  background: #FFFFFF;
-  border: 1px solid #E5E9EE;
+  background: light-dark(#FFFFFF, #1C2532);
+  border: 1px solid light-dark(#E5E9EE, #354152);
   border-radius: 14px;
   box-shadow: 0 3px 12px rgba(16, 24, 40, 0.035);
 }
@@ -30,20 +30,20 @@
 
 .card-heading h2 {
   margin: 0;
-  color: #101828;
+  color: light-dark(#101828, #F1F5F9);
   font-size: 17px;
   font-weight: 700;
 }
 
 .card-heading p {
   margin: 5px 0 0;
-  color: #667085;
+  color: light-dark(#667085, #94A3B8);
   font-size: 12px;
   line-height: 1.5;
 }
 
 .header-icon {
-  color: #16835B;
+  color: light-dark(#16835B, #63B891);
   flex-shrink: 0;
 }
 
@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 12px;
 }
 
@@ -95,15 +95,15 @@
   gap: 7px;
   margin-top: 15px;
   padding-top: 12px;
-  border-top: 1px solid #E5E9EE;
-  color: #667085;
+  border-top: 1px solid light-dark(#E5E9EE, #354152);
+  color: light-dark(#667085, #94A3B8);
   font-size: 11px;
   line-height: 1.5;
 }
 
 .chart-footer mat-icon {
   flex-shrink: 0;
-  color: #16835B;
+  color: light-dark(#16835B, #63B891);
   font-size: 16px;
   width: 16px;
   height: 16px;
@@ -126,7 +126,7 @@
 
 .error-state {
   background: #FEF3F2;
-  color: #B42318;
+  color: light-dark(#B42318, #FDA4AF);
 }
 
 .empty-state {
@@ -137,13 +137,13 @@
   flex: 1;
   gap: 10px;
   min-height: 240px;
-  color: #667085;
+  color: light-dark(#667085, #94A3B8);
   text-align: center;
   font-size: 12px;
 }
 
 .empty-state mat-icon {
-  color: #98A2B3;
+  color: light-dark(#98A2B3, #94A3B8);
   font-size: 35px;
   width: 35px;
   height: 35px;
@@ -162,8 +162,8 @@
 
 /* CANVIA Aurora Soft — Fase 2.8.1. Estilos locales; geometría y lógica existentes. */
 .monthly-chart-card {
-  background: var(--canvia-surface-card-translucent, rgba(255, 255, 255, .94));
-  border-color: var(--canvia-border-default, #E5E9EE);
+  background: var(--canvia-surface-card-translucent, light-dark(rgba(255, 255, 255, .94), rgba(28, 37, 50, .94)));
+  border-color: var(--canvia-border-default, light-dark(#E5E9EE, #354152));
   box-shadow: var(--canvia-elevation-1, 0 2px 8px rgba(16, 24, 40, .06));
 }
 .monthly-chart-card:not(:fullscreen) {
@@ -171,13 +171,13 @@
 }
 .monthly-chart-card .card-header h2,
 .monthly-chart-card .card-header h3 {
-  color: var(--canvia-text-primary, #101828);
+  color: var(--canvia-text-primary, light-dark(#101828, #F1F5F9));
   font-size: var(--canvia-font-size-card-title, 18px);
   font-weight: var(--canvia-font-weight-card-title, 600);
   overflow-wrap: anywhere;
 }
 .monthly-chart-card .card-header p:not(.selection-hint) {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 @media (max-width: 768px) {
@@ -187,28 +187,28 @@
 }
 }
 .monthly-chart-card .header-icon {
-  color: var(--canvia-text-brand, #12633F);
+  color: var(--canvia-text-brand, light-dark(#12633F, #63B891));
 }
 .monthly-chart-card .legend-item {
   font-size: 12px;
 }
 .monthly-chart-card .empty-state {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 .monthly-chart-card .empty-state p {
-  color: var(--canvia-text-secondary, #475467);
+  color: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
   font-size: 13px;
 }
 .monthly-chart-card .error-state {
-  color: var(--canvia-state-error-text, #B42318);
+  color: var(--canvia-state-error-text, light-dark(#B42318, #FDA4AF));
   border-radius: var(--canvia-radius-md, 12px);
 }
 
 /* CANVIA — Aurora Futuristic Light V3 | Fase 2.8.1
    Superficie cristalina y cabecera abierta. Alcance: solo tarjetas de gráficos marcadas V2. */
 .canvia-chart-v2:not(:fullscreen) {
-  background: linear-gradient(145deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.84) 58%, rgba(248,255,251,.78) 100%);
+  background: linear-gradient(145deg, light-dark(rgba(255,255,255,.96), rgba(28, 37, 50, .96)) 0%, light-dark(rgba(255,255,255,.84), rgba(28, 37, 50, .84)) 58%, light-dark(rgba(248,255,251,.78), rgba(28, 37, 50, .78)) 100%);
   border: 1px solid rgba(255,255,255,.95);
   border-radius: 24px;
   box-shadow: 0 10px 30px rgba(0,52,33,.075), 0 2px 5px rgba(16,24,40,.035), inset 0 0 0 1px rgba(22,131,91,.07);
@@ -224,7 +224,7 @@
   box-sizing: border-box;
 }
 .canvia-chart-v2 .canvia-chart-header-v2 :is(h2,h3) {
-  color: #102D25;
+  color: light-dark(#102D25, #F1F5F9);
   font-size: 18px;
   font-weight: 650;
   line-height: 1.35;
@@ -232,25 +232,25 @@
   overflow-wrap: anywhere;
 }
 .canvia-chart-v2 .canvia-chart-header-v2 p:not(.selection-hint) {
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 13px;
   line-height: 1.5;
 }
 .canvia-chart-v2 .canvia-chart-header-v2 .header-icon {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   background: transparent;
   border-radius: 0;
 }
 .canvia-chart-v2 :is(.legend-item,.legend-chip) {
   border-radius: 999px;
   background-color: rgba(232,246,238,.55);
-  color: #344054;
+  color: light-dark(#344054, #CBD5E1);
 }
 .canvia-chart-v2 :is(.legend-dot,.legend-color,.legend-swatch) {
   box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 3px rgba(22,131,91,.10);
 }
 .canvia-chart-v2 select:not(:disabled) {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   border-color: #98A2B3;
   border-radius: 12px;
   background-color: rgba(255,255,255,.96);
@@ -263,14 +263,14 @@
   outline-offset: 2px;
 }
 .canvia-chart-v2 :is(.chart-expand-btn,.monthly-report-expand-btn,.parallel-expand-btn,.project-expand-btn):not(:disabled) {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   background: #EAF7EF;
   border-color: #B7DCCA;
   border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0,52,33,.06);
 }
 .canvia-chart-v2 :is(.chart-expand-btn,.monthly-report-expand-btn,.parallel-expand-btn,.project-expand-btn):hover:not(:disabled) {
-  background: #D1FAE5;
+  background: light-dark(#D1FAE5, #314A3F);
   border-color: #12633F;
 }
 .canvia-chart-v2 :is(.chart-scroll,.chart-viewport,.chart-container,.monthly-report-chart) {
@@ -292,14 +292,20 @@
   pointer-events: none;
 }
 .canvia-chart-v2 .donut-center strong {
-  color: #003421;
+  color: light-dark(#003421, #F1F5F9);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.035em;
 }
-.canvia-chart-v2 :is(.empty-state,.chart-empty,.monthly-report-empty) { color: #475467; }
+.canvia-chart-v2 :is(.empty-state,.chart-empty,.monthly-report-empty) { color: light-dark(#475467, #94A3B8); }
 @media (max-width: 768px) {
   .canvia-chart-v2 .canvia-chart-header-v2 :is(h2,h3) { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .canvia-chart-v2 :is(select,button,input) { transition: none; }
 }
+
+
+:host { color-scheme: light; }
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme { color-scheme: dark; color: #F1F5F9; }
+
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme { border-color: #354152 !important; }

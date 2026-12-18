@@ -1,3 +1,6 @@
+import { withCanviaChartTheme } from '../../charts/chart-theme';
+import type { ChartOptions } from 'chart.js';
+import { ThemeService } from '../../../services/theme.service';
 import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores, filtrosVisualesReporte, filtrosConsultaReporte, claveReporteConGrupos, type SolicitudReporteConGrupos } from '../../../utils/grupos-resolutores';
 
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -11,7 +14,7 @@ import {
   IncidentConsolidatedExplicacionProyectoIA,
   IncidentConsolidatedMultiDashboardFilters as FiltrosSnapshotIA
 } from '../../../models/incident-consolidated';
-import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, OnDestroy, ElementRef, HostListener, ViewChild, Optional, effect } from '@angular/core';
 import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip } from 'chart.js';
 import { catchError, defaultIfEmpty, defer, EMPTY, forkJoin, map, Observable, of, Subscription, switchMap, take, throwError, timeout } from 'rxjs';
 import { toPng } from 'html-to-image';
@@ -148,6 +151,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   private consultaMitigacionIA?: Subscription;
 
   private chartEvolucionIA: Chart<'bar', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'bar'> = {};
 
   // El canvas se monta después de recibir los datos; no se usan temporizadores.
   @ViewChild('canvasEvolucionIA')
@@ -271,6 +275,46 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     const cambios = meses.map(mes => mes.delta);
     const numero = (valor: number): string => valor.toLocaleString('es-PE');
 
+    this.chartOptionsLight = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 350 },
+      layout: { padding: { top: 28, bottom: 4 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#101828',
+          padding: 12,
+          callbacks: {
+            title: (elementos) => {
+              const mes = meses[elementos[0]?.dataIndex ?? 0];
+              return mes ? this.nombreMesIA(mes.periodo, mes.periodo_nombre) : '';
+            },
+            label: (elemento) => `Incidentes: ${numero(elemento.parsed.y ?? 0)}`,
+            afterLabel: (elemento) => {
+              const delta = cambios[elemento.dataIndex];
+              return delta === null || delta === undefined
+                ? 'Sin comparación anterior'
+                : `Cambio: ${delta > 0 ? '+' : ''}${numero(delta)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: '#475467', maxRotation: 0, font: { size: 11, weight: 'bold' } }
+        },
+        y: {
+          beginAtZero: true,
+          border: { display: false, dash: [4, 4] },
+          grid: { color: '#E5E9EE' },
+          ticks: { color: '#667085', precision: 0, callback: valor => numero(Number(valor)) }
+        }
+      }
+    };
+
     this.chartEvolucionIA = new Chart<'bar', number[], string>(contexto, {
       type: 'bar',
       data: {
@@ -292,7 +336,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
         afterDatasetsDraw: (grafico) => {
           const ctx = grafico.ctx;
           ctx.save();
-          ctx.fillStyle = '#344054';
+          ctx.fillStyle = this.darkMode ? '#F1F5F9' : '#344054';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
           ctx.font = '600 12px Arial, sans-serif';
@@ -302,45 +346,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
           ctx.restore();
         }
       }],
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 350 },
-        layout: { padding: { top: 28, bottom: 4 } },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: '#101828',
-            padding: 12,
-            callbacks: {
-              title: (elementos) => {
-                const mes = meses[elementos[0]?.dataIndex ?? 0];
-                return mes ? this.nombreMesIA(mes.periodo, mes.periodo_nombre) : '';
-              },
-              label: (elemento) => `Incidentes: ${numero(elemento.parsed.y ?? 0)}`,
-              afterLabel: (elemento) => {
-                const delta = cambios[elemento.dataIndex];
-                return delta === null || delta === undefined
-                  ? 'Sin comparación anterior'
-                  : `Cambio: ${delta > 0 ? '+' : ''}${numero(delta)}`;
-              }
-            }
-          }
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            border: { display: false },
-            ticks: { color: '#475467', maxRotation: 0, font: { size: 11, weight: 'bold' } }
-          },
-          y: {
-            beginAtZero: true,
-            border: { display: false, dash: [4, 4] },
-            grid: { color: '#E5E9EE' },
-            ticks: { color: '#667085', precision: 0, callback: valor => numero(Number(valor)) }
-          }
-        }
-      }
+      options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode)
     });
   }
 
@@ -354,8 +360,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     conMetadatos: (datos: T, narrativa: IncidentReportNarrativeMetadata) => T,
   ): Observable<T> {
     const respaldo = (codigo: IncidentReportIAFallbackCode): T =>
-      conMetadatos(local, { origen: 'reglas', modelo: null,
-        advertencia: 'IA no disponible. Análisis generado mediante reglas TypeScript.', motivoFallback: codigo });
+      conMetadatos(local, {
+        origen: 'reglas', modelo: null,
+        advertencia: 'IA no disponible. Análisis generado mediante reglas TypeScript.', motivoFallback: codigo
+      });
     return defer(solicitar).pipe(
       take(1),
       map(aplicar),
@@ -366,8 +374,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
         const mensaje = fallo.accion === 'actualizar'
           ? 'Los datos del reporte cambiaron. Reintenta para consultar los agregados actualizados.'
           : fallo.codigo === 'REPORTE_SOLICITUD_INVALIDA' ? 'Los filtros o la solicitud del reporte no son válidos.'
-          : fallo.codigo === 'REPORTE_ACCESO_DENEGADO' ? 'No tienes autorización para generar el reporte.'
-          : 'No se pudo generar el reporte IA. Revisa la conexión con el backend y reintenta.';
+            : fallo.codigo === 'REPORTE_ACCESO_DENEGADO' ? 'No tienes autorización para generar el reporte.'
+              : 'No se pudo generar el reporte IA. Revisa la conexión con el backend y reintenta.';
         return throwError(() => new Error(mensaje));
       }),
     );
@@ -477,8 +485,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       anterior.solicitud === this.solicitudDashboard && this.datosReporteMensual === anterior;
     this.consultaReporteMensualIA = this.narrativaReporteIA(
       () => this.incidentConsolidatedService.generarReporteMensualIA(solicitud), local,
-      respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
-        recomendacion: respuesta.recomendaciones[0], narrativa: this.metadatosReporteIA(respuesta) }),
+      respuesta => ({
+        ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+        recomendacion: respuesta.recomendaciones[0], narrativa: this.metadatosReporteIA(respuesta)
+      }),
       (datos, narrativa) => ({ ...datos, narrativa }),
     ).subscribe({
       next: datos => {
@@ -608,17 +618,21 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       switchMap(respuestas => {
         if (!this.reporteProyectosVigente(version)) { this.sincronizarReporteProyectos(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
-        const solicitud = structuredClone({ reporte: 'R02' as const,
+        const solicitud = structuredClone({
+          reporte: 'R02' as const,
           filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
-          datos: { ...respuestas, disponibilidad } });
+          datos: { ...respuestas, disponibilidad }
+        });
         const local = crearReporteProyectos(respuestas, filtros, disponibilidad, version, new Date().toISOString());
         if (!local.total) return of(local);
         this.estadoReporteProyectos = 'analizando';
         this.changeDetector.markForCheck();
         return this.narrativaReporteIA(
           () => this.incidentConsolidatedService.generarReporteProyectosIA(solicitud), local,
-          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
-            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          respuesta => ({
+            ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta)
+          }),
           (datos, narrativa) => ({ ...datos, narrativa }),
         );
       }),
@@ -757,17 +771,21 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       switchMap(respuestas => {
         if (!this.proyectoMensualVigente(version)) { this.sincronizarReporteProyectoMensual(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
-        const solicitud = structuredClone({ reporte: 'R03' as const,
+        const solicitud = structuredClone({
+          reporte: 'R03' as const,
           filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
-          datos: { ...respuestas, disponibilidad } });
+          datos: { ...respuestas, disponibilidad }
+        });
         const local = crearReporteProyectoMensual(respuestas, filtros, disponibilidad, version, new Date().toISOString());
         if (!local.mensual.total) return of(local);
         this.estadoReporteProyectoMensual = 'analizando';
         this.changeDetector.markForCheck();
         return this.narrativaReporteIA(
           () => this.incidentConsolidatedService.generarReporteProyectoMensualIA(solicitud), local,
-          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
-            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          respuesta => ({
+            ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta)
+          }),
           (datos, narrativa) => ({ ...datos, narrativa }),
         );
       }),
@@ -893,17 +911,21 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
       switchMap(respuestas => {
         if (!this.alertasVigentes(version)) { this.sincronizarReporteAlertas(); return EMPTY; }
         // Enviar agregados GET exactos, no la representación transformada del gráfico.
-        const solicitud = structuredClone({ reporte: 'R04' as const,
+        const solicitud = structuredClone({
+          reporte: 'R04' as const,
           filtros: { ...filtrosConsulta, desde: filtros.desde!, hasta: filtros.hasta! },
-          datos: { porcentajes: respuestas.alertas } });
+          datos: { porcentajes: respuestas.alertas }
+        });
         const local = crearReporteAlertas(respuestas.alertas, filtros, version, new Date().toISOString());
         if (!local.total) return of(local);
         this.estadoReporteAlertas = 'analizando';
         this.changeDetector.markForCheck();
         return this.narrativaReporteIA(
           () => this.incidentConsolidatedService.generarReporteAlertasRecurrentesIA(solicitud), local,
-          respuesta => ({ ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
-            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta) }),
+          respuesta => ({
+            ...local, hallazgos: respuesta.hallazgos, conclusion: respuesta.conclusion,
+            recomendaciones: respuesta.recomendaciones, narrativa: this.metadatosReporteIA(respuesta)
+          }),
           (datos, narrativa) => ({ ...datos, narrativa }),
         );
       }),
@@ -1110,8 +1132,21 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     private formBuilder: FormBuilder,
     private incidentConsolidatedService: IncidentConsolidatedService,
     private changeDetector: ChangeDetectorRef,
-    private elementRef: ElementRef<HTMLElement>
-  ) { }
+    private elementRef: ElementRef<HTMLElement>,
+    @Optional() private readonly themeService?: ThemeService
+  ) {
+    if (this.themeService) {
+      effect(() => {
+        const dark = this.darkMode;
+        if (this.chartEvolucionIA) {
+          this.chartEvolucionIA.options = withCanviaChartTheme(this.chartOptionsLight, dark);
+          this.chartEvolucionIA.update('none');
+        }
+      });
+    }
+  }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
 
 
@@ -1478,8 +1513,10 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
           this.volumenMensual = data;
           this.cargandoVolumenMensual = false;
           try {
-            const fuente: SolicitudReporteConGrupos<IncidentReportR01IAIn> = structuredClone({ reporte: 'R01' as const, filtros: filtrosConsulta,
-              datos: { volumen: data, disponibilidad } });
+            const fuente: SolicitudReporteConGrupos<IncidentReportR01IAIn> = structuredClone({
+              reporte: 'R01' as const, filtros: filtrosConsulta,
+              datos: { volumen: data, disponibilidad }
+            });
             const reporte = crearReporteMensual(data, filtrosBase, disponibilidad, versionReporte, solicitudActual, new Date().toISOString());
             this.fuenteReporteMensual = reporte.total > 0 ? fuente : null;
             this.datosReporteMensual = reporte.total > 0 ? reporte : null;
@@ -2740,6 +2777,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
 
 
 

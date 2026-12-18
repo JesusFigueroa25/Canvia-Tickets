@@ -3,9 +3,9 @@
     min-width: 0;
     --green: #16835B;
     --orange: #FF620F;
-    --border: #D8E8DF;
-    --text: #101828;
-    --muted: #667085;
+    --border: light-dark(#D8E8DF, #354152);
+    --text: light-dark(#101828, #F1F5F9);
+    --muted: light-dark(#667085, #94A3B8);
 }
 
 .explorer-dialog {
@@ -16,7 +16,7 @@
     box-sizing: border-box;
     padding: 24px;
     overflow: auto;
-    background: #FCFEFD;
+    background: light-dark(#FCFEFD, #1C2532);
     color: var(--text);
     border-radius: 18px;
     font-family: inherit;
@@ -38,7 +38,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #12633F;
+    color: light-dark(#12633F, #63B891);
     font-weight: 750;
     font-size: 10px;
     letter-spacing: .08em;
@@ -54,7 +54,7 @@ h2 {
     margin: 5px 0;
     font-size: 21px;
     line-height: 1.25;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-weight: 700;
 }
 
@@ -78,16 +78,16 @@ h2 {
     justify-content: center;
     width: 36px;
     height: 36px;
-    border: 1px solid #A8DCC2;
-    background: #F2FCF5;
-    color: #12633F;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
+    background: light-dark(#F2FCF5, #18352D);
+    color: light-dark(#12633F, #63B891);
     border-radius: 10px;
     cursor: pointer;
 }
 
 .icon-button:hover,
 .action-detail-title button:hover {
-    background: #D1FAE5;
+    background: light-dark(#D1FAE5, #314A3F);
 }
 
 .filter-bar {
@@ -109,7 +109,7 @@ h2 {
 .filter-group span,
 .ticket-search label {
     display: block;
-    color: #475467;
+    color: light-dark(#475467, #94A3B8);
     font-size: 11px;
     font-weight: 700;
 }
@@ -119,9 +119,9 @@ h2 {
     height: 40px;
     padding: 0 12px;
     min-width: 0;
-    border: 1px solid #A8DCC2;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 10px;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
     font: inherit;
     font-size: 12px;
     color: var(--text);
@@ -175,8 +175,8 @@ h2 {
 }
 
 .clear-button {
-    background: white;
-    color: #12633F;
+    background: light-dark(white, #1C2532);
+    color: light-dark(#12633F, #63B891);
     border-color: var(--border);
 }
 
@@ -188,9 +188,9 @@ h2 {
 }
 
 .summary-item {
-    border: 1px solid #DCEFE5;
+    border: 1px solid light-dark(#DCEFE5, #354152);
     border-radius: 12px;
-    background: #F7F9FB;
+    background: light-dark(#F7F9FB, #253142);
     padding: 12px 14px;
     min-width: 0;
 }
@@ -210,7 +210,7 @@ h2 {
 }
 
 .summary-item strong.summary-hours {
-    color: #FF620F;
+    color: light-dark(#FF620F, #FDBA74);
 }
 
 .table-scroll {
@@ -220,7 +220,7 @@ h2 {
     overflow: auto;
     border: 1px solid var(--border);
     border-radius: 13px;
-    background: white;
+    background: light-dark(white, #1C2532);
     scrollbar-width: thin;
 }
 
@@ -235,7 +235,7 @@ h2 {
 .ticket-table th,
 .ticket-table td {
     padding: 13px;
-    border-bottom: 1px solid #E5EEE9;
+    border-bottom: 1px solid light-dark(#E5EEE9, #354152);
     text-align: left;
     white-space: nowrap;
     vertical-align: middle;
@@ -245,17 +245,17 @@ h2 {
     position: sticky;
     top: 0;
     z-index: 2;
-    color: #12633F;
-    background: #E7F3ED;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#E7F3ED, #18352D);
     font-weight: 700;
 }
 
 .ticket-table td {
-    color: #344054;
+    color: light-dark(#344054, #CBD5E1);
 }
 
 .ticket-table tbody tr:hover td {
-    background: #F0FAF5;
+    background: light-dark(#F0FAF5, #253142);
 }
 
 .ticket-table th:first-child,
@@ -263,20 +263,20 @@ h2 {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
 }
 
 .ticket-table thead th:first-child {
     z-index: 3;
-    background: #E7F3ED;
+    background: light-dark(#E7F3ED, #18352D);
 }
 
 .ticket-table tbody tr:hover td:first-child {
-    background: #F0FAF5;
+    background: light-dark(#F0FAF5, #253142);
 }
 
 .ticket-id {
-    color: #FF620F !important;
+    color: light-dark(#FF620F, #FDBA74) !important;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
 }
@@ -294,15 +294,15 @@ h2 {
 
 .ticket-table .hours {
     font-weight: 750;
-    color: #12633F;
+    color: light-dark(#12633F, #63B891);
 }
 
 .chip {
     display: inline-block;
     padding: 5px 8px;
     border-radius: 999px;
-    background: #E7F5EC;
-    color: #12633F;
+    background: light-dark(#E7F5EC, #18352D);
+    color: light-dark(#12633F, #63B891);
     font-size: 10px;
     font-weight: 600;
 }
@@ -312,10 +312,10 @@ h2 {
     align-items: center;
     gap: 5px;
     padding: 7px 9px;
-    border: 1px solid #A8DCC2;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 10px;
-    color: #12633F;
-    background: #F2FCF5;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#F2FCF5, #18352D);
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
@@ -328,7 +328,7 @@ h2 {
 }
 
 .detail-button:hover {
-    background: #D1FAE5;
+    background: light-dark(#D1FAE5, #314A3F);
 }
 
 .state,
@@ -339,18 +339,18 @@ h2 {
     gap: 9px;
     min-height: 100px;
     font-size: 12px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
 }
 
 .state.error {
-    color: #B42318;
+    color: light-dark(#B42318, #FCA5A5);
 }
 
 .state button {
     padding: 7px;
-    color: #12633F;
-    background: white;
-    border: 1px solid #A8DCC2;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(white, #1C2532);
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 8px;
     cursor: pointer;
 }
@@ -361,7 +361,7 @@ h2 {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 16px;
-    background: #F7F9FB;
+    background: light-dark(#F7F9FB, #253142);
 }
 
 .action-detail-title {
@@ -370,7 +370,7 @@ h2 {
     justify-content: space-between;
     gap: 8px;
     font-size: 13px;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
 }
 
 .action-detail-title button {
@@ -399,7 +399,7 @@ h2 {
 .extra-fields span,
 .description span {
     font-size: 10px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
     font-weight: 700;
 }
 
@@ -437,7 +437,7 @@ h2 {
 .explorer-footer>span {
     flex: 1 1 240px;
     font-size: 10px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
 }
 
 .explorer-footer mat-paginator {
@@ -451,7 +451,7 @@ h2 {
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
     padding: 24px;
 }
 
@@ -461,13 +461,13 @@ h2 {
 }
 
 .explorer-dialog:fullscreen::backdrop {
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
 }
 
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
-    outline: 2px solid #12633F;
+    outline: 2px solid light-dark(#12633F, #63B891);
     outline-offset: 2px;
 }
 
@@ -547,3 +547,10 @@ input:focus-visible {
     flex: 0.7 1 170px;
     min-width: 150px;
 }
+
+/* Tema local de esta página o componente interactivo. */
+:host-context([data-canvia-theme="dark"]) {
+  color-scheme: dark;
+}
+
+:host-context([data-canvia-theme="dark"]) .search-button { color: #101828; }

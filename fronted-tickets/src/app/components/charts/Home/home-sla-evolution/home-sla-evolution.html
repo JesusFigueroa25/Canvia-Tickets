@@ -1,4 +1,4 @@
-<section class="chart-card canvia-chart-v2">
+<section class="chart-card canvia-chart-v2 canvia-tokens canvia-theme-surface">
     <div class="chart-header canvia-chart-header-v2">
         <div>
             <h2>Evolución del SLA de Solución - 2026 </h2>
@@ -10,7 +10,7 @@
     </div>
 
     <div class="chart-container">
-        <canvas baseChart [plugins]="auroraChartPlugins" [data]="chartData" [options]="chartOptions" [type]="'line'">
+        <canvas baseChart [plugins]="auroraChartPlugins" [data]="chartData" [options]="chartOptions()" [type]="'line'">
         </canvas>
     </div>
 

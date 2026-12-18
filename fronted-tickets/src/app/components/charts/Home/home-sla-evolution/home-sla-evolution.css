@@ -110,3 +110,33 @@
 @media (prefers-reduced-motion: reduce) {
   .canvia-chart-v2 :is(select,button,input) { transition: none; }
 }
+
+/* ============================================================
+   CANVIA — HOME | SUPERFICIE DE GRAFICO OSCURA
+   ============================================================ */
+
+:host-context([data-canvia-theme="dark"])
+.chart-card.canvia-chart-v2 {
+    background: linear-gradient(
+        145deg,
+        var(--canvia-surface-card),
+        var(--canvia-surface-page)
+    );
+    border-color: var(--canvia-border-default);
+    box-shadow: var(--canvia-elevation-1);
+}
+
+:host-context([data-canvia-theme="dark"])
+.canvia-chart-v2 .canvia-chart-header-v2 {
+    border-bottom-color: var(--canvia-border-default);
+}
+
+:host-context([data-canvia-theme="dark"])
+.canvia-chart-v2 .canvia-chart-header-v2 :is(h2, h3) {
+    color: var(--canvia-text-primary);
+}
+
+:host-context([data-canvia-theme="dark"])
+.canvia-chart-v2 .canvia-chart-header-v2 p:not(.selection-hint) {
+    color: var(--canvia-text-secondary);
+}

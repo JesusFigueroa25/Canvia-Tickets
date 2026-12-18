@@ -1,5 +1,6 @@
+import { ThemeService } from '../../../services/theme.service';
 
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, ViewChild, Optional } from '@angular/core';
 import { toPng } from 'html-to-image';
 import { AuditReportRenderError, validarReporteCategorizacion } from '../../charts/Consolidated/requirement-categorization-report/requirement-categorization-report.utils';
 import { RequirementCategorizationReportData } from '../../../models/requirement-categorization-audit';
@@ -16,6 +17,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
   styleUrl: './requirement-categorization-audit.css'
 })
 export class RequirementCategorizationAudit implements OnInit, OnDestroy {
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
+
 
   readonly gruposResolutores: string[] = ['BASE DE DATOS Y EBS'];
   grupoResolutor = 'BASE DE DATOS Y EBS';
@@ -235,7 +238,8 @@ export class RequirementCategorizationAudit implements OnInit, OnDestroy {
   constructor(
     private formBuilder: FormBuilder,
     private auditService: RequirementCategorizationAuditService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
 
   ngOnInit(): void {
@@ -1212,3 +1216,4 @@ export class RequirementCategorizationAudit implements OnInit, OnDestroy {
 
 
 }
+

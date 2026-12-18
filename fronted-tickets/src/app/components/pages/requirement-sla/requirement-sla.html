@@ -1,4 +1,4 @@
-<div class="requirement-sla-page">
+<div class="requirement-sla-page canvia-dark-page-ready canvia-tokens canvia-theme-surface">
   <span class="canvia-extension-sr" role="status"><span *ngIf="cargandoFiltros">Cargando opciones y preparando el dashboard…</span></span>
 
 
@@ -17,6 +17,7 @@
             </div>
 
             <!-- NAVEGACIÓN INTERNA -->
+            <app-theme-toggle></app-theme-toggle>
             <nav class="section-nav canvia-hero-nav" aria-label="Navegación del dashboard">
                 <button type="button" (click)="irASeccion('graficos-principales')">Gráficos Principales</button>
                 <button type="button" (click)="irASeccion('sla-req-gral')"> SLA Req Gral. </button>
@@ -49,11 +50,11 @@
                     <!-- DESDE -->
                     <div class="filter-field">
                         <label>Desde</label>
-                        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+                        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
                             <input matInput [matDatepicker]="pickerDesde" formControlName="desde"
                                 placeholder="Seleccionar fecha">
                             <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
-                            <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens"></mat-datepicker>
+                            <mat-datepicker #pickerDesde panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
                             <mat-error *ngIf="filtrosForm.get('desde')?.hasError('required')">
                                 Este campo es obligatorio.
                             </mat-error>
@@ -67,14 +68,14 @@
                     <!-- HASTA -->
                     <div class="filter-field">
                         <label>Hasta</label>
-                        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field">
+                        <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface">
 
                             <input matInput [matDatepicker]="pickerHasta" formControlName="hasta"
                                 placeholder="Seleccionar fecha">
                             <mat-datepicker-toggle matIconSuffix [for]="pickerHasta">
                             </mat-datepicker-toggle>
 
-                            <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens">
+                            <mat-datepicker #pickerHasta panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface">
                             </mat-datepicker>
 
                             <mat-error *ngIf="filtrosForm.get('hasta')?.hasError('required')">
@@ -90,8 +91,8 @@
                 <!-- GRUPO RESOLUTOR -->
                 <div class="filter-field">
                     <label>Grupo Resolutor</label>
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-                        <mat-select formControlName="grupo_resolutor" placeholder="Todos los grupos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                        <mat-select formControlName="grupo_resolutor" placeholder="Todos los grupos" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                             <mat-option [value]="null">Todos los grupos</mat-option>
                             <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo">
                                 {{ grupo }}
@@ -104,8 +105,8 @@
                 <!-- PRIORIDAD -->
                 <div class="filter-field">
                     <label>Prioridad</label>
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-                        <mat-select formControlName="prioridad" placeholder="Todas" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                        <mat-select formControlName="prioridad" placeholder="Todas" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                             <mat-option [value]="null">
                                 Todas las prioridades
                             </mat-option>
@@ -120,8 +121,8 @@
                 <!-- CATEGORÍA -->
                 <div class="filter-field">
                     <label>Categoría</label>
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-                        <mat-select formControlName="categoria" placeholder="Todas" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                        <mat-select formControlName="categoria" placeholder="Todas" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                             <mat-option [value]="null">
                                 Todas las categorías
                             </mat-option>
@@ -136,8 +137,8 @@
                 <!-- CONDICIÓN DÍA -->
                 <div class="filter-field">
                     <label>Condición Día</label>
-                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project">
-                        <mat-select formControlName="condicion_dia" placeholder="Todas las condiciones" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel">
+                    <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                        <mat-select formControlName="condicion_dia" placeholder="Todas las condiciones" panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                             <mat-option [value]="null">
                                 Todas las condiciones
                             </mat-option>
@@ -155,12 +156,12 @@
             <span class="canvia-filter-placeholder"></span>
             <span class="canvia-filter-placeholder"></span>
           </div>
-                    <button type="button" mat-button class="clear-button" (click)="limpiarFiltros()">
+                    <button type="button" mat-button class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface" (click)="limpiarFiltros()">
                         <mat-icon>restart_alt</mat-icon>
                         Limpiar
                     </button>
 
-                    <button type="submit" mat-flat-button class="apply-button" [disabled]="filtrosForm.invalid">
+                    <button type="submit" mat-flat-button class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface" [disabled]="filtrosForm.invalid">
                         <mat-icon>filter_alt</mat-icon>
                         Aplicar
                     </button>
@@ -218,33 +219,33 @@
     </div>
 
     <!-- KPIs GENERALES-->
-    <span class="canvia-extension-sr" role="status"><span *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis">Cargando indicadores…</span></span><section class="kpis-section canvia-tokens" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis" aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></section>
+    <span class="canvia-extension-sr" role="status"><span *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis">Cargando indicadores…</span></span><section class="kpis-section canvia-tokens canvia-theme-surface" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis" aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div><div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span class="canvia-skeleton__block canvia-skeleton__icon"></span><div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__value"></span></div></div></section>
 
 <section class="kpis-section" *ngIf="kpis">
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Total Tickets" [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total Tickets" [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="SLA Respuesta" [valor]="kpis.sla_respuesta + '%'" icono="schedule" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="SLA Respuesta" [valor]="kpis.sla_respuesta + '%'" icono="schedule" color="green">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="SLA Solución" [valor]="kpis.sla_solucion + '%'" icono="verified" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="SLA Solución" [valor]="kpis.sla_solucion + '%'" icono="verified" color="green">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="OLA Respuesta" [valor]="kpis.ola_respuesta + '%'" icono="timer" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="OLA Respuesta" [valor]="kpis.ola_respuesta + '%'" icono="timer" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="OLA Solución" [valor]="kpis.ola_solucion + '%'" icono="task_alt" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="OLA Solución" [valor]="kpis.ola_solucion + '%'" icono="task_alt" color="green">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Req. Cumplidos" [valor]="kpis.cant_req_cumplidos" icono="check_circle" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Req. Cumplidos" [valor]="kpis.cant_req_cumplidos" icono="check_circle" color="green">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="Req. No Cumplidos" [valor]="kpis.cant_req_no_cumplidos" icono="error_outline"
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Req. No Cumplidos" [valor]="kpis.cant_req_no_cumplidos" icono="error_outline"
             color="orange">
         </app-kpi-card>
 
-        <app-kpi-card class="canvia-kpi-soft canvia-tokens" titulo="% Cumpl. Req." [valor]="kpis.porcentaje_cumpl_req + '%'" icono="verified_user"
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="% Cumpl. Req." [valor]="kpis.porcentaje_cumpl_req + '%'" icono="verified_user"
             color="green"></app-kpi-card>
 
     </section>
@@ -275,7 +276,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['distribucionCondicionDia'] ?? false) && !(erroresNuevosGraficos['distribucionCondicionDia'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-compliance-donut modo="condicion-dia"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['distribucionCondicionDia'] ?? false) && !(erroresNuevosGraficos['distribucionCondicionDia'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-compliance-donut [darkMode]="darkMode" modo="condicion-dia"
                     [datosCondicionDia]="distribucionCondicionDia"
                     [cargando]="cargandoNuevosGraficos['distribucionCondicionDia'] ?? false"
                     [error]="erroresNuevosGraficos['distribucionCondicionDia'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['distribucionCondicionDia'] ?? false) && !(erroresNuevosGraficos['distribucionCondicionDia'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['distribucionCondicionDia'] ?? false) && !(erroresNuevosGraficos['distribucionCondicionDia'] ?? null))) ? '' : null">
@@ -295,7 +296,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['porcentajeCumplimientoSla'] ?? false) && !(erroresNuevosGraficos['porcentajeCumplimientoSla'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-compliance-donut [datos]="porcentajeCumplimientoSla"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['porcentajeCumplimientoSla'] ?? false) && !(erroresNuevosGraficos['porcentajeCumplimientoSla'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-compliance-donut [darkMode]="darkMode" [datos]="porcentajeCumplimientoSla"
                     [cargando]="cargandoNuevosGraficos['porcentajeCumplimientoSla'] ?? false"
                     [error]="erroresNuevosGraficos['porcentajeCumplimientoSla'] ?? null"
                     [seleccion]="slaSolucionSeleccionada" (seleccionChange)="seleccionarSlaSolucion($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['porcentajeCumplimientoSla'] ?? false) && !(erroresNuevosGraficos['porcentajeCumplimientoSla'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['porcentajeCumplimientoSla'] ?? false) && !(erroresNuevosGraficos['porcentajeCumplimientoSla'] ?? null))) ? '' : null">
@@ -316,7 +317,7 @@
                     Actualizando proyectos...
                 </div>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-explorer-table modo="sla" modoBusqueda="combo" [datos]="proyectos"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-explorer-table [darkMode]="darkMode" modo="sla" modoBusqueda="combo" [datos]="proyectos"
                     [opcionesProyectos]="opcionesProyectos" [proyectoSeleccionado]="proyectoSeleccionado"
                     (proyectoChange)="cambiarProyecto($event)" [habilitarExclusionProyectos]="true"
                     [proyectosExcluidos]="proyectosExcluidos"
@@ -340,7 +341,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoParetoRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-sla-pareto *ngIf="paretoRequerimientos.length > 0" [datos]="paretoRequerimientos"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoParetoRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-sla-pareto [darkMode]="darkMode" *ngIf="paretoRequerimientos.length > 0" [datos]="paretoRequerimientos"
                     entidad="requerimientos" titulo="Pareto de Tipos de Requerimiento"
                     descripcion="Tipos con mayor volumen de requerimientos." [seleccionMultiple]="true"
                     [tiposSeleccionados]="tiposRequerimientoSeleccionados"
@@ -367,7 +368,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoVolumenRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-volume-month *ngIf="volumenRequerimientos.length > 0" modo="sla" entidadSla="requerimientos"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoVolumenRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-volume-month [darkMode]="darkMode" *ngIf="volumenRequerimientos.length > 0" modo="sla" entidadSla="requerimientos"
                     [datos]="volumenRequerimientos" [habilitarFiltroMes]="true"
                     [periodoSeleccionado]="periodoSeleccionado" [cargando]="cargandoVolumenRequerimientos"
                     (periodoChange)="cambiarPeriodo($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoVolumenRequerimientos))" [attr.inert]="((cargandoFiltros) || ((cargandoVolumenRequerimientos))) ? '' : null">
@@ -388,7 +389,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoParticipacionProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-participation *ngIf="participacionProyectos.length > 0" [datos]="participacionProyectos" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoParticipacionProyectos))" [attr.inert]="((cargandoFiltros) || ((cargandoParticipacionProyectos))) ? '' : null">
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-donut canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoParticipacionProyectos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__donut"></div><div class="canvia-skeleton__legend"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-project-participation [darkMode]="darkMode" *ngIf="participacionProyectos.length > 0" [datos]="participacionProyectos" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoParticipacionProyectos))" [attr.inert]="((cargandoFiltros) || ((cargandoParticipacionProyectos))) ? '' : null">
                 </app-project-participation>
 
             </div>
@@ -412,7 +413,7 @@
         <!-- EXPLORADOR DE TIPOS DE REQUERIMIENTOS -->
         <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-tipos-req-sla" #tablaTiposReqSlaFs>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['exploradorTipos'] ?? false) && !(erroresNuevosGraficos['exploradorTipos'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-type-explorer [datos]="exploradorTipos"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['exploradorTipos'] ?? false) && !(erroresNuevosGraficos['exploradorTipos'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-type-explorer [darkMode]="darkMode" [datos]="exploradorTipos"
                 [cargando]="cargandoNuevosGraficos['exploradorTipos'] ?? false" [habilitarPantallaCompleta]="true"
                 [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-tipos-req-sla'"
                 (pantallaCompletaSolicitada)="alternarPantallaCompleta(tablaTiposReqSlaFs)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['exploradorTipos'] ?? false) && !(erroresNuevosGraficos['exploradorTipos'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['exploradorTipos'] ?? false) && !(erroresNuevosGraficos['exploradorTipos'] ?? null))) ? '' : null">
@@ -439,7 +440,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-line canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoSlaSolucionTendencia))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__line"><svg viewBox="0 0 400 290" preserveAspectRatio="none" focusable="false"><path d="M12 220 L82 180 L152 200 L222 110 L292 140 L388 65"/></svg></div></div></div></div><app-requirement-sla-solution-trend *ngIf="slaSolucionTendencia.length > 0"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-line canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoSlaSolucionTendencia))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__line"><svg viewBox="0 0 400 290" preserveAspectRatio="none" focusable="false"><path d="M12 220 L82 180 L152 200 L222 110 L292 140 L388 65"/></svg></div></div></div></div><app-requirement-sla-solution-trend [darkMode]="darkMode" *ngIf="slaSolucionTendencia.length > 0"
                     [datos]="slaSolucionTendencia" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoSlaSolucionTendencia))" [attr.inert]="((cargandoFiltros) || ((cargandoSlaSolucionTendencia))) ? '' : null">
                 </app-requirement-sla-solution-trend>
 
@@ -458,7 +459,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance *ngIf="resolutores.length > 0" [datos]="resolutores"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance [darkMode]="darkMode" *ngIf="resolutores.length > 0" [datos]="resolutores"
                     entidad="requerimientos" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoResolutores))" [attr.inert]="((cargandoFiltros) || ((cargandoResolutores))) ? '' : null">
                 </app-resolutor-performance>
 
@@ -480,7 +481,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaHorario'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaHorario'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-hourly-compliance [datos]="cumplimientoSlaHorario"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaHorario'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaHorario'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-hourly-compliance [darkMode]="darkMode" [datos]="cumplimientoSlaHorario"
                     [cargando]="cargandoNuevosGraficos['cumplimientoSlaHorario'] ?? false"
                     [error]="erroresNuevosGraficos['cumplimientoSlaHorario'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaHorario'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaHorario'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaHorario'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaHorario'] ?? null))) ? '' : null">
                 </app-requirement-sla-hourly-compliance>
@@ -501,7 +502,7 @@
                     </mat-icon>
                 </button>
 
-                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaPrioridad'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaPrioridad'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-priority-compliance [datos]="cumplimientoSlaPrioridad"
+                <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaPrioridad'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaPrioridad'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-priority-compliance [darkMode]="darkMode" [datos]="cumplimientoSlaPrioridad"
                     [cargando]="cargandoNuevosGraficos['cumplimientoSlaPrioridad'] ?? false"
                     [error]="erroresNuevosGraficos['cumplimientoSlaPrioridad'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaPrioridad'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaPrioridad'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaPrioridad'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaPrioridad'] ?? null))) ? '' : null">
                 </app-requirement-sla-priority-compliance>
@@ -535,7 +536,7 @@
                 </mat-icon>
             </button>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['top10CumplimientoSlaCategoria'] ?? false) && !(erroresNuevosGraficos['top10CumplimientoSlaCategoria'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-top-categories [datos]="top10CumplimientoSlaCategoria"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['top10CumplimientoSlaCategoria'] ?? false) && !(erroresNuevosGraficos['top10CumplimientoSlaCategoria'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-top-categories [darkMode]="darkMode" [datos]="top10CumplimientoSlaCategoria"
                 [cargando]="cargandoNuevosGraficos['top10CumplimientoSlaCategoria'] ?? false"
                 [error]="erroresNuevosGraficos['top10CumplimientoSlaCategoria'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['top10CumplimientoSlaCategoria'] ?? false) && !(erroresNuevosGraficos['top10CumplimientoSlaCategoria'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['top10CumplimientoSlaCategoria'] ?? false) && !(erroresNuevosGraficos['top10CumplimientoSlaCategoria'] ?? null))) ? '' : null">
             </app-requirement-sla-top-categories>
@@ -554,7 +555,7 @@
                 </mat-icon>
             </button>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaTipo'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaTipo'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-type-compliance [datos]="cumplimientoSlaTipo"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaTipo'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaTipo'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-type-compliance [darkMode]="darkMode" [datos]="cumplimientoSlaTipo"
                 [cargando]="cargandoNuevosGraficos['cumplimientoSlaTipo'] ?? false"
                 [error]="erroresNuevosGraficos['cumplimientoSlaTipo'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaTipo'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaTipo'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['cumplimientoSlaTipo'] ?? false) && !(erroresNuevosGraficos['cumplimientoSlaTipo'] ?? null))) ? '' : null">
             </app-requirement-sla-type-compliance>
@@ -574,7 +575,7 @@
                 </mat-icon>
             </button>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-line canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTendenciaRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__line"><svg viewBox="0 0 400 290" preserveAspectRatio="none" focusable="false"><path d="M12 220 L82 180 L152 200 L222 110 L292 140 L388 65"/></svg></div></div></div></div><app-tendencia-type-trend *ngIf="tendenciaRequerimientos.length > 0" [datos]="tendenciaRequerimientos"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-line canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoTendenciaRequerimientos))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__line"><svg viewBox="0 0 400 290" preserveAspectRatio="none" focusable="false"><path d="M12 220 L82 180 L152 200 L222 110 L292 140 L388 65"/></svg></div></div></div></div><app-tendencia-type-trend [darkMode]="darkMode" *ngIf="tendenciaRequerimientos.length > 0" [datos]="tendenciaRequerimientos"
                 entidad="requerimientos" (rankingChange)="cambiarRankingTendencia($event)" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTendenciaRequerimientos))" [attr.inert]="((cargandoFiltros) || ((cargandoTendenciaRequerimientos))) ? '' : null">
             </app-tendencia-type-trend>
 
@@ -597,7 +598,7 @@
         <!-- TABLA ANALÍTICA PARETO -->
         <div class="chart-full-width canvia-extension-host">
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategorias'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategorias'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-pareto-table [datos]="paretoSlaCategorias"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategorias'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategorias'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-pareto-table [darkMode]="darkMode" [datos]="paretoSlaCategorias"
                 [cargando]="cargandoNuevosGraficos['paretoSlaCategorias'] ?? false"
                 [error]="erroresNuevosGraficos['paretoSlaCategorias'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategorias'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategorias'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategorias'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategorias'] ?? null))) ? '' : null">
             </app-requirement-sla-pareto-table>
@@ -616,7 +617,7 @@
                 </mat-icon>
             </button>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategoriasGrafico'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategoriasGrafico'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-pareto-chart [datos]="paretoSlaCategoriasGrafico"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategoriasGrafico'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategoriasGrafico'] ?? null))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-requirement-sla-pareto-chart [darkMode]="darkMode" [datos]="paretoSlaCategoriasGrafico"
                 [cargando]="cargandoNuevosGraficos['paretoSlaCategoriasGrafico'] ?? false"
                 [error]="erroresNuevosGraficos['paretoSlaCategoriasGrafico'] ?? null" [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategoriasGrafico'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategoriasGrafico'] ?? null))" [attr.inert]="((cargandoFiltros) || ((cargandoNuevosGraficos['paretoSlaCategoriasGrafico'] ?? false) && !(erroresNuevosGraficos['paretoSlaCategoriasGrafico'] ?? null))) ? '' : null">
             </app-requirement-sla-pareto-chart>
@@ -634,7 +635,7 @@
 
     <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-resolutores-requirement-sla"
       #tablaResolutoresFs>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance-table
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance-table [darkMode]="darkMode"
         [datos]="rendimientoResolutores"
         [opcionesResolutores]="opcionesFiltros.nombres_resolutores"
         [resolutorSeleccionado]="resolutorSeleccionado"
@@ -665,7 +666,7 @@
             ? 'fullscreen_exit' : 'fullscreen' }}
         </mat-icon>
       </button>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolver-monthly-tickets
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolver-monthly-tickets [darkMode]="darkMode"
         [datos]="ticketsPorResolutor"
         [cargando]="cargandoTicketsPorResolutor"
         [limite]="limiteTicketsPorResolutor"
@@ -696,7 +697,7 @@
         <!-- EXPLORADOR DE TICKETS -->
         <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-tickets-req-sla" #tablaTicketsReqSlaFs>
 
-            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay" *ngIf="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-ticket-explorer-table [tipoDashboard]="'requirement-sla'" [datos]="ticketsDetalle"
+            <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-ticket-explorer-table [darkMode]="darkMode" [tipoDashboard]="'requirement-sla'" [datos]="ticketsDetalle"
                 [cargando]="cargandoTickets" [error]="errorTickets" [ticketIdSeleccionado]="ticketIdSeleccionado"
                 (paginaChange)="cambiarPaginaTickets($event)" (ticketIdChange)="cambiarTicketId($event)"
                 [habilitarPantallaCompleta]="true"
@@ -710,6 +711,7 @@
 
 
 </div>
+
 
 
 

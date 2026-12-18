@@ -1,7 +1,8 @@
+import { ThemeService } from '../../../services/theme.service';
 import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores, incluyeGrupoDBA } from '../../../utils/grupos-resolutores';
 
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, Optional } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RequirementConsolidatedFilters, RequirementConsolidatedDashboardFilters, RequirementConsolidatedKPI, RequirementConsolidatedProyectoItem, RequirementConsolidatedVolumenItem, RequirementConsolidatedPrioridadItem, RequirementConsolidatedTipoItem, RequirementConsolidatedTopProyectos, RequirementConsolidatedPrioridadMensualItem, RequirementConsolidatedTicketsOut, RequirementProductividadGranularidad, RequirementProductividadOut, RequirementDotacionOut, RequirementAtencionParalelaOut, RequirementActualizacionesManualesOut } from '../../../models/requirement-consolidated';
@@ -210,8 +211,11 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   constructor(
     private formBuilder: FormBuilder,
     private requirementConsolidatedService: RequirementConsolidatedService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
   // Navegación interna: no cambia la URL ni consulta el backend.
   irASeccion(id: string): void {
@@ -1563,6 +1567,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       });
   }
 }
+
 
 
 

@@ -6,9 +6,11 @@ import { RequirementOcupabilidadHorasTipoOut } from '../../../../../models/requi
   styleUrl: './requirement-type-hours-table.css', templateUrl: './requirement-type-hours-table.html',
 })
 export class RequirementTypeHoursTable {
+  @Input() darkMode = false;
   @Input() datos: RequirementOcupabilidadHorasTipoOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Output() reintentar = new EventEmitter<void>();
   mostrarRevision = false;
 }
+

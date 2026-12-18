@@ -8,6 +8,7 @@ import { fechaParalela, tipoParalelo, identidadParalela, duracionParalela } from
   templateUrl: './parallel-ticket-explorer-table.html',
 })
 export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
+  @Input() darkMode = false;
   @Input() datos: TicketsParallelTicketsOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
@@ -177,6 +178,7 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
     }
   }
 }
+
 
 
 

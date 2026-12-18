@@ -1,4 +1,4 @@
-<article class="chart-card canvia-chart-v2">
+<article class="chart-card canvia-chart-v2" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
 
   <!-- ENCABEZADO -->
   <header class="chart-header canvia-chart-header-v2">
@@ -79,7 +79,7 @@
     <!-- ERROR -->
     <div class="chart-state error-state" *ngIf="!cargando && error" role="alert">
       <strong>No se pudo cargar el gráfico</strong>
-      <span>{{ error }}</span><button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button>
+      <span>{{ error }}</span><button mat-stroked-button type="button" (click)="reintentar.emit()" [class.canvia-material-dark]="darkMode">Reintentar</button>
     </div>
 
     <!-- SIN DATOS -->
@@ -112,3 +112,4 @@
   </div>
 
 </article>
+

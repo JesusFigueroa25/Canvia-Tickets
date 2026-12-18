@@ -10,6 +10,7 @@ import { responsableParalelo, origenesCruce, type OrigenCruceParalelo } from '..
   templateUrl: './parallel-ticket-detail-dialog.html',
 })
 export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() darkMode = false;
   @Input() ticket!: TicketsParallelTicketItem;
   @Input() datos: TicketsParallelDetailOut | null = null;
   @Input() cargando = false;
@@ -74,3 +75,4 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     this.pantallaCompleta = !this.pantallaCompleta;
   }
 }
+

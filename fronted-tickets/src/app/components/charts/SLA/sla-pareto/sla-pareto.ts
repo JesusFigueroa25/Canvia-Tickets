@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -42,9 +43,26 @@ export class SLAPareto implements OnChanges {
 
   //Char
   chartData: ChartData<'bar' | 'line', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar' | 'line'> = this.crearOpciones(false);
+  private chartOptionsLight: ChartOptions<'bar' | 'line'> = this.crearOpciones(false);
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar' | 'line'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos'] || changes['entidad'] || changes['seleccionMultiple'] || changes['tiposSeleccionados']) {
       this.actualizarGrafico();
     }
@@ -159,7 +177,7 @@ export class SLAPareto implements OnChanges {
           anchor: 'end',
           align: 'end',
           offset: 4,
-          color: '#544834',
+          color: () => this.darkMode ? '#F1F5F9' : '#544834',
 
           font: {
             size: 12,
@@ -306,7 +324,8 @@ export class SLAPareto implements OnChanges {
   // ACTUALIZAR GRÁFICO
   private actualizarGrafico(): void {
     const esRequerimientos = this.entidad === 'requerimientos';
-    this.chartOptions = this.crearOpciones(esRequerimientos);
+    this.chartOptionsLight = this.crearOpciones(esRequerimientos);
+      this.actualizarTema();
 
     if (!this.datos.length) {
       this.categoriasCompletas = [];
@@ -550,5 +569,6 @@ export class SLAPareto implements OnChanges {
   }
 
 }
+
 
 

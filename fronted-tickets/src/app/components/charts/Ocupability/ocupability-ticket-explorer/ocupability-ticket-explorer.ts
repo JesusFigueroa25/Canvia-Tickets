@@ -24,6 +24,7 @@ const METADATOS = [
   templateUrl: './ocupability-ticket-explorer.html', styleUrl: './ocupability-ticket-explorer.css'
 })
 export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
+  @Input() darkMode = false;
   @Input() datos: TicketsOcupabilidadTicketsOut | null = null;
   @Input() consulta: TicketsOcupabilidadConsultaExplorador = { pagina: 1, tamano: 25, buscar_ticket: '' };
   @Input() cargando = false;
@@ -154,5 +155,6 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   cancelarModal(e: Event): void { e.preventDefault(); this.cerrarDetalle.emit(); }
   trackIntervencion(_i: number, fila: TicketsOcupabilidadIntervencion): number { return fila.Report_Time_ID; }
 }
+
 
 

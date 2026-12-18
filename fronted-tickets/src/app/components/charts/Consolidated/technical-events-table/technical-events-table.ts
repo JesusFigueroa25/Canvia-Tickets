@@ -10,6 +10,7 @@ import { IncidentConsolidatedDetalleEventoItem, IncidentConsolidatedDetalleEvent
   styleUrl: './technical-events-table.css'
 })
 export class TechnicalEventsTable {
+  @Input() darkMode = false;
 
   @Input() datos: IncidentConsolidatedDetalleEventosOut | null = null;
   @Input() busqueda: string = '';
@@ -86,3 +87,4 @@ export class TechnicalEventsTable {
     });
   }
 }
+

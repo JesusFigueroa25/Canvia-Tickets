@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, HostListener } from '@angular/core';
+import { ThemeService } from '../../../services/theme.service';
+import { ChangeDetectorRef, Component, HostListener, Optional } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { IncidentSLADashboardFilters, IncidentSLAFilters, IncidentSLAKPI, IncidentSLAInsights, IncidentSLATrendItem, IncidentSLAVolumenItem, IncidentSLAProyectoItem, IncidentSLAParetoItem, IncidentSLATendencia, IncidentSLAResolutorItem, IncidentSLATicketsOut } from '../../../models/incident-sla';
@@ -12,7 +13,7 @@ import { Subject, takeUntil } from 'rxjs';
   styleUrl: './incident-sla.css'
 })
 export class IncidentSla {
-
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
   // PRD 06: rendimiento y tickets mensuales por resolutor.
   rendimientoResolutores: ResolutorRendimientoOut | null = null;
@@ -89,7 +90,8 @@ export class IncidentSla {
   constructor(
     private formBuilder: FormBuilder,
     private incidentSlaService: IncidentSlaService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
 
   // PANTALLA COMPLETA DE GRÁFICOS
@@ -953,8 +955,8 @@ export class IncidentSla {
 
   cambiarPaginaResolutores(evento: { pagina: number; tamano: number }): void {
     if (!Number.isInteger(evento.pagina) || evento.pagina < 1 ||
-        ![5, 10, 20, 50, 100].includes(evento.tamano) ||
-        (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
+      ![5, 10, 20, 50, 100].includes(evento.tamano) ||
+      (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
       return;
     }
     this.paginaResolutores = evento.pagina;
@@ -964,7 +966,7 @@ export class IncidentSla {
 
   cambiarLimiteTicketsPorResolutor(limite: number): void {
     if (![5, 10, 15, 20].includes(limite) ||
-        this.limiteTicketsPorResolutor === limite) {
+      this.limiteTicketsPorResolutor === limite) {
       return;
     }
     this.limiteTicketsPorResolutor = limite;
@@ -1005,3 +1007,4 @@ export class IncidentSla {
 
 
 }
+

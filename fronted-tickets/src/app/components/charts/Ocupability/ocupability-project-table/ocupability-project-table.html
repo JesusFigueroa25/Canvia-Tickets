@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando">
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <div class="table-title">
       <h3>Reporte de Ocupabilidad por Proyecto</h3>
@@ -45,7 +45,7 @@
     </div>
   </div>
   <div *ngIf="!cargando && error" class="oc-status error" role="alert">{{error}} <button mat-stroked-button
-      type="button" (click)="reintentar.emit()">Reintentar</button></div>
+      type="button" (click)="reintentar.emit()" [class.canvia-material-dark]="darkMode">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="oc-meta"><span><i></i> {{filas.length}} de {{d.total_entidades}} proyectos en esta
         página</span><span>Los períodos se muestran horizontalmente.</span></div>

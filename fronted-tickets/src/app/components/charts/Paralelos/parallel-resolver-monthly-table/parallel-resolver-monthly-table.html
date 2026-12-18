@@ -1,4 +1,4 @@
-<article class="table-card canvia-table-v3" #panel>
+<article class="table-card canvia-table-v3" #panel [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <button type="button" class="parallel-expand-btn" (click)="alternarPantallaCompleta(panel)" [attr.aria-label]="expandido ? 'Salir de pantalla completa' : 'Ampliar tabla de resolutores'">
     <mat-icon>{{ expandido ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
   </button>
@@ -57,5 +57,6 @@
     </footer>
   </ng-container>
 </article>
+
 
 

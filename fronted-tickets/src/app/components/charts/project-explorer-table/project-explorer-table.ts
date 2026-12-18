@@ -32,6 +32,8 @@ interface ProyectoTablaFila {
 export class ProjectExplorerTable
   implements OnChanges, AfterViewInit {
 
+  @Input() darkMode = false;
+
   @Input() datosConsolidados: IncidentConsolidatedProyectoItem[] | DailyReportProyectoItem[] = [];
   @Input() entidadConsolidado: 'incidentes' | 'requerimientos' | 'diario' | 'tareas' | 'cambios' = 'incidentes';
   @Input() modo: 'sla' | 'consolidado' = 'sla';

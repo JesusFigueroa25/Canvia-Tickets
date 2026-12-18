@@ -3,9 +3,9 @@
     min-width: 0;
     --green: #16835B;
     --orange: #FF620F;
-    --border: #D8E8DF;
-    --text: #101828;
-    --muted: #667085;
+    --border: light-dark(#D8E8DF, #354152);
+    --text: light-dark(#101828, #F1F5F9);
+    --muted: light-dark(#667085, #94A3B8);
 }
 
 .explorer-dialog {
@@ -16,7 +16,7 @@
     box-sizing: border-box;
     padding: 24px;
     overflow: auto;
-    background: #FCFEFD;
+    background: light-dark(#FCFEFD, #1C2532);
     color: var(--text);
     border-radius: 18px;
     font-family: inherit;
@@ -38,7 +38,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #12633F;
+    color: light-dark(#12633F, #63B891);
     font-weight: 750;
     font-size: 10px;
     letter-spacing: .08em;
@@ -54,7 +54,7 @@ h2 {
     margin: 5px 0;
     font-size: 21px;
     line-height: 1.25;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-weight: 700;
 }
 
@@ -78,16 +78,16 @@ h2 {
     justify-content: center;
     width: 36px;
     height: 36px;
-    border: 1px solid #A8DCC2;
-    background: #F2FCF5;
-    color: #12633F;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
+    background: light-dark(#F2FCF5, #18352D);
+    color: light-dark(#12633F, #63B891);
     border-radius: 10px;
     cursor: pointer;
 }
 
 .icon-button:hover,
 .action-detail-title button:hover {
-    background: #D1FAE5;
+    background: light-dark(#D1FAE5, #314A3F);
 }
 
 .filter-bar {
@@ -109,7 +109,7 @@ h2 {
 .filter-group span,
 .ticket-search label {
     display: block;
-    color: #475467;
+    color: light-dark(#475467, #94A3B8);
     font-size: 11px;
     font-weight: 700;
 }
@@ -119,9 +119,9 @@ h2 {
     height: 40px;
     padding: 0 12px;
     min-width: 0;
-    border: 1px solid #A8DCC2;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 10px;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
     font: inherit;
     font-size: 12px;
     color: var(--text);
@@ -158,7 +158,7 @@ h2 {
     justify-content: center;
     padding: 0 11px;
     height: 40px;
-    border: 1px solid #FF620F;
+    border: 1px solid light-dark(#FF620F, #FDBA74);
     background: #FF620F;
     color: white;
     border-radius: 10px;
@@ -175,8 +175,8 @@ h2 {
 }
 
 .clear-button {
-    background: white;
-    color: #12633F;
+    background: light-dark(white, #1C2532);
+    color: light-dark(#12633F, #63B891);
     border-color: var(--border);
 }
 
@@ -188,9 +188,9 @@ h2 {
 }
 
 .summary-item {
-    border: 1px solid #DCEFE5;
+    border: 1px solid light-dark(#DCEFE5, #354152);
     border-radius: 12px;
-    background: #F7F9FB;
+    background: light-dark(#F7F9FB, #253142);
     padding: 12px 14px;
     min-width: 0;
 }
@@ -210,7 +210,7 @@ h2 {
 }
 
 .summary-item strong.summary-hours {
-    color: #FF620F;
+    color: light-dark(#FF620F, #FDBA74);
 }
 
 .table-scroll {
@@ -220,7 +220,7 @@ h2 {
     overflow: auto;
     border: 1px solid var(--border);
     border-radius: 13px;
-    background: white;
+    background: light-dark(white, #1C2532);
     scrollbar-width: thin;
 }
 
@@ -235,7 +235,7 @@ h2 {
 .ticket-table th,
 .ticket-table td {
     padding: 13px;
-    border-bottom: 1px solid #E5EEE9;
+    border-bottom: 1px solid light-dark(#E5EEE9, #354152);
     text-align: left;
     white-space: nowrap;
     vertical-align: middle;
@@ -245,17 +245,17 @@ h2 {
     position: sticky;
     top: 0;
     z-index: 2;
-    color: #12633F;
-    background: #E7F3ED;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#E7F3ED, #18352D);
     font-weight: 700;
 }
 
 .ticket-table td {
-    color: #344054;
+    color: light-dark(#344054, #CBD5E1);
 }
 
 .ticket-table tbody tr:hover td {
-    background: #F0FAF5;
+    background: light-dark(#F0FAF5, #253142);
 }
 
 .ticket-table th:first-child,
@@ -263,20 +263,20 @@ h2 {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
 }
 
 .ticket-table thead th:first-child {
     z-index: 3;
-    background: #E7F3ED;
+    background: light-dark(#E7F3ED, #18352D);
 }
 
 .ticket-table tbody tr:hover td:first-child {
-    background: #F0FAF5;
+    background: light-dark(#F0FAF5, #253142);
 }
 
 .ticket-id {
-    color: #FF620F !important;
+    color: light-dark(#FF620F, #FDBA74) !important;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
 }
@@ -294,15 +294,15 @@ h2 {
 
 .ticket-table .hours {
     font-weight: 750;
-    color: #12633F;
+    color: light-dark(#12633F, #63B891);
 }
 
 .chip {
     display: inline-block;
     padding: 5px 8px;
     border-radius: 999px;
-    background: #E7F5EC;
-    color: #12633F;
+    background: light-dark(#E7F5EC, #18352D);
+    color: light-dark(#12633F, #63B891);
     font-size: 10px;
     font-weight: 600;
 }
@@ -312,10 +312,10 @@ h2 {
     align-items: center;
     gap: 5px;
     padding: 7px 9px;
-    border: 1px solid #A8DCC2;
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 10px;
-    color: #12633F;
-    background: #F2FCF5;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#F2FCF5, #18352D);
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
@@ -328,7 +328,7 @@ h2 {
 }
 
 .detail-button:hover {
-    background: #D1FAE5;
+    background: light-dark(#D1FAE5, #314A3F);
 }
 
 .state,
@@ -339,18 +339,18 @@ h2 {
     gap: 9px;
     min-height: 100px;
     font-size: 12px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
 }
 
 .state.error {
-    color: #B42318;
+    color: light-dark(#B42318, #FDA4AF);
 }
 
 .state button {
     padding: 7px;
-    color: #12633F;
-    background: white;
-    border: 1px solid #A8DCC2;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(white, #1C2532);
+    border: 1px solid light-dark(#A8DCC2, #40594F);
     border-radius: 8px;
     cursor: pointer;
 }
@@ -361,7 +361,7 @@ h2 {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 16px;
-    background: #F7F9FB;
+    background: light-dark(#F7F9FB, #253142);
 }
 
 .action-detail-title {
@@ -370,7 +370,7 @@ h2 {
     justify-content: space-between;
     gap: 8px;
     font-size: 13px;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
 }
 
 .action-detail-title button {
@@ -399,7 +399,7 @@ h2 {
 .extra-fields span,
 .description span {
     font-size: 10px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
     font-weight: 700;
 }
 
@@ -437,7 +437,7 @@ h2 {
 .explorer-footer>span {
     flex: 1 1 240px;
     font-size: 10px;
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
 }
 
 .explorer-footer mat-paginator {
@@ -451,7 +451,7 @@ h2 {
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
     padding: 24px;
 }
 
@@ -461,13 +461,13 @@ h2 {
 }
 
 .explorer-dialog:fullscreen::backdrop {
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
 }
 
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
-    outline: 2px solid #12633F;
+    outline: 2px solid light-dark(#12633F, #63B891);
     outline-offset: 2px;
 }
 
@@ -511,16 +511,16 @@ input:focus-visible {
 .interventions-modal {
     --green: #16835B;
     --orange: #FF620F;
-    --border: #D8E8DF;
-    --muted: #667085;
+    --border: light-dark(#D8E8DF, #354152);
+    --muted: light-dark(#667085, #94A3B8);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     min-width: 0;
     max-height: 90dvh;
     padding: 24px;
-    background: #FCFEFD;
-    color: #101828;
+    background: light-dark(#FCFEFD, #1C2532);
+    color: light-dark(#101828, #F1F5F9);
     /* La ficha y el detalle deben poder desplazarse dentro del modal. */
     overflow-x: hidden;
     overflow-y: auto;
@@ -568,7 +568,7 @@ input:focus-visible {
     overflow: auto;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: #fff;
+    background: light-dark(#fff, #1C2532);
 }
 
 .interventions-modal .interventions-table {
@@ -584,20 +584,20 @@ input:focus-visible {
     padding: 12px;
     text-align: left;
     white-space: nowrap;
-    border-bottom: 1px solid #E5E9EE;
+    border-bottom: 1px solid light-dark(#E5E9EE, #354152);
 }
 
 .interventions-modal .interventions-table thead th {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #E7F3ED;
-    color: #12633F;
+    background: light-dark(#E7F3ED, #18352D);
+    color: light-dark(#12633F, #63B891);
     font-weight: 700;
 }
 
 .interventions-modal .interventions-table tbody tr:hover {
-    background: #F0FAF5;
+    background: light-dark(#F0FAF5, #253142);
 }
 
 .interventions-modal .interventions-table .numeric {
@@ -606,7 +606,7 @@ input:focus-visible {
 }
 
 .interventions-modal .interventions-table .hours {
-    color: #16835B;
+    color: light-dark(#16835B, #63B891);
     font-weight: 750;
 }
 
@@ -647,9 +647,9 @@ input:focus-visible {
     min-width: 0;
     margin-top: 14px;
     padding: 13px 14px 14px;
-    border: 1px solid #D8E8DF;
+    border: 1px solid light-dark(#D8E8DF, #354152);
     border-radius: 12px;
-    background: linear-gradient(135deg, #F5FBF7 0%, #FFFFFF 100%);
+    background: linear-gradient(135deg, light-dark(#F5FBF7, #253142) 0%, light-dark(#FFFFFF, #1C2532) 100%);
 }
 
 .interventions-modal .ticket-general-heading {
@@ -672,18 +672,18 @@ input:focus-visible {
     width: 18px;
     height: 18px;
     font-size: 18px;
-    color: #16835B;
+    color: light-dark(#16835B, #63B891);
 }
 
 .interventions-modal .ticket-general-heading h3 {
     margin: 0;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-size: 13px;
     font-weight: 700;
 }
 
 .interventions-modal .ticket-general-heading>span {
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
     font-size: 10px;
 }
 
@@ -701,9 +701,9 @@ input:focus-visible {
     min-width: 0;
     padding: 10px 12px;
     box-sizing: border-box;
-    border: 1px solid #E5EEE9;
+    border: 1px solid light-dark(#E5EEE9, #354152);
     border-radius: 9px;
-    background: #FFFFFF;
+    background: light-dark(#FFFFFF, #1C2532);
 }
 
 .interventions-modal .ticket-meta-field--half {
@@ -719,13 +719,13 @@ input:focus-visible {
 }
 
 .interventions-modal .ticket-meta-label {
-    color: #667085;
+    color: light-dark(#667085, #94A3B8);
     font-size: 10px;
     font-weight: 650;
 }
 
 .interventions-modal .ticket-meta-value {
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-size: 12px;
     font-weight: 650;
     line-height: 1.45;
@@ -746,13 +746,13 @@ input:focus-visible {
 }
 
 .interventions-modal .ticket-meta-badge--priority {
-    color: #12633F;
-    background: #E7F5EC;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#E7F5EC, #18352D);
 }
 
 .interventions-modal .ticket-meta-badge--status {
-    color: #12633F;
-    background: #DCF4E7;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#DCF4E7, #314A3F);
 }
 
 .interventions-modal .ticket-meta-description {
@@ -760,7 +760,7 @@ input:focus-visible {
     max-height: 96px;
     margin: 0;
     overflow-y: auto;
-    color: #344054;
+    color: light-dark(#344054, #CBD5E1);
     font-size: 12px;
     font-weight: 500;
     line-height: 1.55;
@@ -809,9 +809,9 @@ input:focus-visible {
 .interventions-modal .ticket-general-info--compact {
     margin-top: 14px;
     padding: 16px 18px;
-    border: 1px solid #D8E8DF;
+    border: 1px solid light-dark(#D8E8DF, #354152);
     border-radius: 14px;
-    background: #FFFFFF;
+    background: light-dark(#FFFFFF, #1C2532);
 }
 
 .interventions-modal .ticket-general-topline {
@@ -833,18 +833,18 @@ input:focus-visible {
 }
 
 .interventions-modal .ticket-pill--soft {
-    color: #12633F;
-    background: #EAF6EF;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#EAF6EF, #18352D);
 }
 
 .interventions-modal .ticket-pill--priority {
-    color: #12633F;
-    background: #E7F5EC;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#E7F5EC, #18352D);
 }
 
 .interventions-modal .ticket-pill--status {
-    color: #12633F;
-    background: #DCF4E7;
+    color: light-dark(#12633F, #63B891);
+    background: light-dark(#DCF4E7, #314A3F);
 }
 
 .interventions-modal .ticket-general-main {
@@ -853,7 +853,7 @@ input:focus-visible {
 
 .interventions-modal .ticket-project {
     margin: 0 0 6px;
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-size: 18px;
     font-weight: 800;
     line-height: 1.3;
@@ -862,7 +862,7 @@ input:focus-visible {
 
 .interventions-modal .ticket-description {
     margin: 0;
-    color: #344054;
+    color: light-dark(#344054, #CBD5E1);
     font-size: 13px;
     line-height: 1.55;
     overflow-wrap: anywhere;
@@ -874,7 +874,7 @@ input:focus-visible {
     flex-direction: column;
     gap: 8px;
     padding-top: 10px;
-    border-top: 1px solid #E5EEE9;
+    border-top: 1px solid light-dark(#E5EEE9, #354152);
 }
 
 .interventions-modal .ticket-meta-line {
@@ -887,12 +887,12 @@ input:focus-visible {
 }
 
 .interventions-modal .ticket-meta-line-label {
-    color: #102D25;
+    color: light-dark(#102D25, #F1F5F9);
     font-weight: 700;
 }
 
 .interventions-modal .ticket-meta-line-value {
-    color: #344054;
+    color: light-dark(#344054, #CBD5E1);
     font-weight: 500;
     overflow-wrap: anywhere;
 }
@@ -917,7 +917,7 @@ input:focus-visible {
 .interventions-modal .summary-item .time-precise {
     display: block;
     margin-top: 5px;
-    color: #475467;
+    color: light-dark(#475467, #94A3B8);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.45;
@@ -928,7 +928,7 @@ input:focus-visible {
 .interventions-modal .interventions-table .time-cell strong {
     display: block;
     font-weight: 750;
-    color: #16835B;
+    color: light-dark(#16835B, #63B891);
     white-space: nowrap;
 }
 
@@ -936,7 +936,7 @@ input:focus-visible {
 .interventions-modal .interventions-table .time-cell .time-precise {
     display: block;
     margin-top: 4px;
-    color: #475467;
+    color: light-dark(#475467, #94A3B8);
     font-size: 12px;
     font-weight: 500;
     line-height: 1.45;
@@ -947,26 +947,26 @@ input:focus-visible {
 /* Escala de prioridad alineada con Ocupabilidad (aplica a tabla y ficha del ticket). */
 .explorer-dialog .chip[data-canvia-priority^="1-"],
 .interventions-modal .ticket-pill--priority[data-canvia-priority^="1-"] {
-    background: #FEE4E2;
-    color: #B42318;
+    background: light-dark(#FEE4E2, #44292D);
+    color: light-dark(#B42318, #FDA4AF);
 }
 
 .explorer-dialog .chip[data-canvia-priority^="2-"],
 .interventions-modal .ticket-pill--priority[data-canvia-priority^="2-"] {
-    background: #FFF1E7;
-    color: #9A3412;
+    background: light-dark(#FFF1E7, #39291F);
+    color: light-dark(#9A3412, #FDBA74);
 }
 
 .explorer-dialog .chip[data-canvia-priority^="3-"],
 .interventions-modal .ticket-pill--priority[data-canvia-priority^="3-"] {
-    background: #FFF5D6;
-    color: #854D0E;
+    background: light-dark(#FFF5D6, #44391F);
+    color: light-dark(#854D0E, #F4C95D);
 }
 
 .explorer-dialog .chip[data-canvia-priority^="4-"],
 .interventions-modal .ticket-pill--priority[data-canvia-priority^="4-"] {
-    background: #E7F5EC;
-    color: #12633F;
+    background: light-dark(#E7F5EC, #18352D);
+    color: light-dark(#12633F, #63B891);
 }
 
 /* Tres tarjetas por fila en pantalla amplia, apiladas cuando sea necesario. */
@@ -977,3 +977,21 @@ input:focus-visible {
     }
 }
 
+.interventions-modal {
+  --green: #16835B;
+  --orange: #FF620F;
+  --border: light-dark(#D8E8DF, #354152);
+  --text: light-dark(#101828, #F1F5F9);
+  --muted: light-dark(#667085, #94A3B8);
+}
+
+::ng-deep html[data-canvia-theme="dark"]:has(app-report-times-ticket-explorer-dialog .canvia-material-dark mat-paginator mat-select[aria-expanded="true"]) .mat-mdc-paginator-panel {
+  --mat-select-panel-background-color: #1C2532;
+  --mat-option-label-text-color: #F1F5F9;
+  --mat-option-hover-state-layer-color: #253142;
+  --mat-option-focus-state-layer-color: #253142;
+  --mat-option-selected-state-label-text-color: #63B891;
+  --mat-option-selected-state-layer-color: #18352D;
+  color-scheme: dark;
+  background-color: #1C2532;
+}

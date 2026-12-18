@@ -1,4 +1,4 @@
-<section class="chart-card canvia-chart-v2" [attr.aria-busy]="cargando">
+<section class="chart-card canvia-chart-v2" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <header class="chart-header canvia-chart-header-v2">
     <div class="header-content">
       <h3>Resumen Ejecutivo Mensual</h3>
@@ -22,7 +22,7 @@
     </div>
   </div>
   <div *ngIf="!cargando && error" class="chart-status error" role="alert">{{error}} <button mat-stroked-button
-      type="button" (click)="reintentar.emit()">Reintentar</button></div>
+      type="button" (click)="reintentar.emit()" [class.canvia-material-dark]="darkMode">Reintentar</button></div>
   <div class="chart-scroll" *ngIf="!cargando && !error && datos?.length">
     <div class="chart-viewport" [style.min-width.px]="(datos?.length || 0)*95">
       <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"

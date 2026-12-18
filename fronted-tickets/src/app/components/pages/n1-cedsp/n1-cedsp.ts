@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
+import { ThemeService } from '../../../services/theme.service';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, Optional } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { N1CedspTicketExplorer, N1CedspExploradorDialogData } from '../../charts/N1CEDSP/n1-cedsp-ticket-explorer/n1-cedsp-ticket-explorer';
@@ -75,7 +76,10 @@ export class N1Cedsp implements OnInit, OnDestroy {
   constructor(private readonly servicio: N1CedspService,
               private readonly cdr: ChangeDetectorRef,
               private readonly host: ElementRef<HTMLElement>,
-              private readonly dialog: MatDialog) {}
+              private readonly dialog: MatDialog,
+              @Optional() private readonly themeService?: ThemeService) {}
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
   ngOnInit(): void { this.inicializar(); }
   ngOnDestroy(): void {
@@ -276,6 +280,7 @@ export class N1Cedsp implements OnInit, OnDestroy {
     };
     const ref = this.dialog.open(N1CedspTicketExplorer, {
       width: '96vw', maxWidth: '1600px', maxHeight: '96dvh',
+      panelClass: 'canvia-material-dark',
       autoFocus: false, restoreFocus: true, ariaLabelledBy: 'n1-explorer-title',
       data: contexto,
     });
@@ -303,4 +308,3 @@ export class N1Cedsp implements OnInit, OnDestroy {
     return 'No se pudo completar la consulta. Intenta nuevamente.';
   }
 }
-

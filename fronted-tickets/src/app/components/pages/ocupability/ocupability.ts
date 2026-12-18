@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementRef, ViewChild } from '@angular/core';
+import { ThemeService } from '../../../services/theme.service';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementRef, ViewChild , Optional } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { OcupabilityTicketExplorerDialog, OcupabilityTicketExplorerDialogData } from '../../charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog';
 import type { OcupabilityCeldaResolutor } from '../../charts/Ocupability/ocupability-resolver-table/ocupability-resolver-table';
@@ -62,7 +63,10 @@ export class Ocupability implements OnInit, OnDestroy {
   private versionDrilldown = 0;
   private destruidoDrilldown = false;
   constructor(private readonly servicio: TicketsReportTimesService, private readonly cdr: ChangeDetectorRef,
-    private readonly matDialog: MatDialog) { }
+    private readonly matDialog: MatDialog,
+    @Optional() private readonly themeService?: ThemeService) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
   ngOnInit(): void { this.cargarFiltros(); }
   ngOnDestroy(): void {
     this.destruidoDrilldown = true;
@@ -208,6 +212,7 @@ export class Ocupability implements OnInit, OnDestroy {
           this.resolutor.datos !== tabla || this.consultaResolutor !== q || this.aplicados !== f) return;
       if (document.fullscreenElement) throw new Error('fullscreen');
       const ref = this.matDialog.open(OcupabilityTicketExplorerDialog, {
+        panelClass: 'canvia-material-dark',
         data, width: '1500px', maxWidth: '96vw', maxHeight: '94dvh',
         autoFocus: 'first-tabbable', restoreFocus: true,
         ariaLabel: `Tickets e intervenciones de ${data.resolutor}, ${data.dia}`
@@ -349,4 +354,5 @@ export class Ocupability implements OnInit, OnDestroy {
   }
 
 }
+
 

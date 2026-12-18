@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -101,12 +102,30 @@ export class RequirementSlaComplianceDonut implements OnChanges {
       }
     ]
   };
-  chartOptions: ChartOptions<'doughnut'> = this.crearOpciones();
+  private chartOptionsLight: ChartOptions<'doughnut'> = this.crearOpciones();
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'doughnut'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   // Detectar cambios del componente padre
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['modo']) {
-      this.chartOptions = this.crearOpciones();
+      this.chartOptionsLight = this.crearOpciones();
+      this.actualizarTema();
     }
     if (changes['modo'] || changes['datos'] || changes['datosCondicionDia']) {
       this.prepararGrafico();
@@ -413,5 +432,6 @@ export class RequirementSlaComplianceDonut implements OnChanges {
   }
 
 }
+
 
 

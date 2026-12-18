@@ -1,6 +1,9 @@
+import { ThemeService } from '../../../services/theme.service';
+import { withCanviaChartTheme } from '../../charts/chart-theme';
+import type { ChartOptions, Plugin } from 'chart.js';
 import { auroraSoftChart } from '../../charts/aurora-soft-chart';
 import { formatearTiempo } from '../../../utils/formatear-tiempo';
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, Optional, effect } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { Observable, Subject, from, map, mergeMap, takeUntil, timeout } from 'rxjs';
@@ -81,7 +84,10 @@ export class TicketsReportTimes
 
   graficoExpandido: string | null = null;
 
-  private chartVolumen: Chart | null = null;
+  private chartVolumen: Chart<'bar', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
   private solicitudDashboard = 0;
 
   private readonly destruir$ = new Subject<void>();
@@ -349,8 +355,19 @@ export class TicketsReportTimes
     private formBuilder: FormBuilder,
     private reportTimesService: TicketsReportTimesService,
     private dialog: MatDialog,
-    private changeDetector: ChangeDetectorRef
-  ) { }
+    private changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
+  ) {
+    if (this.themeService) {
+      effect(() => {
+        const dark = this.darkMode;
+        if (this.chartVolumen) {
+          this.chartVolumen.options = withCanviaChartTheme(this.chartOptionsLight, dark);
+          this.chartVolumen.update('none');
+        }
+      });
+    }
+  }
 
   get cargandoDashboard(): boolean {
     return this.cargandoKpis || this.cargandoVolumenMensual;
@@ -808,7 +825,206 @@ export class TicketsReportTimes
 
     this.chartVolumen?.destroy();
 
-    this.chartVolumen = new Chart(
+    this.chartOptionsLight = {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+
+      layout: {
+        padding: {
+          top: 30,
+          right: 12,
+          left: 12
+        }
+      },
+
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            usePointStyle: true,
+            padding: 18,
+            color: '#667085'
+          }
+        },
+
+        // ETIQUETAS SOBRE LAS BARRAS
+        datalabels: {
+          display: contexto => {
+            const valor = Number(
+              contexto.dataset.data[contexto.dataIndex] ?? 0
+            );
+
+            return valor > 0;
+          },
+
+          anchor: 'end',
+          align: 'end',
+          offset: 4,
+          clamp: true,
+          clip: false,
+          color: () => this.darkMode ? '#F1F5F9' : '#344054',
+
+          font: {
+            size: 11,
+            weight: 'bold'
+          },
+
+          formatter: (valor: number, contexto) => {
+            const numero = Number(valor) || 0;
+
+            if (numero <= 0) {
+              return '';
+            }
+
+            if (contexto.datasetIndex === 1) {
+              const registro = this.volumenMensual[contexto.dataIndex];
+
+              return registro
+                ? formatearTiempo(
+                  registro.segundos_totales,
+                  registro.horas_totales
+                )
+                : '';
+            }
+
+            return numero.toLocaleString('es-PE', {
+              maximumFractionDigits: 0
+            });
+          }
+        },
+
+        tooltip: {
+          animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+          backgroundColor: '#12372D',
+          titleColor: '#D1FAE5',
+          bodyColor: '#FFFFFF',
+          footerColor: '#D1FAE5',
+          borderColor: '#326856',
+          borderWidth: 1,
+          cornerRadius: 12,
+          padding: 12,
+          titleSpacing: 4,
+          bodySpacing: 5,
+          caretSize: 6,
+          boxPadding: 5,
+          callbacks: {
+            label: contexto => {
+              const valor = Number(contexto.parsed.y ?? 0);
+
+              if (contexto.datasetIndex === 1) {
+                const registro = this.volumenMensual[contexto.dataIndex];
+
+                return 'Tiempo registrado: ' +
+                  (
+                    registro
+                      ? formatearTiempo(
+                        registro.segundos_totales,
+                        registro.horas_totales
+                      )
+                      : '—'
+                  );
+              }
+
+              return 'Tickets distintos: ' +
+                valor.toLocaleString('es-PE', {
+                  maximumFractionDigits: 0
+                });
+            }
+          }
+        }
+      },
+
+      scales: {
+        x: {
+          grid: {
+            display: false
+          },
+          ticks: {
+            color: '#667085',
+            maxRotation: 0,
+            autoSkip: true
+          }
+        },
+
+        yTickets: {
+          border: { dash: [2, 5] },
+          type: 'linear',
+          position: 'left',
+          beginAtZero: true,
+          grace: '15%',
+
+          title: {
+            display: true,
+            text: 'Tickets',
+            color: '#080808'
+          },
+
+          ticks: {
+            color: '#000000',
+            precision: 0
+          },
+
+          grid: {
+            color: '#DCE8E2'
+          }
+        },
+
+        yHoras: {
+          border: { dash: [2, 5] },
+          type: 'linear',
+          position: 'right',
+          beginAtZero: true,
+          grace: '15%',
+
+          title: {
+            display: true,
+            text: 'Horas',
+            color: '#080808'
+          },
+
+          ticks: {
+            color: '#000000',
+            callback: valor =>
+              Number(valor).toLocaleString('es-PE', {
+                maximumFractionDigits: 1
+              }) + ' h'
+          },
+
+          grid: {
+            color: '#DCE8E2',
+            drawOnChartArea: false
+          }
+        }
+      },
+
+      // CONSERVAR FILTRO AL SELECCIONAR MES
+      onClick: (_evento, elementos) => {
+        const indice = elementos[0]?.index;
+
+        if (indice === undefined) {
+          return;
+        }
+
+        const periodo = this.volumenMensual[indice]?.periodo;
+
+        if (!periodo) {
+          return;
+        }
+
+        this.cambiarPeriodo(
+          this.periodoSeleccionado === periodo
+            ? null
+            : periodo
+        );
+      }
+    };
+
+    this.chartVolumen = new Chart<'bar', number[], string>(
       this.volumenCanvas.nativeElement,
       {
         type: 'bar',
@@ -839,206 +1055,9 @@ export class TicketsReportTimes
           ]
         },
 
-        plugins: [auroraSoftChart(), ChartDataLabels],
+        plugins: [auroraSoftChart<'bar'>(), ChartDataLabels as unknown as Plugin<'bar'>],
 
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-
-          interaction: {
-            mode: 'index',
-            intersect: false
-          },
-
-          layout: {
-            padding: {
-              top: 30,
-              right: 12,
-              left: 12
-            }
-          },
-
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                usePointStyle: true,
-                padding: 18,
-                color: '#667085'
-              }
-            },
-
-            // ETIQUETAS SOBRE LAS BARRAS
-            datalabels: {
-              display: contexto => {
-                const valor = Number(
-                  contexto.dataset.data[contexto.dataIndex] ?? 0
-                );
-
-                return valor > 0;
-              },
-
-              anchor: 'end',
-              align: 'end',
-              offset: 4,
-              clamp: true,
-              clip: false,
-              color: '#344054',
-
-              font: {
-                size: 11,
-                weight: 'bold'
-              },
-
-              formatter: (valor: number, contexto) => {
-                const numero = Number(valor) || 0;
-
-                if (numero <= 0) {
-                  return '';
-                }
-
-                if (contexto.datasetIndex === 1) {
-                  const registro = this.volumenMensual[contexto.dataIndex];
-
-                  return registro
-                    ? formatearTiempo(
-                      registro.segundos_totales,
-                      registro.horas_totales
-                    )
-                    : '';
-                }
-
-                return numero.toLocaleString('es-PE', {
-                  maximumFractionDigits: 0
-                });
-              }
-            },
-
-            tooltip: {
-              animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-              backgroundColor: '#12372D',
-              titleColor: '#D1FAE5',
-              bodyColor: '#FFFFFF',
-              footerColor: '#D1FAE5',
-              borderColor: '#326856',
-              borderWidth: 1,
-              cornerRadius: 12,
-              padding: 12,
-              titleSpacing: 4,
-              bodySpacing: 5,
-              caretSize: 6,
-              boxPadding: 5,
-              callbacks: {
-                label: contexto => {
-                  const valor = Number(contexto.parsed.y ?? 0);
-
-                  if (contexto.datasetIndex === 1) {
-                    const registro = this.volumenMensual[contexto.dataIndex];
-
-                    return 'Tiempo registrado: ' +
-                      (
-                        registro
-                          ? formatearTiempo(
-                            registro.segundos_totales,
-                            registro.horas_totales
-                          )
-                          : '—'
-                      );
-                  }
-
-                  return 'Tickets distintos: ' +
-                    valor.toLocaleString('es-PE', {
-                      maximumFractionDigits: 0
-                    });
-                }
-              }
-            }
-          },
-
-          scales: {
-            x: {
-              grid: {
-                display: false
-              },
-              ticks: {
-                color: '#667085',
-                maxRotation: 0,
-                autoSkip: true
-              }
-            },
-
-            yTickets: {
-              border: { dash: [2, 5] },
-              type: 'linear',
-              position: 'left',
-              beginAtZero: true,
-              grace: '15%',
-
-              title: {
-                display: true,
-                text: 'Tickets',
-                color: '#080808'
-              },
-
-              ticks: {
-                color: '#000000',
-                precision: 0
-              },
-
-              grid: {
-                color: '#DCE8E2'
-              }
-            },
-
-            yHoras: {
-              border: { dash: [2, 5] },
-              type: 'linear',
-              position: 'right',
-              beginAtZero: true,
-              grace: '15%',
-
-              title: {
-                display: true,
-                text: 'Horas',
-                color: '#080808'
-              },
-
-              ticks: {
-                color: '#000000',
-                callback: valor =>
-                  Number(valor).toLocaleString('es-PE', {
-                    maximumFractionDigits: 1
-                  }) + ' h'
-              },
-
-              grid: {
-                color: '#DCE8E2',
-                drawOnChartArea: false
-              }
-            }
-          },
-
-          // CONSERVAR FILTRO AL SELECCIONAR MES
-          onClick: (_evento, elementos) => {
-            const indice = elementos[0]?.index;
-
-            if (indice === undefined) {
-              return;
-            }
-
-            const periodo = this.volumenMensual[indice]?.periodo;
-
-            if (!periodo) {
-              return;
-            }
-
-            this.cambiarPeriodo(
-              this.periodoSeleccionado === periodo
-                ? null
-                : periodo
-            );
-          }
-        }
+        options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode)
       }
     );
 
@@ -1261,6 +1280,7 @@ export class TicketsReportTimes
       catch (error) { console.error('No se pudo salir de pantalla completa:', error); return; }
     }
     this.dialog.open(ReportTimesTicketExplorerDialog, {
+        panelClass: 'canvia-material-dark',
       width: '96vw',
       maxWidth: '1600px',
       maxHeight: '96dvh',
@@ -1613,5 +1633,6 @@ export class TicketsReportTimes
 
 
 }
+
 
 

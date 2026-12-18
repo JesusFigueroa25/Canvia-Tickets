@@ -12,6 +12,8 @@ import { AuditMonthlyStat } from '../../../../models/requirement-categorization-
   styleUrl: './requirement-categorization-monthly-table.css'
 })
 export class RequirementCategorizationMonthlyTable implements OnChanges {
+  @Input() darkMode = false;
+
 
   @Input() datos: AuditMonthlyStat[] = [];
   @Input() cargando = false;
@@ -76,6 +78,7 @@ export class RequirementCategorizationMonthlyTable implements OnChanges {
   porcentajeIncorrectos = 0;
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
 
     if (changes['datos']) {
 
@@ -178,3 +181,4 @@ export class RequirementCategorizationMonthlyTable implements OnChanges {
     return this.dataSource.data.length > 0;
   }
 }
+
