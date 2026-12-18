@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../../chart-theme';
 import { auroraSoftChart } from '../../../aurora-soft-chart';
 
 import {
@@ -7,8 +8,7 @@ import {
   Input,
   OnChanges,
   OnDestroy,
-  ViewChild
-} from '@angular/core';
+  ViewChild, SimpleChanges } from '@angular/core';
 import type { Plugin } from 'chart.js';
 import Chart from 'chart.js/auto';
 import type { ChartOptions } from 'chart.js';
@@ -51,6 +51,25 @@ export class RequirementParallelAttentionChart
   metrica: MetricaParalela = 'eventos';
 
   private chart: Chart<'bar', number[], string> | null = null;
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+  private darkTheme = false;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    if (this.chart) {
+      queueMicrotask(() => {
+        if (!this.chart || this.darkTheme !== value) return;
+        this.chart.options = withCanviaChartTheme(this.chartOptionsLight, value);
+        this.chart.update('none');
+      });
+    }
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
 
   readonly colorPrincipal = '#FF620F';
   readonly colorSecundario = '#16835B';
@@ -64,7 +83,8 @@ export class RequirementParallelAttentionChart
     this.crearGrafico();
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes && Object.keys(changes).length === 1 && changes['darkMode']) return;
     this.actualizarGrafico();
   }
 
@@ -285,7 +305,7 @@ export class RequirementParallelAttentionChart
           align: 'end',
           offset: 4,
 
-          color: '#344054',
+          color: () => this.darkMode ? '#F1F5F9' : '#344054',
 
           font: {
             size: 11,
@@ -343,6 +363,7 @@ export class RequirementParallelAttentionChart
       }
     };
 
+    this.chartOptionsLight = opciones;
     this.chart = new Chart<'bar', number[], string>(
       this.parallelCanvas.nativeElement,
       {
@@ -351,7 +372,7 @@ export class RequirementParallelAttentionChart
           labels: [],
           datasets: []
         },
-        options: opciones,
+        options: withCanviaChartTheme(this.chartOptionsLight, this.darkMode),
         plugins: [auroraSoftChart<'bar'>(), ChartDataLabels as unknown as Plugin<'bar'>]
       }
     );
@@ -413,5 +434,6 @@ export class RequirementParallelAttentionChart
     return valor.toLocaleString('es-PE');
   }
 }
+
 
 

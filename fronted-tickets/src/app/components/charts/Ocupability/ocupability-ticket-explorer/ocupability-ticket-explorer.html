@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando">
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
       <div class="ticket-search-box">
@@ -38,7 +38,7 @@
       class="clear-button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="table-container" *ngIf="d.items.length; else vacio" tabindex="0" aria-label="Listado de tickets únicos">
-      <table mat-table [dataSource]="d.items" class="tickets-table" aria-label="Tickets de ocupabilidad">
+      <table mat-table [dataSource]="d.items" class="tickets-table" aria-label="Tickets de ocupabilidad" [class.canvia-material-dark]="darkMode">
         <ng-container *ngFor="let c of columnas" [matColumnDef]="c.clave" [sticky]="c.clave === 'Ticket_ID'">
           <th mat-header-cell *matHeaderCellDef [class.numeric]="c.decimales !== undefined">{{c.titulo}}</th>
           <td mat-cell *matCellDef="let fila" [class.ticket-cell]="c.clave === 'Ticket_ID'"
@@ -64,13 +64,13 @@
     </ng-template>
     <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
       [pageSizeOptions]="tamanosPagina" [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons
-      aria-label="Paginación de tickets"></mat-paginator>
+      aria-label="Paginación de tickets" [class.canvia-material-dark]="darkMode"></mat-paginator>
   </ng-container>
 </section>
 
 <!-- Diálogo nativo: permanece en el mismo componente, incluso en pantalla completa. -->
 <dialog #modal class="ticket-modal" [class.ticket-modal--expanded]="detalleExpandido"
-  aria-labelledby="oc-ticket-detail-title" (cancel)="cancelarModal($event)">
+  aria-labelledby="oc-ticket-detail-title" (cancel)="cancelarModal($event)" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="detail-header">
     <div>
       <h3 id="oc-ticket-detail-title">Detalle de intervenciones — {{ticketSeleccionado}}</h3>

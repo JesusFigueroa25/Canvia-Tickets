@@ -1,4 +1,4 @@
-<section #visorPantallaCompleta class="explorer-dialog canvia-table-v3" role="region"
+<section #visorPantallaCompleta class="explorer-dialog canvia-table-v3 canvia-tokens canvia-theme-surface" role="region"
   aria-label="Explorador de intervenciones de N1 CEDSP" [attr.aria-busy]="cargando">
 
   <header class="explorer-header">
@@ -140,7 +140,7 @@
   <footer class="explorer-footer">
     <span>Una fila por ticket distinto. El tiempo suma todas sus intervenciones filtradas, no solo las de la página
       visible.</span>
-    <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
+    <mat-paginator class="canvia-material-dark" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
       [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" [disabled]="cargando" showFirstLastButtons>
     </mat-paginator>
   </footer>
@@ -149,7 +149,7 @@
 
 
 <ng-template #detalleIntervencionesTemplate>
-  <section class="explorer-dialog ticket-detail-dialog" [attr.aria-busy]="detalleCargando">
+  <section class="explorer-dialog ticket-detail-dialog canvia-tokens canvia-theme-surface" [attr.aria-busy]="detalleCargando">
     <header class="explorer-header">
       <div class="heading">
         <span class="eyebrow"><mat-icon>history</mat-icon> N1 CEDSP / INTERVENCIONES</span>
@@ -243,7 +243,7 @@
     <footer class="explorer-footer">
       <span>Una fila por intervención. El tiempo acumulado incluye todas las acciones del ticket dentro de los
         filtros.</span>
-      <mat-paginator *ngIf="detalleDatos && detalleDatos.total > 0" [length]="detalleDatos.total"
+      <mat-paginator class="canvia-material-dark" *ngIf="detalleDatos && detalleDatos.total > 0" [length]="detalleDatos.total"
         [pageIndex]="detallePagina - 1" [pageSize]="detalleTamano" [pageSizeOptions]="tamanosPagina"
         (page)="cambiarPaginaDetalle($event)" [disabled]="detalleCargando" showFirstLastButtons></mat-paginator>
     </footer>

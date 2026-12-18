@@ -19,6 +19,7 @@ import {
   styleUrl: './incident-cause-evidence-table.css'
 })
 export class IncidentCauseEvidenceTable implements OnChanges {
+  @Input() darkMode = false;
 
   @Input() datos: IncidentConsolidatedAnalisisCausasOut | null = null;
 
@@ -31,6 +32,7 @@ export class IncidentCauseEvidenceTable implements OnChanges {
 
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
 
     if (changes['datos']) {
       this.busqueda = '';
@@ -104,3 +106,4 @@ export class IncidentCauseEvidenceTable implements OnChanges {
 
 
 }
+

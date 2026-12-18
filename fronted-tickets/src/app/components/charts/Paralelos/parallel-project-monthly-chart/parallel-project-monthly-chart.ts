@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { ChangeDetectorRef, Component, HostListener, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -34,7 +35,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
   private elementoExpandido?: HTMLElement;
 
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'nearest', intersect: true },
     animation: { duration: 200 },
@@ -43,7 +44,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
       legend: { display: true, position: 'bottom', align: 'start', labels: { color: '#475467', usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 11, padding: 15, font: { size: 11 } } },
       datalabels: {
         display: c => Number(c.dataset.data[c.dataIndex] ?? 0) > 0 ? 'auto' : false,
-        color: '#344054', anchor: 'end', align: 'end', offset: 2, clamp: true, clip: false,
+        color: () => this.darkMode ? '#F1F5F9' : '#344054', anchor: 'end', align: 'end', offset: 2, clamp: true, clip: false,
         font: { size: 10, weight: 'bold' }, formatter: (v: number) => v.toLocaleString('es-PE')
       },
       tooltip: {
@@ -72,6 +73,24 @@ export class ParallelProjectMonthlyChart implements OnChanges {
       dash: [2, 5], display: false }, ticks: { color: '#667085', precision: 0 }, title: { display: true, text: 'Tickets propios en paralelo', color: '#667085', font: { size: 11 } } }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
   constructor(private cdr: ChangeDetectorRef) {}
 
@@ -127,6 +146,7 @@ export class ParallelProjectMonthlyChart implements OnChanges {
     this.directivaGrafico?.chart?.resize(); this.cdr.markForCheck();
   }
 }
+
 
 
 

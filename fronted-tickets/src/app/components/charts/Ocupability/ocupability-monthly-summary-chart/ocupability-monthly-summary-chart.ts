@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core';
+import { withCanviaChartTheme } from '../../chart-theme';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { nombreMes, entero } from '../ocupability.utils';
@@ -12,7 +13,7 @@ export class OcupabilityMonthlySummaryChart implements OnChanges {
   @Output() mesSeleccionado = new EventEmitter<string>(); @Output() reintentar = new EventEmitter<void>();
   readonly nombreMes = nombreMes; readonly chartPlugins = [auroraSoftChart(), ChartDataLabels];
   chartData: ChartData<'bar', number[], string> = { labels: [], datasets: [] };
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true, maintainAspectRatio: false,
     onClick: (_event, elements) => { const hit = elements[0]; if (!hit) return; const item = this.datos?.[hit.index]; if (item) this.mesSeleccionado.emit(item.periodo); },
     interaction: { mode: 'nearest', intersect: true },
@@ -23,9 +24,28 @@ export class OcupabilityMonthlySummaryChart implements OnChanges {
       y: { beginAtZero: true, grace: '15%', title: { display: true, text: 'Tickets', color: '#667085' }, ticks: { precision: 0, color: '#667085', callback: v => entero(Number(v)) }, grid: { color: '#DCE8E2' }, border: { dash: [2, 5], display: false } },
       yHoras: { position: 'right', beginAtZero: true, grace: '15%', title: { display: true, text: 'Horas', color: '#667085' }, grid: { drawOnChartArea: false }, border: { display: false }, ticks: { color: '#667085', callback: v => `${entero(Number(v))} h` } }
     },
-    plugins: { legend: { position: 'bottom', onClick: () => { }, labels: { usePointStyle: true, pointStyle: 'circle', color: '#475467', padding: 15, font: { size: 11 } } }, datalabels: { anchor: 'end', align: 'end', color: '#344054', offset: 4, clamp: true, clip: false, font: { size: 10 }, display: c => Number(c.dataset.data[c.dataIndex]) > 0, formatter: (v, c) => c.datasetIndex === 0 ? entero(Number(v)) : formatearTiempo(this.datos?.[c.dataIndex]?.segundos_totales ?? 0, Number(v)) }, tooltip: { backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', borderColor: '#326856', borderWidth: 1, cornerRadius: 12, padding: 12, callbacks: { label: c => { const d = this.datos?.[c.dataIndex]; return c.datasetIndex === 0 ? `Tickets: ${entero(Number(c.raw))}` : `Tiempo: ${formatearTiempo(d?.segundos_totales ?? 0, d?.horas_totales ?? 0)}`; } } } }
+    plugins: { legend: { position: 'bottom', onClick: () => { }, labels: { usePointStyle: true, pointStyle: 'circle', color: '#475467', padding: 15, font: { size: 11 } } }, datalabels: { anchor: 'end', align: 'end', color: () => this.darkMode ? '#F1F5F9' : '#344054', offset: 4, clamp: true, clip: false, font: { size: 10 }, display: c => Number(c.dataset.data[c.dataIndex]) > 0, formatter: (v, c) => c.datasetIndex === 0 ? entero(Number(v)) : formatearTiempo(this.datos?.[c.dataIndex]?.segundos_totales ?? 0, Number(v)) }, tooltip: { backgroundColor: '#12372D', titleColor: '#D1FAE5', bodyColor: '#FFFFFF', borderColor: '#326856', borderWidth: 1, cornerRadius: 12, padding: 12, callbacks: { label: c => { const d = this.datos?.[c.dataIndex]; return c.datasetIndex === 0 ? `Tickets: ${entero(Number(c.raw))}` : `Tiempo: ${formatearTiempo(d?.segundos_totales ?? 0, d?.horas_totales ?? 0)}`; } } } }
   };
-  ngOnChanges(): void {
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes && Object.keys(changes).length === 1 && changes['darkMode']) return;
     const d = this.datos ?? [];
     this.chartData = {
       labels: d.map(i => nombreMes(i.periodo)), datasets: [
@@ -34,3 +54,4 @@ export class OcupabilityMonthlySummaryChart implements OnChanges {
     };
   }
 }
+

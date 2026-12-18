@@ -1,5 +1,6 @@
+import { ThemeService } from '../../../services/theme.service';
 import { filtroGruposResolutores, normalizarGruposResolutores, etiquetaGruposResolutores } from '../../../utils/grupos-resolutores';
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, Optional } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Observable, Subject, takeUntil } from 'rxjs';
@@ -151,8 +152,11 @@ export class TaskConsolidated implements OnInit, OnDestroy {
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly taskConsolidatedService: TaskConsolidatedService,
-    private readonly changeDetector: ChangeDetectorRef
+    private readonly changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
   get proyectosFiltrados(): string[] {
     const busqueda = this.busquedaProyecto.trim().toLocaleLowerCase();
@@ -835,5 +839,3 @@ export class TaskConsolidated implements OnInit, OnDestroy {
 
 
 }
-
-

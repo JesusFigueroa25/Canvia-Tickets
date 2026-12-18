@@ -9,6 +9,8 @@ import { RequirementSLAParetoCategoriaItem, RequirementSLAParetoCategoriaOut, Re
   styleUrl: './requirement-sla-pareto-table.css'
 })
 export class RequirementSlaParetoTable implements OnChanges {
+  @Input() darkMode = false;
+
 
   @Input() datos: RequirementSLAParetoCategoriaOut | null = null;
   @Input() cargando: boolean = false;
@@ -174,3 +176,4 @@ export class RequirementSlaParetoTable implements OnChanges {
   }
 
 }
+

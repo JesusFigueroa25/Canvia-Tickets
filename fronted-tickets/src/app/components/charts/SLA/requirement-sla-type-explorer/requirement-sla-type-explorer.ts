@@ -15,6 +15,8 @@ interface ExploradorTipoFilaVista {
   styleUrl: './requirement-sla-type-explorer.css'
 })
 export class RequirementSlaTypeExplorer implements OnChanges {
+  @Input() darkMode = false;
+
 
   @Input() datos: RequirementSLAExploradorTiposOut | null = null;
   @Input() cargando: boolean = false;

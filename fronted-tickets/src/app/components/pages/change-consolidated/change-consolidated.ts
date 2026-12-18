@@ -1,7 +1,8 @@
+import { ThemeService } from '../../../services/theme.service';
 
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
 import {
-  ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit
+  ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, Optional
 } from '@angular/core';
 import {
   AbstractControl, FormBuilder, FormGroup,
@@ -197,8 +198,11 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly changeConsolidatedService: ChangeConsolidatedService,
-    private readonly changeDetector: ChangeDetectorRef
+    private readonly changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
   get proyectosFiltrados(): string[] {
     const busqueda = this.busquedaProyecto.trim().toLocaleLowerCase();
@@ -1268,8 +1272,8 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
 
   cambiarPaginaResolutores(evento: { pagina: number; tamano: number }): void {
     if (!Number.isInteger(evento.pagina) || evento.pagina < 1 ||
-        ![5, 10, 20, 50, 100].includes(evento.tamano) ||
-        (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
+      ![5, 10, 20, 50, 100].includes(evento.tamano) ||
+      (this.paginaResolutores === evento.pagina && this.tamanoResolutores === evento.tamano)) {
       return;
     }
     this.paginaResolutores = evento.pagina;
@@ -1279,7 +1283,7 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
 
   cambiarLimiteTicketsPorResolutor(limite: number): void {
     if (![5, 10, 15, 20].includes(limite) ||
-        this.limiteTicketsPorResolutor === limite) {
+      this.limiteTicketsPorResolutor === limite) {
       return;
     }
     this.limiteTicketsPorResolutor = limite;
@@ -1321,4 +1325,3 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
 
 
 }
-

@@ -1,0 +1,17 @@
+<button
+  type="button"
+  class="theme-toggle canvia-tokens canvia-theme-surface"
+  [class.is-dark]="theme() === 'dark'"
+  [attr.aria-label]="theme() === 'dark'
+    ? 'Activar modo claro'
+    : 'Activar modo oscuro'"
+  [attr.title]="theme() === 'dark'
+    ? 'Activar modo claro'
+    : 'Activar modo oscuro'"
+  (click)="toggleTheme()">
+
+  <mat-icon aria-hidden="true">
+    {{ theme() === 'dark' ? 'light_mode' : 'dark_mode' }}
+  </mat-icon>
+
+</button>

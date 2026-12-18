@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
 
   <div class="table-header">
 
@@ -33,7 +33,7 @@
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los meses" [value]="mesSeleccionado" (openedChange)="abrirComboMes($event)"
+      <mat-select [panelClass]="darkMode ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface' : 'daily-report-project-panel canvia-tokens canvia-filter-panel'" placeholder="Todos los meses" [value]="mesSeleccionado" (openedChange)="abrirComboMes($event)"
         (selectionChange)="seleccionarMesDesdeCombo($event.value)">
 
         <!-- BUSCADOR -->
@@ -193,7 +193,7 @@
 
     </div>
 
-    <mat-paginator [pageSize]="12" [pageSizeOptions]="[6, 12, 24]" showFirstLastButtons>
+    <mat-paginator [class.canvia-material-dark]="darkMode" [pageSize]="12" [pageSizeOptions]="[6, 12, 24]" showFirstLastButtons>
     </mat-paginator>
 
   </ng-container>
@@ -204,3 +204,4 @@
   </div>
 
 </section>
+

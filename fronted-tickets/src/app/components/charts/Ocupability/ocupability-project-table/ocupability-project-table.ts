@@ -5,6 +5,7 @@ import { nombreDia, nombreMes, numero } from '../ocupability.utils';
 import { formatearTiempo } from '../../../../utils/formatear-tiempo';
 @Component({ selector: 'app-ocupability-project-table', standalone: false, templateUrl: './ocupability-project-table.html', styleUrl: './ocupability-project-table.css' })
 export class OcupabilityProjectTable implements OnChanges {
+  @Input() darkMode = false;
   @Input() datos: TicketsOcupabilidadTablaOut | null = null; @Input() cargando = false; @Input() error: string | null = null;
   @Input() consulta: TicketsOcupabilidadConsultaTabla = { granularidad: 'mensual', pagina: 1, tamano: 25, buscar: '' };
   readonly tamanosPagina = [10, 25, 50, 100];
@@ -46,3 +47,4 @@ export class OcupabilityProjectTable implements OnChanges {
     this.filas = [...(this.datos?.items ?? [])].sort((a, b) => signo * (col === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es-PE') : (col === 'total' ? a.segundos_totales - b.segundos_totales : (a.segundos[col] ?? 0) - (b.segundos[col] ?? 0))));
   }
 }
+

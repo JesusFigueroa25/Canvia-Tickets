@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import {
@@ -55,7 +56,7 @@ export class N1CedspProjectChart implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
 
@@ -106,7 +107,7 @@ export class N1CedspProjectChart implements OnChanges {
           return valor > 0 ? (this.totalMeses > 12 ? 'auto' : true) : false;
         },
 
-        color: '#344054',
+        color: () => this.darkTheme ? '#F1F5F9' : '#344054',
         anchor: 'end',
         align: 'end',
         offset: 4,
@@ -249,6 +250,19 @@ export class N1CedspProjectChart implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos']) {
       this.rankingCompleto = [...(this.datos?.filas ?? [])].sort((a,b) => b.total.segundos_totales - a.total.segundos_totales || a.nombre.localeCompare(b.nombre, 'es'));
@@ -356,7 +370,8 @@ export class N1CedspProjectChart implements OnChanges {
     const periodos = this.datos?.periodos ?? [];
     // Evitar un canvas físico excesivo en rangos amplios y pantallas de alta densidad.
     const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-    this.chartOptions = { ...this.chartOptions, devicePixelRatio: Math.min(dpr, 12000 / this.anchoMinimoGrafico) };
+    this.chartOptionsLight = { ...this.chartOptionsLight, devicePixelRatio: Math.min(dpr, 12000 / this.anchoMinimoGrafico) };
+    this.actualizarTema();
 
     const datasets = this.seriesVisibles.map(serie => {
       const indiceOriginal =
@@ -458,6 +473,3 @@ export class N1CedspProjectChart implements OnChanges {
     return valor.toLocaleString('es-PE');
   }
 }
-
-
-

@@ -119,6 +119,8 @@ const COLUMNAS_SLA: ColumnaTicket[] = [
 })
 export class TicketExplorerTable implements OnChanges {
 
+  @Input() darkMode = false;
+
   @Input() tipoDashboard: TipoDashboardTickets = 'incident-consolidated';
   @Input() datos: TablaTicketsPaginados | null = null;
   @Input() cargando = false;
@@ -431,3 +433,4 @@ export class TicketExplorerTable implements OnChanges {
   }
 
 }
+

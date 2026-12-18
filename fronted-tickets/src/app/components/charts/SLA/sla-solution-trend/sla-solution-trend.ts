@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartConfiguration } from 'chart.js';
@@ -20,7 +21,7 @@ export class SlaSolutionTrend implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartConfiguration<'line'>['options'] = {
+  private chartOptionsLight: NonNullable<ChartConfiguration<'line'>['options']> = {
     responsive: true,
     maintainAspectRatio: false,
 
@@ -43,7 +44,7 @@ export class SlaSolutionTrend implements OnChanges {
           return valor >= 97 ? 'bottom' : 'top';
         },
         offset: 6,
-        color: '#16835B',
+        color: () => this.darkMode ? '#63B891' : '#16835B',
         font: { size: 12, weight: 'bold' },
         formatter: (value: number) => {
           return `${value.toLocaleString('es-PE', { maximumFractionDigits: 2 })}%`;
@@ -92,8 +93,25 @@ export class SlaSolutionTrend implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: NonNullable<ChartConfiguration<'line'>['options']> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.actualizarGrafico();
     }
@@ -158,4 +176,5 @@ export class SlaSolutionTrend implements OnChanges {
     return meses[index] ?? mes;
   }
 }
+
 

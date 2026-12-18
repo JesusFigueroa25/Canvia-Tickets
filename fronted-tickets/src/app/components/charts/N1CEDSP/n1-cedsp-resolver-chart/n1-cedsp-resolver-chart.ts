@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
@@ -70,7 +71,7 @@ export class N1CedspResolverChart implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private readonly chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     indexAxis: 'y',
@@ -126,7 +127,7 @@ export class N1CedspResolverChart implements OnChanges {
           return !haySegmentosPosteriores;
         },
 
-        color: '#344054',
+        color: () => this.darkTheme ? '#F1F5F9' : '#344054',
         anchor: 'end',
         align: 'end',
         offset: 6,
@@ -266,6 +267,19 @@ export class N1CedspResolverChart implements OnChanges {
       }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos']) {

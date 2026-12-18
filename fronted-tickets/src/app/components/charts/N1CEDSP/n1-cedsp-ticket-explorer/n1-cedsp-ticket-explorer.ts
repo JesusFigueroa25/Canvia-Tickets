@@ -237,6 +237,7 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
       this.detalleDatos = null;
       this.detalleError = null;
       const ref = this.dialog.open(this.detalleTemplate, {
+        panelClass: 'canvia-material-dark',
         width: '94vw', maxWidth: '1400px', maxHeight: '90dvh',
         autoFocus: 'dialog', restoreFocus: true,
         ariaLabelledBy: 'n1-ticket-detail-title',
@@ -371,4 +372,3 @@ export class N1CedspTicketExplorer implements OnInit, OnDestroy {
     return accion.Report_Time_ID;
   }
 }
-

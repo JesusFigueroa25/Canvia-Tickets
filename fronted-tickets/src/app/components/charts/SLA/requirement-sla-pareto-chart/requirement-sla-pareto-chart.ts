@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
@@ -43,13 +44,14 @@ export class RequirementSlaParetoChart implements OnChanges {
   };
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.prepararGrafico();
     }
   }
 
 
-  chartOptions: ChartOptions<'bar' | 'line'> = {
+  private chartOptionsLight: ChartOptions<'bar' | 'line'> = {
     responsive: true,
     maintainAspectRatio: false,
 
@@ -249,7 +251,7 @@ export class RequirementSlaParetoChart implements OnChanges {
         offset: 3,
         clamp: true,
         clip: false,
-        color: '#275DDE',
+        color: () => this.darkMode ? '#F1F5F9' : '#275DDE',
         font: {
           size: 10,
           weight: 'bold'
@@ -274,6 +276,22 @@ export class RequirementSlaParetoChart implements OnChanges {
     }
 
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar' | 'line'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
 
 
   private abreviarTexto(texto: string, longitudMaxima: number): string {
@@ -386,5 +404,6 @@ export class RequirementSlaParetoChart implements OnChanges {
   }
 
 }
+
 
 

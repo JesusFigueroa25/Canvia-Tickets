@@ -2,8 +2,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap');
 
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: Roboto, "Helvetica Neue", sans-serif;
+}
 
 * {
     margin: 0;
@@ -39,35 +46,145 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
     animation: canvia-skeleton-shimmer var(--canvia-motion-shimmer) linear infinite;
 }
 
-.canvia-skeleton .canvia-skeleton__label { width: 72%; }
-.canvia-skeleton .canvia-skeleton__value { width: 48%; height: 28px; }
-.canvia-skeleton .canvia-skeleton__short { width: 55%; }
-.canvia-skeleton .canvia-skeleton__icon { width: 40px; height: 40px; flex-shrink: 0; }
-.canvia-skeleton .canvia-skeleton__copy { display: grid; gap: var(--canvia-space-8); min-width: 0; flex: 1; }
-.canvia-skeleton .canvia-skeleton__heading { display: flex; align-items: center; gap: var(--canvia-space-12); }
-.canvia-skeleton--kpi { display: flex; align-items: center; gap: var(--canvia-space-16); min-height: 115px; }
-.canvia-skeleton--text { display: grid; align-content: start; gap: var(--canvia-space-16); }
-.canvia-skeleton--chart { display: grid; gap: var(--canvia-space-16); }
-.canvia-skeleton .canvia-skeleton__plot { height: 290px; min-width: 0; }
-.canvia-skeleton .canvia-skeleton__bars { display: flex; align-items: flex-end; justify-content: space-around; gap: var(--canvia-space-12); padding: var(--canvia-space-20) var(--canvia-space-12); border-bottom: 1px solid var(--canvia-skeleton-base); }
-.canvia-skeleton .canvia-skeleton__bars > .canvia-skeleton__block { width: 13%; height: 55%; }
-.canvia-skeleton .canvia-skeleton__bars > :nth-child(2n) { height: 80%; }
-.canvia-skeleton .canvia-skeleton__bars > :nth-child(3n) { height: 65%; }
-.canvia-skeleton .canvia-skeleton__line { display: flex; align-items: center; }
-.canvia-skeleton .canvia-skeleton__line svg { width: 100%; height: 100%; overflow: hidden; }
-.canvia-skeleton .canvia-skeleton__line path { fill: none; stroke: var(--canvia-skeleton-base); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-.canvia-skeleton .canvia-skeleton__donut { width: min(100%, 220px); aspect-ratio: 1; margin: auto; border: 32px solid var(--canvia-skeleton-base); border-radius: var(--canvia-radius-full); }
-.canvia-skeleton .canvia-skeleton__legend { display: flex; justify-content: center; gap: var(--canvia-space-16); }
-.canvia-skeleton .canvia-skeleton__legend > .canvia-skeleton__block { width: 25%; }
-.canvia-skeleton--table { display: grid; gap: var(--canvia-space-4); }
-.canvia-skeleton .canvia-skeleton__row { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: var(--canvia-space-16); min-height: 44px; border-bottom: 1px solid var(--canvia-skeleton-base); }
+.canvia-skeleton .canvia-skeleton__label {
+    width: 72%;
+}
+
+.canvia-skeleton .canvia-skeleton__value {
+    width: 48%;
+    height: 28px;
+}
+
+.canvia-skeleton .canvia-skeleton__short {
+    width: 55%;
+}
+
+.canvia-skeleton .canvia-skeleton__icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.canvia-skeleton .canvia-skeleton__copy {
+    display: grid;
+    gap: var(--canvia-space-8);
+    min-width: 0;
+    flex: 1;
+}
+
+.canvia-skeleton .canvia-skeleton__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--canvia-space-12);
+}
+
+.canvia-skeleton--kpi {
+    display: flex;
+    align-items: center;
+    gap: var(--canvia-space-16);
+    min-height: 115px;
+}
+
+.canvia-skeleton--text {
+    display: grid;
+    align-content: start;
+    gap: var(--canvia-space-16);
+}
+
+.canvia-skeleton--chart {
+    display: grid;
+    gap: var(--canvia-space-16);
+}
+
+.canvia-skeleton .canvia-skeleton__plot {
+    height: 290px;
+    min-width: 0;
+}
+
+.canvia-skeleton .canvia-skeleton__bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: var(--canvia-space-12);
+    padding: var(--canvia-space-20) var(--canvia-space-12);
+    border-bottom: 1px solid var(--canvia-skeleton-base);
+}
+
+.canvia-skeleton .canvia-skeleton__bars>.canvia-skeleton__block {
+    width: 13%;
+    height: 55%;
+}
+
+.canvia-skeleton .canvia-skeleton__bars> :nth-child(2n) {
+    height: 80%;
+}
+
+.canvia-skeleton .canvia-skeleton__bars> :nth-child(3n) {
+    height: 65%;
+}
+
+.canvia-skeleton .canvia-skeleton__line {
+    display: flex;
+    align-items: center;
+}
+
+.canvia-skeleton .canvia-skeleton__line svg {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.canvia-skeleton .canvia-skeleton__line path {
+    fill: none;
+    stroke: var(--canvia-skeleton-base);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.canvia-skeleton .canvia-skeleton__donut {
+    width: min(100%, 220px);
+    aspect-ratio: 1;
+    margin: auto;
+    border: 32px solid var(--canvia-skeleton-base);
+    border-radius: var(--canvia-radius-full);
+}
+
+.canvia-skeleton .canvia-skeleton__legend {
+    display: flex;
+    justify-content: center;
+    gap: var(--canvia-space-16);
+}
+
+.canvia-skeleton .canvia-skeleton__legend>.canvia-skeleton__block {
+    width: 25%;
+}
+
+.canvia-skeleton--table {
+    display: grid;
+    gap: var(--canvia-space-4);
+}
+
+.canvia-skeleton .canvia-skeleton__row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    align-items: center;
+    gap: var(--canvia-space-16);
+    min-height: 44px;
+    border-bottom: 1px solid var(--canvia-skeleton-base);
+}
 
 @keyframes canvia-skeleton-shimmer {
-    to { transform: translateX(100%); }
+    to {
+        transform: translateX(100%);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .canvia-skeleton .canvia-skeleton__block::after { animation: none; display: none; }
+    .canvia-skeleton .canvia-skeleton__block::after {
+        animation: none;
+        display: none;
+    }
 }
 
 body {
@@ -91,7 +208,7 @@ body {
     }
 
     .card-body {
-        padding: 1rem 1.5rem; 
+        padding: 1rem 1.5rem;
     }
 }
 
@@ -241,4 +358,156 @@ body {
     --canvia-skeleton-highlight: #F7F9FB;
     --canvia-skeleton-radius-block: 6px;
     --canvia-skeleton-radius-container: 16px;
+}
+
+/* ============================================================
+   CANVIA — SISTEMA DE TEMAS
+   Modo oscuro aplicado exclusivamente a superficies autorizadas.
+   ============================================================ */
+
+html[data-canvia-theme="dark"] .canvia-tokens.canvia-theme-surface {
+
+    /* Superficies */
+    --canvia-surface-page: #10151F;
+    --canvia-surface-card: #1C2532;
+    --canvia-surface-card-translucent: rgba(28, 37, 50, .96);
+    --canvia-surface-muted: #253142;
+    --canvia-surface-green: #18352D;
+    --canvia-surface-orange: #38271F;
+
+    /* Textos */
+    --canvia-text-primary: #F1F5F9;
+    --canvia-text-secondary: #94A3B8;
+    --canvia-text-muted: #94A3B8;
+    --canvia-text-disabled: #64748B;
+    --canvia-text-brand: #63B891;
+
+    /* Bordes y foco */
+    --canvia-border-default: #354152;
+    --canvia-border-control: #718096;
+    --canvia-focus: #63B891;
+
+    /* Interacción */
+    --canvia-surface-hover: #253142;
+    --canvia-surface-active: #314155;
+
+    /* Estados semánticos */
+    --canvia-state-success-text: #86EFAC;
+    --canvia-state-success-surface: #15382B;
+
+    --canvia-state-warning-text: #FDBA74;
+    --canvia-state-warning-surface: #422C1D;
+
+    --canvia-state-error-text: #FCA5A5;
+    --canvia-state-error-surface: #40252C;
+
+    --canvia-state-info-text: #93C5FD;
+    --canvia-state-info-surface: #1E3452;
+
+    --canvia-state-neutral-text: #CBD5E1;
+    --canvia-state-neutral-surface: #253142;
+
+    /* Sombras */
+    --canvia-elevation-1: 0 2px 8px rgba(0, 0, 0, .18);
+    --canvia-elevation-2: 0 6px 18px rgba(0, 0, 0, .24);
+    --canvia-elevation-3: 0 16px 40px rgba(0, 0, 0, .32);
+
+    /* Skeletons */
+    --canvia-skeleton-base: #2B3645;
+    --canvia-skeleton-highlight: #3D4A5C;
+
+    /* Fondo Aurora oscuro */
+    --canvia-gradient-aurora-dark:
+        radial-gradient(ellipse at 10% 0%,
+            rgba(22, 131, 91, .18),
+            transparent 60%),
+        radial-gradient(ellipse at 100% 0%,
+            rgba(255, 98, 15, .08),
+            transparent 55%),
+        radial-gradient(ellipse at 90% 100%,
+            rgba(99, 184, 145, .08),
+            transparent 65%),
+        #10151F;
+}
+
+/* CANVIA: contraste de paneles mat-select habilitados para tema oscuro.
+   El panel se renderiza en CDK overlay y no dentro de la página. */
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark {
+  color-scheme: dark;
+  --mat-select-panel-background-color: #1C2532;
+  --mat-option-label-text-color: #F1F5F9;
+  --mat-option-selected-state-label-text-color: #F1F5F9;
+  --mat-option-selected-state-layer-color: #314A3F;
+  --mat-option-hover-state-layer-color: #253142;
+  --mat-option-focus-state-layer-color: #253142;
+  background-color: #1C2532 !important;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .mat-mdc-option:not(.mdc-list-item--disabled) {
+  color: #F1F5F9;
+}
+
+/* La opción activa y seleccionada mantiene contraste incluso con el foco. */
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  background-color: #314A3F !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) .mdc-list-item__primary-text {
+  color: #F1F5F9 !important;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .mat-mdc-option:not(.mdc-list-item--disabled):not(.mdc-list-item--selected):is(:hover, .mat-mdc-option-active) {
+  background-color: #253142 !important;
+}
+
+/* Buscadores integrados en los paneles de filtros. */
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .combo-search {
+  background-color: #1C2532 !important;
+  border-color: #354152 !important;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .combo-search input:not(:disabled) {
+  color: #F1F5F9 !important;
+  -webkit-text-fill-color: #F1F5F9;
+  caret-color: #F1F5F9;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .combo-search input::placeholder {
+  color: #94A3B8 !important;
+  -webkit-text-fill-color: #94A3B8;
+  opacity: 1;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container .mat-mdc-select-panel.canvia-material-dark .combo-search input:focus-visible {
+  outline: 2px solid #63B891;
+  outline-offset: 2px;
+}
+
+/* CANVIA: prioridad para opciones activas, enfocadas o seleccionadas.
+   Solo afecta mat-select con tema oscuro habilitado. */
+html[data-canvia-theme="dark"] .cdk-overlay-container :is(.canvia-material-dark, .canvia-filter-panel) :is(.mat-mdc-option, mat-option):not(.mdc-list-item--disabled):is(.mat-mdc-option-active, .mdc-list-item--selected, .mat-selected, [aria-selected="true"], :hover, :focus, :focus-visible),
+html[data-canvia-theme="dark"] .cdk-overlay-container :is(.mat-mdc-select-panel.canvia-material-dark, .mat-mdc-select-panel.canvia-filter-panel) :is(.mat-mdc-option, mat-option):not(.mdc-list-item--disabled):is(.mat-mdc-option-active, .mdc-list-item--selected, .mat-selected, [aria-selected="true"], :hover, :focus, :focus-visible) {
+  background: #314A3F !important;
+  color: #F1F5F9 !important;
+  --mat-option-focus-state-layer-color: #314A3F;
+  --mat-option-hover-state-layer-color: #314A3F;
+  --mat-option-selected-state-layer-color: #314A3F;
+  --mat-option-selected-state-label-text-color: #F1F5F9;
+}
+
+html[data-canvia-theme="dark"] .cdk-overlay-container :is(.canvia-material-dark, .canvia-filter-panel) :is(.mat-mdc-option, mat-option):not(.mdc-list-item--disabled):is(.mat-mdc-option-active, .mdc-list-item--selected, .mat-selected, [aria-selected="true"], :hover, :focus, :focus-visible) .mdc-list-item__primary-text {
+  color: #F1F5F9 !important;
+}
+
+/* Texto de búsqueda y estados sin afectar campos deshabilitados. */
+html[data-canvia-theme="dark"] .cdk-overlay-container :is(.canvia-material-dark, .canvia-filter-panel) :is(.combo-search, .search-container) input:not(:disabled) {
+  color: #F1F5F9 !important;
+  -webkit-text-fill-color: #F1F5F9 !important;
+  caret-color: #F1F5F9;
+}
+html[data-canvia-theme="dark"] .cdk-overlay-container :is(.canvia-material-dark, .canvia-filter-panel) :is(.combo-search, .search-container) input::placeholder {
+  color: #94A3B8 !important;
+  -webkit-text-fill-color: #94A3B8 !important;
+  opacity: 1;
 }

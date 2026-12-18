@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
 
   <div class="table-header">
 
@@ -34,7 +34,7 @@
 
       <mat-icon matPrefix>search</mat-icon>
 
-      <mat-select panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel" placeholder="Todos los colaboradores" [value]="resolutorSeleccionado"
+      <mat-select [panelClass]="darkMode ? 'daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface' : 'daily-report-project-panel canvia-tokens canvia-filter-panel'" placeholder="Todos los colaboradores" [value]="resolutorSeleccionado"
         (openedChange)="abrirComboResolutor($event)" (selectionChange)="seleccionarResolutorDesdeCombo($event.value)">
 
         <!-- BUSCADOR -->
@@ -226,7 +226,7 @@
 
     </div>
 
-    <mat-paginator [pageSize]="10" [pageSizeOptions]="[5, 10, 20, 50]" showFirstLastButtons>
+    <mat-paginator [class.canvia-material-dark]="darkMode" [pageSize]="10" [pageSizeOptions]="[5, 10, 20, 50]" showFirstLastButtons>
     </mat-paginator>
 
   </ng-container>
@@ -237,3 +237,4 @@
   </div>
 
 </section>
+

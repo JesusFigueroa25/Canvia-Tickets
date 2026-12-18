@@ -63,6 +63,9 @@ export function auroraSoftChart<T extends ChartType = ChartType>(): Plugin<T> {
       const a = chart.chartArea;
       if (!a || !(a.right > a.left && a.bottom > a.top)) return;
       const ctx = chart.ctx;
+      // Solo canvas interactivos habilitados; los reportes conservan sus colores.
+      const dark = chart.canvas.ownerDocument?.documentElement.getAttribute('data-canvia-theme') === 'dark'
+        && chart.canvas.closest('.canvia-chart-theme') !== null;
       const visible = chart.getSortedVisibleDatasetMetas();
       const barCount = visible.filter(m => m.type === 'bar').reduce((n, m) => n + m.data.length, 0);
       const mixed = visible.some(m => m.type !== 'bar');
@@ -102,11 +105,11 @@ export function auroraSoftChart<T extends ChartType = ChartType>(): Plugin<T> {
               if (!ringDrawn && innerRadius! > 60) {
                 ringDrawn = true;
                 ctx.save();
-                ctx.strokeStyle = '#C9E4D6'; ctx.lineWidth = 1;
+                ctx.strokeStyle = dark ? '#40594F' : '#C9E4D6'; ctx.lineWidth = 1;
                 ctx.setLineDash([1.5, 5]);
                 ctx.beginPath(); ctx.arc(x!, y!, innerRadius! - 7, 0, Math.PI * 2); ctx.stroke();
                 ctx.setLineDash([]);
-                ctx.strokeStyle = '#DDECE5';
+                ctx.strokeStyle = dark ? '#354152' : '#DDECE5';
                 ctx.beginPath(); ctx.arc(x!, y!, innerRadius! - 11, 0, Math.PI * 2); ctx.stroke();
                 if (x! - outerRadius! - 5 >= a.left && x! + outerRadius! + 5 <= a.right && y! - outerRadius! - 5 >= a.top && y! + outerRadius! + 5 <= a.bottom) {
                   ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.arc(x!, y!, outerRadius! + 5, 0, Math.PI * 2); ctx.stroke();
@@ -136,7 +139,7 @@ export function auroraSoftChart<T extends ChartType = ChartType>(): Plugin<T> {
               if (safeTracks && !floating && thickness >= 5 && color[3] >= .55) {
                 const end = horizontal ? (x! >= base! ? a.right : a.left) : (y! <= base! ? a.top : a.bottom);
                 const size = Math.abs(end - base!);
-                ctx.fillStyle = tint(color, 255, .30, .13 * color[3]);
+                ctx.fillStyle = tint(color, 255, .30, (dark ? .065 : .13) * color[3]);
                 if (horizontal) capsule(ctx, Math.min(base!, end), y! - thickness / 2, size, thickness, thickness / 2);
                 else capsule(ctx, x! - thickness / 2, Math.min(base!, end), thickness, size, thickness / 2);
               }

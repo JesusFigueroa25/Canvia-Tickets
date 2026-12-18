@@ -1,5 +1,6 @@
+import { ThemeService } from '../../../services/theme.service';
 
-import { Component, ComponentRef, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, ViewChild, ViewContainerRef, HostListener } from '@angular/core';
+import { Component, ComponentRef, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, ViewChild, ViewContainerRef, HostListener, Optional } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DATE_LOCALE, MatDateFormats, provideNativeDateAdapter } from '@angular/material/core';
 import { Subscription } from 'rxjs';
@@ -234,8 +235,11 @@ export class IncidentCauseAnalysis implements OnInit, OnDestroy {
     private formBuilder: FormBuilder,
     private incidentConsolidatedService: IncidentConsolidatedService,
     private changeDetector: ChangeDetectorRef,
-    private elementRef: ElementRef<HTMLElement>
+    private elementRef: ElementRef<HTMLElement>,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
 
 
   // Resumen independiente. El reporte completo conserva su protocolo y estado.
@@ -333,9 +337,11 @@ export class IncidentCauseAnalysis implements OnInit, OnDestroy {
       if (!el) throw new Error('documento');
       const width = Math.ceil(el.scrollWidth), height = Math.ceil(el.scrollHeight), pixelRatio = 2;
       if (width !== 1400 || !Number.isFinite(height) || height <= 0 || height >= 1400 || width * pixelRatio > 16384 || height * pixelRatio > 16384 || width * height * pixelRatio ** 2 > 32000000) throw new Error('dimensiones');
-      const imagen = await Promise.race([toPng(el, { width, height, pixelRatio, backgroundColor: '#F7F9FB', skipFonts: true, skipAutoScale: true,
-        style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' } }),
-        new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 30000); })]);
+      const imagen = await Promise.race([toPng(el, {
+        width, height, pixelRatio, backgroundColor: '#F7F9FB', skipFonts: true, skipAutoScale: true,
+        style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', margin: '0' }
+      }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 30000); })]);
       if (!this.resumenVigente(datos.version)) throw new Error('obsoleto');
       if (!imagen.startsWith('data:image/png;base64,') || imagen.length < 100) throw new Error('imagen');
       const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -343,9 +349,11 @@ export class IncidentCauseAnalysis implements OnInit, OnDestroy {
       enlace.download = `CANVIA-Resumen-Ejecutivo-Incidentes-${datos.filtros.desde}_${datos.filtros.hasta}-${fecha}.png`;
       document.body.appendChild(enlace); enlace.click();
     } catch (e) {
-      if (!this.resumenDestruido) { this.estadoResumen = 'error'; this.errorResumen = e instanceof Error && e.message === 'obsoleto'
-        ? 'Los filtros o las fuentes cambiaron durante la captura. Genera el resumen nuevamente.'
-        : 'No se pudo capturar el resumen completo dentro del tiempo y tamaño permitidos. Puedes reintentar sin generar un nuevo análisis.'; }
+      if (!this.resumenDestruido) {
+        this.estadoResumen = 'error'; this.errorResumen = e instanceof Error && e.message === 'obsoleto'
+          ? 'Los filtros o las fuentes cambiaron durante la captura. Genera el resumen nuevamente.'
+          : 'No se pudo capturar el resumen completo dentro del tiempo y tamaño permitidos. Puedes reintentar sin generar un nuevo análisis.';
+      }
     } finally { clearTimeout(timer); enlace?.remove(); this.capturaResumenActiva = false; this.exportandoResumen = false; if (!this.resumenDestruido) this.changeDetector.markForCheck(); }
   }
 
@@ -359,7 +367,7 @@ export class IncidentCauseAnalysis implements OnInit, OnDestroy {
   // VALIDAR QUE TODOS LOS DATOS ESTEN LISTOS
   get reporteListo(): boolean {
 
-    
+
 
     return (
       !this.cargandoFiltros &&
@@ -1834,3 +1842,4 @@ export class IncidentCauseAnalysis implements OnInit, OnDestroy {
   }
 
 }
+

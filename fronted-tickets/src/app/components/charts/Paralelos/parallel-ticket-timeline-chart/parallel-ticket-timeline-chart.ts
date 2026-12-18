@@ -1,4 +1,5 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { withCanviaChartTheme } from '../../chart-theme';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import type { ChartData, ChartOptions, Plugin } from 'chart.js';
 import type { TicketsParallelDetailOut } from '../../../../models/tickets-manual-updates';
 import { barras, episodios, limitesVista, tramos, type Barra, type Episodio, type Tramo } from './parallel-ticket-timeline.utils';
@@ -29,7 +30,25 @@ export class ParallelTicketTimelineChart implements OnChanges {
   private readonly formato = new Intl.DateTimeFormat('es-PE', {timeZone:'America/Lima', day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   private readonly formatoEje = new Intl.DateTimeFormat('es-PE', {timeZone:'America/Lima',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   chartData: ChartData<'bar', Punto[], string> = {labels:[],datasets:[]};
-  chartOptions: ChartOptions<'bar'> = {};
+  private chartOptionsLight: ChartOptions<'bar'> = {};
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
   readonly chartPlugins: Plugin<'bar'>[] = [{
     id: 'canvia-parallel-timeline-shading',
     beforeDatasetsDraw: chart => {
@@ -50,7 +69,7 @@ export class ParallelTicketTimelineChart implements OnChanges {
       ctx.restore();
     }
   }];
-  ngOnChanges():void { this.episodios=this.datos?episodios(this.datos):[]; this.indice=0;this.completo=false;this.actualizar(); }
+  ngOnChanges(changes?: SimpleChanges):void { if (changes && !changes['datos']) return; this.episodios=this.datos?episodios(this.datos):[]; this.indice=0;this.completo=false;this.actualizar(); }
   fecha(v:number):string { return this.formato.format(v); }
   tiempo(ms:number):string {
     const s=Math.max(0,Math.round(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), r=s%60;
@@ -85,11 +104,13 @@ export class ParallelTicketTimelineChart implements OnChanges {
       {label:'Ticket seleccionado',data:puntos.filter(p=>p.original.base),backgroundColor:'#FF620F',borderRadius:5,barThickness:24,grouped:false,borderSkipped:false},
       {label:'Tickets relacionados',data:puntos.filter(p=>!p.original.base),backgroundColor:'#16835B',borderRadius:5,barThickness:24,grouped:false,borderSkipped:false}
     ]};
-    this.chartOptions={indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:false,
+    this.chartOptionsLight={indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:false,
       interaction:{mode:'nearest',intersect:true}, layout:{padding:{top:8,right:12}},
       scales:{x:{type:'linear',min:limites.inicio,max:limites.fin,grid:{color:'#E5E9EE'},ticks:{maxTicksLimit:7,callback:v=>this.formatoEje.format(Number(v))}},
         y:{type:'category',grid:{display:false},ticks:{autoSkip:false,color:'#344054',callback:v=>{const id=ids[Number(v)];const p=proyectos.get(id)??'';return [id,p.length>30?p.slice(0,29)+'…':p];}}}},
       plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{title:items=>{const p=items[0]?.raw as Punto|undefined;return p?.original.ticket??'';},label:item=>{const b=(item.raw as Punto).original;return [b.proyecto,`Origen: ${b.origen} (${b.tipo})`,`Report Time ID: ${b.id}`,`Inicio: ${this.fecha(b.inicio)}`,`Fin: ${this.fecha(b.fin)}`,`Duración original: ${this.tiempo(b.fin-b.inicio)}`];}}}}
     };
+    this.actualizarTema();
   }
 }
+

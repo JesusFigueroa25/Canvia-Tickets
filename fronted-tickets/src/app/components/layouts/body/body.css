@@ -38,15 +38,15 @@
 
 /* El layout asume el fondo y el padding raíz para evitar dos márgenes de 24px.
    La selección termina en la página inmediata del outlet, sin alcanzar reportes. */
-:host ::ng-deep .body-content > router-outlet + * > [class$="-page"] {
+:host ::ng-deep .body-content>router-outlet+*>[class$="-page"] {
     padding: 0;
     background: transparent;
 }
 
 /* Texto de cabeceras expuestas a Aurora, sin alcanzar superficies analíticas
    ni documentos exportables. Valor del token text-secondary, sin heredarlo. */
-:host ::ng-deep .body-content > router-outlet + * > [class$="-page"] > .page-header p,
-:host ::ng-deep .body-content > router-outlet + * > [class$="-page"] > .dashboard-section > .section-header p {
+:host ::ng-deep .body-content>router-outlet+*>[class$="-page"]>.page-header p,
+:host ::ng-deep .body-content>router-outlet+*>[class$="-page"]>.dashboard-section>.section-header p {
     color: #475467;
 }
 
@@ -66,34 +66,51 @@
    AURORA V4 — FONDO PILOTO HOME
    ========================================================= */
 
-:host ::ng-deep .layout-aurora:has(
-    ~ .body .body-content > router-outlet + app-home
-) {
+:host ::ng-deep .layout-aurora:has(~ .body .body-content > router-outlet + app-home) {
     background:
-        radial-gradient(
-            ellipse at 15% 5%,
+        radial-gradient(ellipse at 15% 5%,
             rgba(52, 211, 153, .48),
-            transparent 45%
-        ),
-        radial-gradient(
-            ellipse at 100% 5%,
+            transparent 45%),
+        radial-gradient(ellipse at 100% 5%,
             rgba(255, 98, 15, .30),
-            transparent 38%
-        ),
-        radial-gradient(
-            ellipse at 85% 90%,
+            transparent 38%),
+        radial-gradient(ellipse at 85% 90%,
             rgba(99, 184, 145, .32),
-            transparent 48%
-        ),
-        radial-gradient(
-            ellipse at 35% 65%,
+            transparent 48%),
+        radial-gradient(ellipse at 35% 65%,
             rgba(209, 250, 229, .55),
-            transparent 45%
-        ),
-        linear-gradient(
-            135deg,
+            transparent 45%),
+        linear-gradient(135deg,
             #F7F9FB 0%,
             #F2FCF5 55%,
-            #F7F9FB 100%
-        );
+            #F7F9FB 100%);
+}
+
+/* ============================================================
+   CANVIA — AURORA DARK | PÁGINAS HABILITADAS
+   ============================================================ */
+
+/* Las páginas se habilitan individualmente mediante canvia-dark-page-ready.
+   Se oscurece únicamente la capa de fondo, no el árbol de los reportes. */
+:host-context([data-canvia-theme="dark"]) ::ng-deep .layout-aurora:has(~ .body .body-content > router-outlet + app-home),
+:host-context([data-canvia-theme="dark"]) ::ng-deep .layout-aurora:has(~ .body .body-content > router-outlet + * > .canvia-dark-page-ready) {
+    background:
+        radial-gradient(ellipse at 10% 0%,
+            rgba(22, 131, 91, .18),
+            transparent 60%),
+        radial-gradient(ellipse at 100% 0%,
+            rgba(255, 98, 15, .08),
+            transparent 55%),
+        radial-gradient(ellipse at 90% 100%,
+            rgba(99, 184, 145, .08),
+            transparent 65%),
+        #10151F;
+}
+
+/* Textos de cabeceras del piloto Home */
+
+:host-context([data-canvia-theme="dark"]) ::ng-deep .body-content>router-outlet+app-home>.home-page>.page-header p,
+
+:host-context([data-canvia-theme="dark"]) ::ng-deep .body-content>router-outlet+app-home>.home-page>.dashboard-section>.section-header p {
+    color: var(--canvia-text-secondary);
 }

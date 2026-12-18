@@ -125,6 +125,7 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
       if (this.destruido || this.cargando || !this.datos?.items.includes(ticket)) return;
       this.cerrarDetalle(); this.ticketSeleccionado = ticket;
       const ref = this.matDialog.open(this.modalIntervenciones, {
+        panelClass: 'canvia-material-dark',
         width: '1450px', maxWidth: '96vw', maxHeight: '94dvh', autoFocus: 'first-tabbable', restoreFocus: true,
         ariaLabel: `Intervenciones del ticket ${ticket.Ticket_ID}`
       });
@@ -180,3 +181,4 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
   trackTicket(_i: number, t: TicketsOcupabilidadDrilldownTicket): string { return t.Ticket_ID; }
   trackAccion(_i: number, a: TicketsOcupabilidadDrilldownAccion): string { return `${a.Fuente}:${a.Evento_ID}`; }
 }
+

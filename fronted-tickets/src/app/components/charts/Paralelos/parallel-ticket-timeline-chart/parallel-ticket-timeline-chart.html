@@ -1,4 +1,4 @@
-<section class="timeline-card" aria-label="Gráfico de simultaneidad">
+<section class="timeline-card" aria-label="Gráfico de simultaneidad" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <p class="empty" *ngIf="!episodios.length">No existen intervalos de coincidencia válidos para generar el gráfico.</p>
   <ng-container *ngIf="episodios.length">
     <div class="toolbar">

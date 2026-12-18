@@ -14,5 +14,6 @@ export class KpiCard {
 
   @Input() color: 'orange' | 'green' = 'green';
   @Input() esPorcentaje: boolean = false;
+  @Input() themeEnabled = false;
 
 }

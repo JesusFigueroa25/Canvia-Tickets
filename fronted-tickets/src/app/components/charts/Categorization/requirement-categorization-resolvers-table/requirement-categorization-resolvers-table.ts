@@ -12,6 +12,8 @@ import { AuditResolver } from '../../../../models/requirement-categorization-aud
   styleUrl: './requirement-categorization-resolvers-table.css'
 })
 export class RequirementCategorizationResolversTable implements OnChanges {
+  @Input() darkMode = false;
+
 
   @Input() datos: AuditResolver[] = [];
   @Input() cargando = false;
@@ -89,6 +91,7 @@ export class RequirementCategorizationResolversTable implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.dataSource.data = [...(this.datos ?? [])];
       this.calcularTotales();
@@ -193,3 +196,4 @@ export class RequirementCategorizationResolversTable implements OnChanges {
     return this.dataSource.data.length > 0;
   }
 }
+

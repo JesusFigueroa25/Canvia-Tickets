@@ -3,12 +3,12 @@
   display: block;
   width: 100%;
   min-width: 0;
-  --surface: var(--canvia-surface-card, #fff);
-  --ink: var(--canvia-text-primary, #102D25);
-  --muted: var(--canvia-text-secondary, #475467);
-  --edge: var(--canvia-border-default, #D8E8DF);
+  --surface: var(--canvia-surface-card, light-dark(#fff, #1C2532));
+  --ink: var(--canvia-text-primary, light-dark(#102D25, #F1F5F9));
+  --muted: var(--canvia-text-secondary, light-dark(#475467, #94A3B8));
+  --edge: var(--canvia-border-default, light-dark(#D8E8DF, #354152));
   --green: var(--canvia-text-brand, #12633F);
-  --soft: var(--canvia-surface-green, #E7F3ED);
+  --soft: var(--canvia-surface-green, light-dark(#E7F3ED, #18352D));
   --orange: #FF620F;
 }
 
@@ -22,8 +22,8 @@
   padding: 22px 24px;
   border: 1px solid var(--edge);
   border-radius: 24px;
-  background: var(--canvia-surface-card-translucent, rgba(255, 255, 255, .94));
-  box-shadow: 0 10px 30px rgba(0, 52, 33, .07);
+  background: var(--canvia-surface-card-translucent, light-dark(rgba(255, 255, 255, .94), rgba(28, 37, 50, .94)));
+  box-shadow: 0 10px 30px light-dark(rgba(0, 52, 33, .07), rgba(0, 0, 0, .18));
   color: var(--ink);
 }
 
@@ -132,10 +132,10 @@ button:focus-visible,
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #A8DCC2;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
   border-radius: 10px;
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .search-button,
@@ -166,18 +166,18 @@ button:focus-visible,
 
 .clear-button,
 .detail-button {
-  border: 1px solid #A8DCC2;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .clear-button:hover:not(:disabled),
 .detail-button:hover:not(:disabled),
 .table-expand-btn:hover,
 .modal-close-button:hover {
-  border-color: #16835B;
-  background: #D1FAE5;
-  color: #12633F;
+  border-color: light-dark(#16835B, #63B891);
+  background: light-dark(#D1FAE5, #314A3F);
+  color: light-dark(#12633F, #63B891);
 }
 
 .detail-button {
@@ -210,14 +210,14 @@ button:focus-visible,
 .active-filter,
 .loading-message {
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .search-error,
 .error-message {
   margin: 0;
-  background: #FFF5F4;
-  color: #B42318;
+  background: light-dark(#FFF5F4, #44292D);
+  color: light-dark(#B42318, #FDA4AF);
 }
 
 .summary-grid {
@@ -243,7 +243,7 @@ button:focus-visible,
 
 .summary-item strong {
   font-size: 19px;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -258,7 +258,7 @@ button:focus-visible,
   border-radius: 14px;
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: #A8DCC2 transparent;
+  scrollbar-color: light-dark(#A8DCC2, #40594F) transparent;
   background: var(--surface);
 }
 
@@ -289,7 +289,7 @@ button:focus-visible,
 .tickets-table th,
 .detail-table th {
   background: var(--soft);
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-weight: 650;
   font-size: 11px;
 }
@@ -310,7 +310,7 @@ button:focus-visible,
 
 .tickets-table .ticket-cell,
 .tickets-table .hours-cell {
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
   font-weight: 700;
 }
 
@@ -340,7 +340,7 @@ button:focus-visible,
 
 .tickets-table tr:hover td,
 .detail-table tr:hover td {
-  background: var(--canvia-surface-green, #F0FAF5);
+  background: var(--canvia-surface-green, light-dark(#F0FAF5, #253142));
 }
 
 [data-canvia-priority]:not([data-canvia-priority=""]),
@@ -348,31 +348,31 @@ button:focus-visible,
   display: inline-block;
   padding: 4px 9px;
   border-radius: 999px;
-  background: #F2F4F7;
-  color: #475467;
+  background: light-dark(#F2F4F7, #253142);
+  color: light-dark(#475467, #94A3B8);
   font-weight: 600;
 }
 
 [data-canvia-priority^="1-"] {
-  background: #FEE4E2 !important;
-  color: #B42318 !important;
+  background: light-dark(#FEE4E2, #44292D) !important;
+  color: light-dark(#B42318, #FDA4AF) !important;
 }
 
 [data-canvia-priority^="2-"] {
-  background: #FFF1E7 !important;
-  color: #9A3412 !important;
+  background: light-dark(#FFF1E7, #39291F) !important;
+  color: light-dark(#9A3412, #FDBA74) !important;
 }
 
 [data-canvia-priority^="3-"] {
-  background: #FFF5D6 !important;
-  color: #854D0E !important;
+  background: light-dark(#FFF5D6, #44391F) !important;
+  color: light-dark(#854D0E, #F4C95D) !important;
 }
 
 [data-canvia-priority^="4-"],
 [data-canvia-state="Closed" i],
 [data-canvia-state="Resolved" i] {
-  background: #E7F5EC !important;
-  color: #12633F !important;
+  background: light-dark(#E7F5EC, #18352D) !important;
+  color: light-dark(#12633F, #63B891) !important;
 }
 
 .table-help {
@@ -422,11 +422,11 @@ mat-paginator {
   color: var(--ink);
   border: 1px solid var(--edge);
   border-radius: 24px;
-  box-shadow: 0 24px 80px rgba(0, 52, 33, .22);
+  box-shadow: 0 24px 80px light-dark(rgba(0, 52, 33, .22), rgba(0, 0, 0, .30));
 }
 
 .ticket-modal::backdrop {
-  background: rgba(12, 40, 31, .60);
+  background: light-dark(rgba(12, 40, 31, .60), rgba(0, 0, 0, .65));
 }
 
 .detail-header {
@@ -461,7 +461,7 @@ mat-paginator {
   gap: 8px;
   margin-bottom: 10px;
   font-size: 12px;
-  color: var(--green);
+  color: light-dark(var(--green), #63B891);
 }
 
 .detail-meta span {
@@ -613,4 +613,29 @@ mat-paginator {
 .table-header > .table-expand-btn {
   flex-shrink: 0;
   margin-inline-start: auto;
+}
+
+/* Tema local opt-in: las instancias de otros módulos y reportes permanecen claras. */
+:host {
+  color-scheme: light;
+}
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
+  color-scheme: dark;
+}
+
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
+  color: #F1F5F9;
+}
+
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme .search-button:not(:disabled) { color: #101828; }
+
+::ng-deep html[data-canvia-theme="dark"]:has(app-ocupability-ticket-explorer .canvia-shared-theme mat-paginator mat-select[aria-expanded="true"]) .mat-mdc-paginator-panel {
+  --mat-select-panel-background-color: #1C2532;
+  --mat-option-label-text-color: #F1F5F9;
+  --mat-option-hover-state-layer-color: #253142;
+  --mat-option-focus-state-layer-color: #253142;
+  --mat-option-selected-state-label-text-color: #63B891;
+  --mat-option-selected-state-layer-color: #18352D;
+  color-scheme: dark;
+  background-color: #1C2532;
 }

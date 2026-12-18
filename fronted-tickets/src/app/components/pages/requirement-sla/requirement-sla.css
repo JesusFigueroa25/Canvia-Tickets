@@ -6,11 +6,11 @@
 
   --canvia-orange: #ff620f;
   --canvia-green: #63b891;
-  --page-bg: #f7f9fb;
-  --card-bg: #ffffff;
+  --page-bg: light-dark(#f7f9fb, #1C2532);
+  --card-bg: light-dark(#ffffff, #1C2532);
   --border-color: #e5e9ee;
-  --text-primary: #101828;
-  --text-secondary: #667085;
+  --text-primary: light-dark(#101828, #F1F5F9);
+  --text-secondary: light-dark(#667085, #94A3B8);
 }
 
 .requirement-sla-page {
@@ -19,7 +19,7 @@
   min-height: 100%;
   box-sizing: border-box;
   padding: 24px;
-  background: var(--page-bg);
+  background: transparent;
   color: var(--text-primary);
 }
 
@@ -81,7 +81,7 @@
   white-space: nowrap;
 
   scrollbar-width: thin;
-  scrollbar-color: #cdd5df transparent;
+  scrollbar-color: light-dark(#cdd5df, #1C2532) transparent;
 }
 
 .section-nav button {
@@ -93,7 +93,7 @@
   min-height: 35px;
   padding: 7px 11px;
 
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -111,9 +111,9 @@
 }
 
 .section-nav button:hover {
-  color: var(--canvia-orange);
-  background: #fff4ed;
-  border-color: #ffdcc7;
+  color: light-dark(var(--canvia-orange), #FDBA74);
+  background: light-dark(#fff4ed, #253142);
+  border-color: light-dark(#ffdcc7, #644A3D);
 }
 
 .section-nav button:focus-visible {
@@ -127,12 +127,12 @@
 }
 
 .section-nav::-webkit-scrollbar-track {
-  background: #f2f4f7;
+  background: light-dark(#f2f4f7, #253142);
   border-radius: 10px;
 }
 
 .section-nav::-webkit-scrollbar-thumb {
-  background: #cdd5df;
+  background: light-dark(#cdd5df, #253142);
   border-radius: 10px;
 }
 
@@ -148,7 +148,7 @@
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.025);
+  box-shadow: 0 2px 8px light-dark(rgba(16, 24, 40, 0.025), rgba(0, 0, 0, .18));
 }
 
 /* Cabecera plegable */
@@ -157,7 +157,7 @@
   align-items: center;
   gap: 7px;
 
-  color: #344054;
+  color: light-dark(#344054, #CBD5E1);
   font-size: 12px;
   font-weight: 700;
 
@@ -178,7 +178,7 @@
   width: 18px;
   height: 18px;
   font-size: 18px;
-  color: var(--canvia-orange);
+  color: light-dark(var(--canvia-orange), #FDBA74);
 }
 
 .filters-toggle::after {
@@ -225,7 +225,7 @@
 .filter-field label {
   display: block;
   margin-bottom: 5px;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 11px;
   font-weight: 600;
 }
@@ -270,8 +270,8 @@
 }
 
 .apply-button:disabled {
-  color: #98a2b3 !important;
-  background: #e4e7ec !important;
+  color: light-dark(#98a2b3, #94A3B8) !important;
+  background: light-dark(#e4e7ec, #253142) !important;
   opacity: 1 !important;
 }
 
@@ -294,7 +294,7 @@
   width: 16px;
   height: 16px;
   font-size: 16px;
-  color: var(--canvia-green);
+  color: light-dark(var(--canvia-green), #63B891);
 }
 
 
@@ -311,8 +311,8 @@
   margin-top: 10px;
   padding: 10px 12px;
 
-  background: #fff7f2;
-  border: 1px solid #ffd8c2;
+  background: light-dark(#fff7f2, #253142);
+  border: 1px solid light-dark(#ffd8c2, #644A3D);
   border-radius: 10px;
 }
 
@@ -333,7 +333,7 @@
   padding: 6px 10px;
 
   background: var(--card-bg);
-  border: 1px solid #ffd8c2;
+  border: 1px solid light-dark(#ffd8c2, #644A3D);
   border-radius: 8px;
 }
 
@@ -344,7 +344,7 @@
   gap: 8px;
   min-width: 0;
 
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 12px;
 }
 
@@ -353,7 +353,7 @@
   width: 19px;
   height: 19px;
   font-size: 19px;
-  color: var(--canvia-orange);
+  color: light-dark(var(--canvia-orange), #FDBA74);
 }
 
 .active-filter-item .sla-selection-info span {
@@ -544,10 +544,10 @@
   margin: 12px 0 0;
   padding: 12px 14px;
 
-  color: #b42318;
-  background: #fef3f2;
+  color: light-dark(#b42318, #FDA4AF);
+  background: light-dark(#fef3f2, #253142);
 
-  border: 1px solid #fecdca;
+  border: 1px solid light-dark(#fecdca, #644A3D);
   border-radius: 8px;
   font-size: 12px;
 }
@@ -727,19 +727,19 @@
   padding: 0;
   margin: 0;
 
-  border: 1px solid #E5E9EE;
+  border: 1px solid light-dark(#E5E9EE, #354152);
   border-radius: 8px;
 
-  background: #FFFFFF;
-  color: #667085;
+  background: light-dark(#FFFFFF, #1C2532);
+  color: light-dark(#667085, #94A3B8);
 
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .chart-expandable > .chart-expand-btn:hover {
-  color: #FF620F;
-  background: #FFF4ED;
+  color: light-dark(#FF620F, #FDBA74);
+  background: light-dark(#FFF4ED, #253142);
   border-color: #FF620F;
 }
 
@@ -793,7 +793,7 @@
   margin: 0 !important;
   padding: 56px 24px 24px;
 
-  background: #F7F9FB;
+  background: light-dark(#F7F9FB, #1C2532);
   overflow: auto;
 }
 
@@ -1087,7 +1087,7 @@
   padding: 18px;
   margin: 0 !important;
 
-  background: #F7F9FB;
+  background: light-dark(#F7F9FB, #1C2532);
 
   overflow: auto;
 }
@@ -1183,7 +1183,7 @@
 .canvia-extension-placeholder.canvia-extension-bars, .canvia-extension-placeholder.canvia-extension-line, .canvia-extension-placeholder.canvia-extension-donut { min-height: 360px; }
 .canvia-extension-host:has(> .canvia-extension-overlay) { position: relative; min-height: var(--canvia-extension-min, 360px); }
 .canvia-extension-host:has(> .canvia-extension-overlay.canvia-extension-table) { --canvia-extension-min: 260px; }
-.canvia-extension-host > .canvia-extension-overlay { position: absolute; inset: 0; z-index: 30; background: #fff; border-radius: 16px; }
+.canvia-extension-host > .canvia-extension-overlay { position: absolute; inset: 0; z-index: 30; background: light-dark(#fff, #1C2532); border-radius: 16px; }
 .canvia-extension-placeholder:not(.canvia-extension-overlay) > div[aria-hidden="true"], .canvia-extension-placeholder:not(.canvia-extension-overlay) .canvia-skeleton { min-height: inherit; }
 .canvia-extension-overlay > div[aria-hidden="true"], .canvia-extension-overlay .canvia-skeleton { height: 100%; box-sizing: border-box; }
 .canvia-extension-host:has(> .canvia-extension-overlay) > button { visibility: hidden; }
@@ -1215,7 +1215,7 @@
 .canvia-extension-host > .canvia-extension-overlay {
   /* Skeleton cubre la superficie del recurso, no la página ni un reporte. */
   z-index: 50;
-  background: #FFFFFF;
+  background: light-dark(#FFFFFF, #1C2532);
 }
 .canvia-extension-host:has(> .canvia-extension-overlay) > button {
   visibility: hidden;
@@ -1224,7 +1224,7 @@
 .canvia-initial-skeleton-group { min-width: 0; }
 
 /* Contraste de texto sobre el fondo Aurora Soft del layout. */
-.header-master .page-header p { color: #475467; }
+.header-master .page-header p { color: light-dark(#475467, #94A3B8); }
 
 
 
@@ -1233,10 +1233,10 @@
 .filters-card.canvia-filter-card {
   box-sizing: border-box;
   padding: 20px;
-  border: 1px solid #E5E9EE;
+  border: 1px solid light-dark(#E5E9EE, #354152);
   border-radius: 16px;
-  background: rgba(255, 255, 255, .94);
-  box-shadow: 0 2px 8px rgba(16, 24, 40, .06);
+  background: light-dark(rgba(255, 255, 255, .94), rgba(28, 37, 50, .94));
+  box-shadow: 0 2px 8px light-dark(rgba(16, 24, 40, .06), rgba(0, 0, 0, .18));
 }
 .filters-form.canvia-filter-form {
   display: grid;
@@ -1259,7 +1259,7 @@
 .canvia-filter-form .filter-field > label {
   grid-area: 1 / 1;
   margin: 0 0 6px;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
@@ -1307,12 +1307,12 @@
   width: 18px; height: 18px; font-size: 18px; margin-right: 4px;
 }
 .canvia-filter-form .filter-actions > .clear-button:not(:disabled) {
-  color: #12633F !important;
-  background: #F2FCF5 !important;
-  border: 1px solid #CBE7DB !important;
+  color: light-dark(#12633F, #63B891) !important;
+  background: light-dark(#F2FCF5, #18352D) !important;
+  border: 1px solid light-dark(#CBE7DB, #40594F) !important;
 }
 .canvia-filter-form .filter-actions > .clear-button:not(:disabled):hover {
-  background: #E7F5EC !important;
+  background: light-dark(#E7F5EC, #18352D) !important;
 }
 .canvia-filter-form .filter-actions > .apply-button:not(:disabled) {
   color: #ffffff !important;
@@ -1324,9 +1324,9 @@
   border-color: #FFB184 !important;
 }
 .canvia-filter-form .filter-actions > button:disabled {
-  color: #98A2B3 !important;
-  background: #F2F4F7 !important;
-  border: 1px solid #E5E9EE !important;
+  color: light-dark(#98A2B3, #94A3B8) !important;
+  background: light-dark(#F2F4F7, #253142) !important;
+  border: 1px solid light-dark(#E5E9EE, #354152) !important;
   opacity: 1 !important;
 }
 .canvia-filter-form .filter-actions > button:focus-visible {
@@ -1336,18 +1336,18 @@
 /* Se reutilizan las clases del tema Material de Reporte Diario en cada control
    y panel explícito. El estilo del buscador no cambia su comportamiento. */
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search {
-  background: #FFFFFF;
-  border-bottom-color: #E5E9EE;
+  background: light-dark(#FFFFFF, #1C2532);
+  border-bottom-color: light-dark(#E5E9EE, #354152);
 }
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search > mat-icon {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
 }
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search input::placeholder {
-  color: #667085;
+  color: light-dark(#667085, #94A3B8);
 }
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-clear:hover {
-  color: #12633F;
-  background: #E7F5EC;
+  color: light-dark(#12633F, #63B891);
+  background: light-dark(#E7F5EC, #18352D);
 }
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-search input:focus-visible,
 ::ng-deep .daily-report-project-panel.canvia-filter-panel .combo-clear:focus-visible {
@@ -1369,7 +1369,7 @@
   min-width: 0;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(100deg, #E5E9EE 25%, #F7F9FB 50%, #E5E9EE 75%);
+  background: linear-gradient(100deg, light-dark(#E5E9EE, #253142) 25%, light-dark(#F7F9FB, #1C2532) 50%, light-dark(#E5E9EE, #253142) 75%);
   background-size: 200% 100%;
   animation: canvia-filter-shimmer 1.6s ease-in-out infinite;
   pointer-events: none;
@@ -1399,7 +1399,7 @@
 @media (prefers-reduced-motion: reduce) {
   .canvia-filter-form .canvia-filter-placeholder {
     animation: none;
-    background: #E5E9EE;
+    background: light-dark(#E5E9EE, #253142);
   }
 }
 
@@ -1407,17 +1407,17 @@
 /* CANVIA Aurora Soft — Fase 2.8.1. Estilos locales; geometría y lógica existentes. */
 .chart-expand-btn,
 .chart-expandable > .chart-expand-btn {
-  background: var(--canvia-surface-green, #F2FCF5);
-  border-color: #CBE7DB;
+  background: var(--canvia-surface-green, light-dark(#F2FCF5, #18352D));
+  border-color: light-dark(#CBE7DB, #40594F);
   border-radius: 10px;
-  color: var(--canvia-text-brand, #12633F);
+  color: var(--canvia-text-brand, light-dark(#12633F, #63B891));
   transition: color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1)), background-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1)), border-color var(--canvia-motion-state, 150ms) var(--canvia-motion-easing, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 .chart-expand-btn:hover:not(:disabled),
 .chart-expandable > .chart-expand-btn:hover:not(:disabled) {
-  background: var(--canvia-aurora-mint, #D1FAE5);
+  background: var(--canvia-aurora-mint, light-dark(#D1FAE5, #18352D));
   border-color: var(--canvia-text-brand, #12633F);
-  color: var(--canvia-text-brand, #12633F);
+  color: var(--canvia-text-brand, light-dark(#12633F, #63B891));
 }
 .chart-expand-btn:focus-visible,
 .chart-expandable > .chart-expand-btn:focus-visible {
@@ -1451,11 +1451,11 @@
   align-self: start;
   width: 52px;
   height: 52px;
-  border: 1px solid rgba(255,255,255,.96);
+  border: 1px solid light-dark(rgba(255,255,255,.96), #354152);
   border-radius: 17px;
-  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(222,248,234,.80));
-  color: #12633F;
-  box-shadow: 0 5px 14px rgba(0,52,33,.09), inset 0 1px 0 #fff;
+  background: linear-gradient(145deg, light-dark(rgba(255,255,255,.94), rgba(28, 37, 50, .94)), light-dark(rgba(222,248,234,.80), rgba(24, 53, 45, .80)));
+  color: light-dark(#12633F, #63B891);
+  box-shadow: 0 5px 14px light-dark(rgba(0,52,33,.09), rgba(0, 0, 0, .18)), inset 0 1px 0 #fff;
   box-sizing: border-box;
 }
 .canvia-page-hero > .canvia-hero-icon mat-icon {
@@ -1469,7 +1469,7 @@
 .canvia-page-hero .canvia-hero-kicker {
   display: block;
   margin: 0 0 5px;
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   font-size: 10px;
   line-height: 1.4;
   letter-spacing: .095em;
@@ -1477,7 +1477,7 @@
 }
 .page-header.canvia-page-hero .canvia-hero-copy h1 {
   margin: 0;
-  color: #102D25;
+  color: light-dark(#102D25, #F1F5F9);
   font-size: clamp(25px, 2.25vw, 34px);
   font-weight: 700;
   line-height: 1.18;
@@ -1486,12 +1486,12 @@
 }
 .page-header.canvia-page-hero .canvia-hero-copy p {
   margin: 6px 0 0;
-  color: #475467;
+  color: light-dark(#475467, #94A3B8);
   font-size: 13px;
   line-height: 1.5;
   max-width: 86ch;
 }
-.canvia-page-hero .title-project { color: #12633F; }
+.canvia-page-hero .title-project { color: light-dark(#12633F, #63B891); }
 .canvia-page-hero > .canvia-hero-nav {
   grid-column: 1 / -1;
   display: flex;
@@ -1504,10 +1504,10 @@
   padding: 6px;
   margin: 2px 0 0;
   box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.96);
+  border: 1px solid light-dark(rgba(255,255,255,.96), #354152);
   border-radius: 16px;
-  background: rgba(255,255,255,.65);
-  box-shadow: 0 3px 12px rgba(16,24,40,.055);
+  background: light-dark(rgba(255,255,255,.65), rgba(28, 37, 50, .65));
+  box-shadow: 0 3px 12px light-dark(rgba(16,24,40,.055), rgba(0, 0, 0, .18));
   overflow: visible;
   white-space: normal;
 }
@@ -1517,7 +1517,7 @@
   padding: 7px 13px;
   border: 1px solid transparent;
   border-radius: 11px;
-  color: #344054;
+  color: light-dark(#344054, #CBD5E1);
   background: transparent;
   font-size: 12px;
   font-weight: 600;
@@ -1527,9 +1527,9 @@
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action):hover:not(:disabled) {
-  color: #12633F;
-  background: #E7F5EC;
-  border-color: #C6E5D3;
+  color: light-dark(#12633F, #63B891);
+  background: light-dark(#E7F5EC, #18352D);
+  border-color: light-dark(#C6E5D3, #40594F);
 }
 .canvia-page-hero > .canvia-hero-nav > button:not(.canvia-hero-action):active:not(:disabled) {
   color: #fff;
@@ -1546,7 +1546,7 @@
   border-inline-start-color: #FF620F;
 }
 .canvia-dashboard-heading:is(.section-header,.section-heading,.productivity-section-header,.analysis-section-header,.report-times-section-header,.ticket-explorer-header,.execution-header,.results-heading,.kpis-heading) :is(h1,h2) {
-  color: #102D25;
+  color: light-dark(#102D25, #F1F5F9);
   font-size: clamp(19px, 1.65vw, 24px);
   font-weight: 650;
   line-height: 1.3;
@@ -1555,9 +1555,9 @@
   min-width: 0;
 }
 .canvia-dashboard-heading :is(h1,h2)::before { content: none; display: none; }
-.canvia-dashboard-heading p { color: #475467; font-size: 13px; line-height: 1.5; }
+.canvia-dashboard-heading p { color: light-dark(#475467, #94A3B8); font-size: 13px; line-height: 1.5; }
 .canvia-dashboard-heading .productivity-section-label {
-  color: #12633F;
+  color: light-dark(#12633F, #63B891);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .075em;
@@ -1576,12 +1576,12 @@ button.canvia-hero-action:not(:disabled) {
   color: #fff !important;
   background: #12633F !important;
   border: 1px solid #12633F !important;
-  box-shadow: 0 3px 8px rgba(0,52,33,.12);
+  box-shadow: 0 3px 8px light-dark(rgba(0,52,33,.12), rgba(0, 0, 0, .18));
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-button.canvia-hero-action:not(:disabled):hover { background: #0D5034 !important; box-shadow: 0 5px 12px rgba(0,52,33,.18); }
-button.canvia-hero-action.refresh-button:not(:disabled) { color: #12633F !important; background: #F2FCF5 !important; border-color: #A8DCC2 !important; }
-button.canvia-hero-action.refresh-button:not(:disabled):hover { background: #D1FAE5 !important; }
+button.canvia-hero-action:not(:disabled):hover { background: #0D5034 !important; box-shadow: 0 5px 12px light-dark(rgba(0,52,33,.18), rgba(0, 0, 0, .18)); }
+button.canvia-hero-action.refresh-button:not(:disabled) { color: light-dark(#12633F, #63B891) !important; background: light-dark(#F2FCF5, #18352D) !important; border-color: light-dark(#A8DCC2, #40594F) !important; }
+button.canvia-hero-action.refresh-button:not(:disabled):hover { background: light-dark(#D1FAE5, #18352D) !important; }
 button.canvia-hero-action:disabled { box-shadow: none; }
 .canvia-hero-nav > button.canvia-hero-action { margin-inline-start: auto; }
 .canvia-hero-nav > button:focus-visible, button.canvia-hero-action:focus-visible {
@@ -1604,3 +1604,18 @@ button.canvia-hero-action:disabled { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   .canvia-hero-nav > button, button.canvia-hero-action { transition: none; }
 }
+
+:host { color-scheme: light; }
+:host-context([data-canvia-theme="dark"]) { color-scheme: dark; }
+:host-context([data-canvia-theme="dark"]) .canvia-dark-page-ready { background: transparent; }
+.page-header.canvia-page-hero > app-theme-toggle {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  justify-self: end;
+}
+@media (max-width: 768px) {
+  .page-header.canvia-page-hero { grid-template-columns: 44px minmax(0, 1fr) auto; }
+}
+:host-context([data-canvia-theme="dark"]) .canvia-dark-page-ready .apply-button:not(:disabled) { color: #101828 !important; }
+

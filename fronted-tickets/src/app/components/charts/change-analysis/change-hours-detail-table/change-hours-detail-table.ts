@@ -15,6 +15,8 @@ type Columna = 'Ticket_ID' | 'Fecha_Creacion' | 'Proyecto' | 'Descripcion'
   styleUrl: './change-hours-detail-table.css'
 })
 export class ChangeHoursDetailTable implements OnChanges {
+  @Input() darkMode = false;
+
   @Input() datos: ChangeConsolidatedHorasCambioOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;

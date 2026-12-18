@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../chart-theme';
 import { auroraSoftChart } from '../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -105,7 +106,7 @@ export class VolumeMonth implements OnChanges {
 
 
   // OPCIONES DEL GRAFICO
-  chartOptions: ChartOptions<'bar' | 'line'> = {
+  private chartOptionsLight: ChartOptions<'bar' | 'line'> = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -269,7 +270,7 @@ export class VolumeMonth implements OnChanges {
         align: 'end',
         offset: 4,
         clip: false,
-        color: '#344054',
+        color: () => this.darkMode ? '#F1F5F9' : '#344054',
 
         font: {
           size: 11.5,
@@ -308,6 +309,24 @@ export class VolumeMonth implements OnChanges {
       }
     }
   };
+
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar' | 'line'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
 
   // DETECTAR CAMBIOS
   ngOnChanges(changes: SimpleChanges): void {
@@ -649,5 +668,6 @@ export class VolumeMonth implements OnChanges {
 
 
 }
+
 
 

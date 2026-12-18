@@ -1,4 +1,4 @@
-<section #visor class="explorer-dialog canvia-table-v3" [attr.aria-busy]="cargando"
+<section #visor class="explorer-dialog canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark" [attr.aria-busy]="cargando"
   aria-label="Explorador de ocupabilidad diaria">
   <header class="explorer-header">
     <div class="heading">
@@ -97,7 +97,7 @@
       <div class="empty-state"><mat-icon>search_off</mat-icon> No hay tickets para los filtros seleccionados.</div>
     </ng-template>
     <footer class="explorer-footer">
-      <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
+      <mat-paginator class="canvia-material-dark canvia-tokens canvia-theme-surface" *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
         [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" showFirstLastButtons
         aria-label="Paginación de tickets"></mat-paginator>
     </footer>
@@ -105,7 +105,7 @@
 </section>
 
 <ng-template #modalIntervenciones>
-  <section class="interventions-modal canvia-table-v3" *ngIf="ticketSeleccionado as t">
+  <section class="interventions-modal canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark" *ngIf="ticketSeleccionado as t">
     <header class="explorer-header">
       <div class="heading"><span class="eyebrow"><mat-icon>receipt_long</mat-icon> DETALLE DEL TICKET</span>
         <h2>Intervenciones del ticket {{ t.Ticket_ID }}</h2>

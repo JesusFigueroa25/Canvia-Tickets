@@ -1,5 +1,7 @@
+import { withCanviaChartTheme } from '../../charts/chart-theme';
+import { ThemeService } from '../../../services/theme.service';
 import { auroraSoftChart } from '../../charts/aurora-soft-chart';
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, HostListener, OnDestroy, OnInit, Optional } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -56,19 +58,19 @@ export class DailyReport implements OnInit, OnDestroy {
         labels: { usePointStyle: true, boxWidth: 9, padding: 18, color: '#667085' }
       },
       tooltip: {
-      animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
-      backgroundColor: '#12372D',
-      titleColor: '#D1FAE5',
-      bodyColor: '#FFFFFF',
-      footerColor: '#D1FAE5',
-      borderColor: '#326856',
-      borderWidth: 1,
-      cornerRadius: 12,
-      padding: 12,
-      titleSpacing: 4,
-      bodySpacing: 5,
-      caretSize: 6,
-      boxPadding: 5,
+        animations: { opacity: { duration: 0 }, numbers: { duration: 0 } },
+        backgroundColor: '#12372D',
+        titleColor: '#D1FAE5',
+        bodyColor: '#FFFFFF',
+        footerColor: '#D1FAE5',
+        borderColor: '#326856',
+        borderWidth: 1,
+        cornerRadius: 12,
+        padding: 12,
+        titleSpacing: 4,
+        bodySpacing: 5,
+        caretSize: 6,
+        boxPadding: 5,
         callbacks: {
           label: context => `${context.dataset.label}: ${Number(context.parsed.y ?? 0).toLocaleString('es-PE')}`
         }
@@ -77,7 +79,7 @@ export class DailyReport implements OnInit, OnDestroy {
     scales: {
       x: { grid: { display: false }, ticks: { color: '#667085' } },
       y: {
-      border: { dash: [2, 5] },
+        border: { dash: [2, 5] },
         beginAtZero: true,
         ticks: { color: '#667085', precision: 0 },
         grid: { color: '#DCE8E2' },
@@ -205,8 +207,15 @@ export class DailyReport implements OnInit, OnDestroy {
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly dailyReportService: DailyReportService,
-    private readonly changeDetector: ChangeDetectorRef
+    private readonly changeDetector: ChangeDetectorRef,
+    @Optional() private readonly themeService?: ThemeService
   ) { }
+
+  get darkMode(): boolean { return this.themeService?.theme() === 'dark'; }
+
+  readonly opcionesGraficoMensualTematizadas = computed<ChartOptions<'bar'>>(() =>
+    withCanviaChartTheme(this.opcionesGraficoMensual, this.darkMode)
+  );
 
   ngOnInit(): void {
     this.crearFormularioFiltros();
@@ -511,7 +520,7 @@ export class DailyReport implements OnInit, OnDestroy {
     this.resumenMensual = Array.from(acumulado.values())
       .sort((a, b) => a.periodo.localeCompare(b.periodo));
     if (this.mesResumenSeleccionado &&
-        !this.resumenMensual.some(m => m.periodo === this.mesResumenSeleccionado)) {
+      !this.resumenMensual.some(m => m.periodo === this.mesResumenSeleccionado)) {
       this.mesResumenSeleccionado = null;
     }
     this.actualizarGraficoMensual();
@@ -534,16 +543,16 @@ export class DailyReport implements OnInit, OnDestroy {
     const seleccionado = this.mesResumenSeleccionado;
     const periodos = this.resumenMensual;
     const serie = (clave: keyof Pick<DailyReportMesResumen,
-        'total_tickets' | 'incidentes' | 'requerimientos' | 'tareas'>,
-        titulo: string, color: string, tenue: string) => ({
-      label: titulo,
-      data: periodos.map(item => item[clave]),
-      backgroundColor: periodos.map(item => !seleccionado || item.periodo === seleccionado ? color : tenue),
-      borderRadius: 8,
-      maxBarThickness: 36,
-      categoryPercentage: 0.8,
-      barPercentage: 0.82
-    });
+      'total_tickets' | 'incidentes' | 'requerimientos' | 'tareas'>,
+      titulo: string, color: string, tenue: string) => ({
+        label: titulo,
+        data: periodos.map(item => item[clave]),
+        backgroundColor: periodos.map(item => !seleccionado || item.periodo === seleccionado ? color : tenue),
+        borderRadius: 8,
+        maxBarThickness: 36,
+        categoryPercentage: 0.8,
+        barPercentage: 0.82
+      });
 
     this.datosGraficoMensual = {
       labels: periodos.map(item => {
@@ -586,6 +595,3 @@ export class DailyReport implements OnInit, OnDestroy {
     return `${anio}-${mes}-${dia}`;
   }
 }
-
-
-

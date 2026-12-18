@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -20,7 +21,7 @@ export class RequirementSlaSolutionTrend
     datasets: []
   };
 
-  chartOptions: ChartOptions<'line'> = {
+  private chartOptionsLight: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
     layout: {
@@ -137,7 +138,24 @@ export class RequirementSlaSolutionTrend
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'line'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.actualizarGrafico();
     }
@@ -188,4 +206,5 @@ export class RequirementSlaSolutionTrend
     };
   }
 }
+
 

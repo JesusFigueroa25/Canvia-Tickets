@@ -13,6 +13,7 @@ import { RequirementConsolidatedTipoItem } from '../../../../models/requirement-
 })
 export class RequirementTypeExplorerTable
   implements OnChanges, AfterViewInit {
+  @Input() darkMode = false;
 
   @Input() datos: RequirementConsolidatedTipoItem[] = [];
   @Input() tiposSeleccionados: string[] = [];
@@ -47,6 +48,7 @@ export class RequirementTypeExplorerTable
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.dataSource.data = [...this.datos];
     }
@@ -158,3 +160,4 @@ export class RequirementTypeExplorerTable
     );
   }
 }
+

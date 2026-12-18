@@ -34,6 +34,7 @@ interface FilaMatrizResolutor {
   styleUrl: './report-times-resolver-table.css'
 })
 export class ReportTimesResolverTable implements OnChanges {
+  @Input() darkMode = false;
 
   @Input() datos: TicketsReportTimesResolverMatriz | null = null;
   @Input() cargando = false;
@@ -313,5 +314,6 @@ export class ReportTimesResolverTable implements OnChanges {
     return periodo;
   }
 }
+
 
 

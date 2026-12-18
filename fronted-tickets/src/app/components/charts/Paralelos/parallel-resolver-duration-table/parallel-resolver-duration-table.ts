@@ -15,6 +15,7 @@ type RangoDuracion = { minimoSegundos: number | null; maximoSegundos: number | n
   styleUrl: './parallel-resolver-duration-table.css'
 })
 export class ParallelResolverDurationTable implements OnChanges {
+  @Input() darkMode = false;
   @Input() datos: TicketsParallelResolverDurationPage | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
@@ -181,3 +182,4 @@ export class ParallelResolverDurationTable implements OnChanges {
     return fila.resolutor;
   }
 }
+

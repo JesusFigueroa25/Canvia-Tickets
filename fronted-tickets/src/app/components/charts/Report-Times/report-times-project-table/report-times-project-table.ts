@@ -33,6 +33,7 @@ interface FilaMatrizProyecto {
   styleUrl: './report-times-project-table.css'
 })
 export class ReportTimesProjectTable implements OnChanges {
+  @Input() darkMode = false;
 
   @Input() datos: TicketsReportTimesProjectMatriz | null = null;
   @Input() cargando = false;
@@ -299,4 +300,5 @@ export class ReportTimesProjectTable implements OnChanges {
     return periodo;
   }
 }
+
 

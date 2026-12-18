@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
@@ -43,7 +44,7 @@ export class PriorityMonthlyStack implements OnChanges {
   };
 
 
-  chartOptions: ChartOptions<'bar'> = {
+  private readonly chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     layout: {
@@ -131,6 +132,24 @@ export class PriorityMonthlyStack implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean {
+    return this.darkTheme;
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
 
   private readonly etiquetasPlugin: Plugin<'bar'> = {
 
@@ -145,7 +164,7 @@ export class PriorityMonthlyStack implements OnChanges {
       }
 
       ctx.save();
-      ctx.fillStyle = '#475467';
+      ctx.fillStyle = this.darkMode ? '#CBD5E1' : '#475467';
       ctx.font = '600 11px Arial';
       ctx.textAlign = 'center';
       this.registros.forEach((registro, indice) => {
@@ -239,5 +258,3 @@ export class PriorityMonthlyStack implements OnChanges {
     };
   }
 }
-
-

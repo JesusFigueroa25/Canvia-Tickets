@@ -1,0 +1,55 @@
+:host {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    padding: 0;
+
+    background: var(--canvia-surface-card);
+    color: var(--canvia-text-secondary);
+
+    border: 1px solid var(--canvia-border-default);
+    border-radius: 12px;
+
+    box-shadow: var(--canvia-elevation-1);
+    cursor: pointer;
+
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease;
+}
+
+.theme-toggle mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+}
+
+.theme-toggle:hover {
+    background: var(--canvia-surface-muted);
+    border-color: var(--canvia-border-control);
+}
+
+.theme-toggle.is-dark mat-icon {
+    color: #FBBF24;
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--canvia-focus);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle {
+        transition: none;
+    }
+}

@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
 
     <!-- HEADER -->
     <div class="table-header">
@@ -23,7 +23,7 @@
             </button>
 
             <!-- BUSCADOR -->
-            <mat-form-field appearance="outline" class="search-field canvia-tokens canvia-material-project">
+            <mat-form-field appearance="outline" class="search-field canvia-tokens canvia-material-project" [class.canvia-material-dark]="darkMode" [class.canvia-theme-surface]="darkMode">
 
                 <mat-icon matPrefix>search</mat-icon>
 
@@ -84,7 +84,7 @@
     <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila (no cumplimiento).</span></div>
 <div class="table-container">
 
-        <table mat-table [dataSource]="datos?.descripciones ?? []" class="description-table">
+        <table mat-table [dataSource]="datos?.descripciones ?? []" class="description-table" [class.canvia-material-dark]="darkMode">
 
             <!-- DESCRIPCION -->
             <ng-container matColumnDef="descripcion" sticky>
@@ -216,8 +216,9 @@
     <!-- PAGINADOR DEL BACKEND -->
     <mat-paginator *ngIf="datos && datos.total_descripciones > 0" [length]="datos.total_descripciones"
         [pageIndex]="datos.pagina - 1" [pageSize]="datos.tamano" [pageSizeOptions]="[5, 10, 20, 50, 100]"
-        [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons>
+        [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons [class.canvia-material-dark]="darkMode">
     </mat-paginator>
 
 
 </section>
+

@@ -131,11 +131,13 @@ import { N1CedspProjectChart } from './components/charts/N1CEDSP/n1-cedsp-projec
 import { N1CedspProjectTable } from './components/charts/N1CEDSP/n1-cedsp-project-table/n1-cedsp-project-table';
 import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupability-ticket-explorer/ocupability-ticket-explorer';
 import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog';
+import { ThemeToggle } from './components/theme-toggle/theme-toggle';
 
 @NgModule({
   declarations: [
     App,
     Home,
+    ThemeToggle,
     Login,
     Sidenav,
     Landing,

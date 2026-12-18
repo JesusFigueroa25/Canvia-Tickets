@@ -1,5 +1,5 @@
 <dialog #dialogo class="detail-dialog canvia-table-v3" [class.fullscreen-mode]="pantallaCompleta"
-  aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)" (close)="solicitarCierre()">
+  aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)" (close)="solicitarCierre()" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
 
   <header class="dialog-header">
     <div class="dialog-heading">
@@ -100,7 +100,7 @@
           {{ mostrarLineaTiempo ? 'Ocultar línea de tiempo' : 'Generar línea de tiempo' }}
         </button>
       </div>
-      <app-parallel-ticket-timeline-chart *ngIf="mostrarLineaTiempo" id="parallel-timeline-content"
+      <app-parallel-ticket-timeline-chart [darkMode]="darkMode" *ngIf="mostrarLineaTiempo" id="parallel-timeline-content"
         [datos]="detalleLinea">
       </app-parallel-ticket-timeline-chart>
     </section>

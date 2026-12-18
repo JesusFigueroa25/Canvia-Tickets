@@ -9,6 +9,7 @@ import { RequirementActualizacionesManualesTabla, RequirementActualizacionesManu
   styleUrl: './requirement-manual-updates-table.css'
 })
 export class RequirementManualUpdatesTable implements OnChanges {
+  @Input() darkMode = false;
 
   @Input() datos: RequirementActualizacionesManualesTabla | null = null;
   @Input() resolutorSeleccionado: string | null = null;
@@ -33,6 +34,7 @@ export class RequirementManualUpdatesTable implements OnChanges {
   textoBusqueda = '';
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['resolutorSeleccionado']) {
       this.textoBusqueda = this.resolutorSeleccionado ?? '';
     }

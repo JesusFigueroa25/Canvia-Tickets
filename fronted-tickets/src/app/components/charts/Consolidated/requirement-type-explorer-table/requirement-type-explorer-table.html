@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando">
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
 
     <div class="table-header">
 
@@ -14,7 +14,7 @@
         <div class="table-controls">
 
             <!-- BUSCADOR -->
-            <mat-form-field appearance="outline" class="search-field canvia-tokens canvia-material-project">
+            <mat-form-field appearance="outline" class="search-field canvia-tokens canvia-material-project" [class.canvia-material-dark]="darkMode" [class.canvia-theme-surface]="darkMode">
 
                 <mat-icon matPrefix>search</mat-icon>
 
@@ -104,7 +104,7 @@
     <div class="table-container" [class.table-loading]="cargando" [hidden]="!!error">
 
         <table mat-table [dataSource]="dataSource" matSort matSortActive="cantidad" matSortDirection="desc"
-            class="compact-table">
+            class="compact-table" [class.canvia-material-dark]="darkMode">
 
             <!-- SELECCIÓN -->
             <ng-container matColumnDef="seleccion">
@@ -178,7 +178,7 @@
 
     <!-- PAGINADOR -->
     <mat-paginator [pageSize]="5" [pageSizeOptions]="[5, 10, 25, 50, 100]" [disabled]="cargando || !!error"
-        showFirstLastButtons>
+        showFirstLastButtons [class.canvia-material-dark]="darkMode">
     </mat-paginator>
 
 </section>

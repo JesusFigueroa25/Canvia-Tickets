@@ -29,6 +29,7 @@ type ColumnaOrden =
 })
 export class RequirementParallelDetailsTable
   implements OnChanges {
+  @Input() darkMode = false;
 
   // INPUTS
   @Input()
@@ -77,6 +78,7 @@ export class RequirementParallelDetailsTable
   // ======================================================
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
 
     if (changes['resolutorSeleccionado']) {
       this.textoResolutor = this.resolutorSeleccionado ?? '';
@@ -444,3 +446,4 @@ export class RequirementParallelDetailsTable
     ].join('|');
   };
 }
+

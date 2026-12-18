@@ -15,6 +15,7 @@ interface FilaMatriz {
   styleUrl: './requirement-type-monthly-table.css'
 })
 export class RequirementTypeMonthlyTable implements OnChanges {
+  @Input() darkMode = false;
   @Input() datos: RequirementOcupabilidadMensualOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
@@ -32,6 +33,7 @@ export class RequirementTypeMonthlyTable implements OnChanges {
   private readonly formatoHoras = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.periodos = [...(this.datos?.periodos ?? [])];
       if (this.columnaOrden !== 'nombre' && this.columnaOrden !== 'total' && !this.periodos.includes(this.columnaOrden)) {
@@ -128,3 +130,4 @@ export class RequirementTypeMonthlyTable implements OnChanges {
   identificarFila(_indice: number, fila: FilaMatriz): string { return fila.nombre; }
   identificarPeriodo(_indice: number, periodo: string): string { return periodo; }
 }
+

@@ -11,6 +11,8 @@ import { ResolutorRendimientoOut, ResolutorRendimientoItem } from '../../../../m
 export class ResolverPerformanceTable implements OnChanges {
 
   /** Contrato compartido por los seis dashboards. Compatible estructuralmente con Incidentes Consolidados. */
+  @Input() darkMode = false;
+
   @Input() datos: ResolutorRendimientoOut | null = null;
   /** Por defecto conserva los textos originales del dashboard de Incidentes Consolidados. */
   @Input() titulo = 'Rendimiento por Resolutor';

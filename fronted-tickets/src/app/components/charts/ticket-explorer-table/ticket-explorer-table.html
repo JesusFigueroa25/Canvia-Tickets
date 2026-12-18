@@ -1,4 +1,7 @@
-<section class="table-card canvia-table-v3">
+<section class="table-card canvia-table-v3"
+    [class.canvia-shared-theme]="darkMode"
+    [class.canvia-tokens]="darkMode"
+    [class.canvia-theme-surface]="darkMode">
 
   <!-- CABECERA -->
   <div class="table-header">
@@ -117,7 +120,7 @@
 
     <div class="table-container">
 
-      <table mat-table [dataSource]="tickets" class="tickets-table">
+      <table mat-table [class.canvia-material-dark]="darkMode" [dataSource]="tickets" class="tickets-table">
 
         <!-- TODAS LAS COLUMNAS DEL MODELO -->
         <ng-container *ngFor="let columna of columnas" [matColumnDef]="columna.clave">
@@ -210,7 +213,7 @@
 
 
   <!-- PAGINACIÓN -->
-  <mat-paginator *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="indicePagina"
+  <mat-paginator [class.canvia-material-dark]="darkMode" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="indicePagina"
     [pageSize]="datos.tamano" [pageSizeOptions]="[10, 25, 50, 100]" [disabled]="cargando" (page)="cambiarPagina($event)"
     showFirstLastButtons>
   </mat-paginator>
@@ -219,7 +222,10 @@
 
 
 <!-- MODAL: DETALLE COMPLETO DEL TICKET -->
-<div class="ticket-modal-backdrop" *ngIf="ticketDetalle as ticket" (click)="cerrarDetalle()">
+<div class="ticket-modal-backdrop"
+    [class.canvia-shared-theme]="darkMode"
+    [class.canvia-tokens]="darkMode"
+    [class.canvia-theme-surface]="darkMode" *ngIf="ticketDetalle as ticket" (click)="cerrarDetalle()">
 
   <section class="detail-panel ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
     (click)="$event.stopPropagation()">

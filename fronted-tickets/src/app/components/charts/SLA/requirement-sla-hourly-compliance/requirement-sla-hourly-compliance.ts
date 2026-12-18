@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
@@ -52,6 +53,7 @@ export class RequirementSlaHourlyCompliance implements OnChanges {
   };
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (Object.keys(changes).length === 1 && changes['darkMode']) return;
     if (changes['datos']) {
       this.prepararGrafico();
     }
@@ -59,7 +61,7 @@ export class RequirementSlaHourlyCompliance implements OnChanges {
 
 
 
-  chartOptions: ChartOptions<'bar'> = {
+  private chartOptionsLight: ChartOptions<'bar'> = {
     indexAxis: 'x',
     responsive: true,
     maintainAspectRatio: false,
@@ -223,6 +225,22 @@ export class RequirementSlaHourlyCompliance implements OnChanges {
     }
   };
 
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  get darkMode(): boolean { return this.darkTheme; }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
+
+
   private prepararGrafico(): void {
 
     this.totalTickets = this.datos?.total_tickets ?? 0;
@@ -289,5 +307,6 @@ export class RequirementSlaHourlyCompliance implements OnChanges {
   }
 
 }
+
 
 

@@ -17,6 +17,7 @@ type ColumnaOrden =
   styleUrl: './requirement-productivity-table.css'
 })
 export class RequirementProductivityTable {
+  @Input() darkMode = false;
 
   // INPUTS Y OUTPUTS
   @Input() datos: RequirementProductividadTabla | null = null;
@@ -224,3 +225,4 @@ export class RequirementProductivityTable {
   }
 
 }
+

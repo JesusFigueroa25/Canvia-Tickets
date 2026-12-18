@@ -1,3 +1,4 @@
+import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -37,7 +38,7 @@ export class DailyReportChart implements OnChanges {
     datasets: []
   };
 
-  chartOptions: ChartOptions<'bar'> = {
+  private readonly chartOptionsLight: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -108,7 +109,7 @@ export class DailyReportChart implements OnChanges {
         align: 'end',
         offset: 3,
         clip: false,
-        color: '#344054',
+        color: () => this.darkTheme ? '#F1F5F9' : '#344054',
         font: { size: 10, weight: 'bold' },
         formatter: (valor: number) => valor.toLocaleString('es-PE')
       }
@@ -144,6 +145,19 @@ export class DailyReportChart implements OnChanges {
       }
     }
   };
+
+  private darkTheme = false;
+  chartOptions: ChartOptions<'bar'> = this.chartOptionsLight;
+
+  @Input()
+  set darkMode(value: boolean) {
+    this.darkTheme = value;
+    this.actualizarTema();
+  }
+
+  private actualizarTema(): void {
+    this.chartOptions = withCanviaChartTheme(this.chartOptionsLight, this.darkTheme);
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['datos']) {
@@ -238,5 +252,3 @@ export class DailyReportChart implements OnChanges {
     });
   }
 }
-
-
