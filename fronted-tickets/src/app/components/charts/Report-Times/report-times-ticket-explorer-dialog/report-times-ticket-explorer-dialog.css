@@ -182,7 +182,7 @@ h2 {
 
 .summary-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 16px;
 }
@@ -555,7 +555,7 @@ input:focus-visible {
 
 .interventions-summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin: 18px 0;
 }
@@ -911,3 +911,69 @@ input:focus-visible {
         gap: 2px;
     }
 }
+
+/* Informes Mensuales: duración exacta bajo el valor de horas de KPI y tablas. */
+.explorer-dialog .summary-item .time-precise,
+.interventions-modal .summary-item .time-precise {
+    display: block;
+    margin-top: 5px;
+    color: #475467;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+}
+
+.explorer-dialog .ticket-table .time-cell strong,
+.interventions-modal .interventions-table .time-cell strong {
+    display: block;
+    font-weight: 750;
+    color: #16835B;
+    white-space: nowrap;
+}
+
+.explorer-dialog .ticket-table .time-cell .time-precise,
+.interventions-modal .interventions-table .time-cell .time-precise {
+    display: block;
+    margin-top: 4px;
+    color: #475467;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Escala de prioridad alineada con Ocupabilidad (aplica a tabla y ficha del ticket). */
+.explorer-dialog .chip[data-canvia-priority^="1-"],
+.interventions-modal .ticket-pill--priority[data-canvia-priority^="1-"] {
+    background: #FEE4E2;
+    color: #B42318;
+}
+
+.explorer-dialog .chip[data-canvia-priority^="2-"],
+.interventions-modal .ticket-pill--priority[data-canvia-priority^="2-"] {
+    background: #FFF1E7;
+    color: #9A3412;
+}
+
+.explorer-dialog .chip[data-canvia-priority^="3-"],
+.interventions-modal .ticket-pill--priority[data-canvia-priority^="3-"] {
+    background: #FFF5D6;
+    color: #854D0E;
+}
+
+.explorer-dialog .chip[data-canvia-priority^="4-"],
+.interventions-modal .ticket-pill--priority[data-canvia-priority^="4-"] {
+    background: #E7F5EC;
+    color: #12633F;
+}
+
+/* Tres tarjetas por fila en pantalla amplia, apiladas cuando sea necesario. */
+@media (max-width: 560px) {
+    .explorer-dialog .summary-grid,
+    .interventions-modal .interventions-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+

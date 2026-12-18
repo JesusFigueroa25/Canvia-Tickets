@@ -286,6 +286,16 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     return formatearTiempo(segundos, horas);
   }
 
+  /** Duración absoluta hh:mm:ss a partir de los segundos de la API. No cambia las horas almacenadas. */
+  formatearDuracion(segundos: number | null | undefined): string {
+    if (segundos == null || !Number.isFinite(segundos) || segundos < 0) return '—';
+    const total = Math.round(segundos);
+    const horas = Math.floor(total / 3600);
+    const minutos = Math.floor((total % 3600) / 60);
+    const restantes = total % 60;
+    return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}:${String(restantes).padStart(2, '0')}`;
+  }
+
   formatearFecha(valor: string | null | undefined): string {
     if (!valor) return 'No disponible';
     const fecha = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/.exec(valor);
