@@ -72,12 +72,19 @@
   </div>
 
   <div class="summary-grid" *ngIf="datos?.resumen as r">
-    <div class="summary-item"><span>Tickets distintos</span><strong>{{ r.tickets_distintos | number:'1.0-0' }}</strong>
+    <div class="summary-item">
+      <span>Tickets distintos</span>
+      <strong>{{ r.tickets_distintos | number:'1.0-0' }}</strong>
     </div>
-    <div class="summary-item"><span>Intervenciones</span><strong>{{ r.acciones | number:'1.0-0' }}</strong></div>
-    <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{
-        formatearTiempo(r.segundos_totales, r.horas_totales) }}</strong></div>
-    <div class="summary-item"><span>Segundos</span><strong>{{ r.segundos_totales | number:'1.0-0' }}</strong></div>
+    <div class="summary-item">
+      <span>Intervenciones</span>
+      <strong>{{ r.acciones | number:'1.0-0' }}</strong>
+    </div>
+    <div class="summary-item">
+      <span>Tiempo total</span>
+      <strong class="summary-hours">{{ formatearTiempo(r.segundos_totales, r.horas_totales) }}</strong>
+      <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(r.segundos_totales) }}</small>
+    </div>
   </div>
 
   <div class="state" *ngIf="cargando" role="status">
@@ -116,9 +123,12 @@
             <td>{{ formatearFecha(ticket.primera_intervencion) }}</td>
             <td>{{ formatearFecha(ticket.ultima_intervencion) }}</td>
             <td class="numeric">{{ ticket.segundos_totales | number:'1.0-2' }}</td>
-            <td class="numeric hours">{{ formatearTiempo(ticket.segundos_totales, ticket.horas_totales) }}</td>
+            <td class="numeric time-cell">
+              <strong class="hours">{{ formatearTiempo(ticket.segundos_totales, ticket.horas_totales) }}</strong>
+              <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(ticket.segundos_totales) }}</small>
+            </td>
             <td class="numeric"><span class="chip">{{ ticket.acciones_total }}</span></td>
-            <td><span class="chip">{{ ticket.Prioridad || '—' }}</span></td>
+            <td><span class="chip" [attr.data-canvia-priority]="ticket.Prioridad">{{ ticket.Prioridad || '—' }}</span></td>
             <td><span class="chip">{{ ticket.Estado || '—' }}</span></td>
             <td>
               <button type="button" class="detail-button" (click)="mostrarIntervenciones(ticket)"
@@ -172,7 +182,8 @@
           {{ ticket.Ticket_type || 'Sin tipo' }}
         </span>
 
-        <span class="ticket-pill ticket-pill--priority">
+        <span class="ticket-pill ticket-pill--priority"
+          [attr.data-canvia-priority]="info.Prioridad || ticket.Prioridad">
           {{ info.Prioridad || ticket.Prioridad || 'No disponible' }}
         </span>
 
@@ -219,17 +230,17 @@
 
     <div class="interventions-summary">
       <div class="summary-item">
-        <span>Ticket ID</span><strong>{{ ticket.Ticket_ID }}</strong>
+        <span>Intervenciones</span>
+        <strong>{{ ticket.acciones_total | number:'1.0-0' }}</strong>
       </div>
       <div class="summary-item">
-        <span>Intervenciones</span><strong>{{ ticket.acciones_total | number:'1.0-0' }}</strong>
+        <span>Segundos acumulados</span>
+        <strong>{{ ticket.segundos_totales | number:'1.0-0' }}</strong>
       </div>
       <div class="summary-item">
         <span>Tiempo acumulado</span>
         <strong class="summary-hours">{{ formatearTiempo(ticket.segundos_totales, ticket.horas_totales) }}</strong>
-      </div>
-      <div class="summary-item">
-        <span>Segundos acumulados</span><strong>{{ ticket.segundos_totales | number:'1.0-0' }}</strong>
+        <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(ticket.segundos_totales) }}</small>
       </div>
     </div>
 
@@ -255,7 +266,10 @@
             <td>{{ accion.Nombre_Resolutor || 'Sin especificar' }}</td>
             <td class="project" [title]="accion.Proyecto ?? ''">{{ accion.Proyecto || 'Sin especificar' }}</td>
             <td class="numeric">{{ accion.Segundos | number:'1.0-2' }}</td>
-            <td class="numeric hours">{{ formatearTiempo(accion.Segundos, accion.Horas) }}</td>
+            <td class="numeric time-cell">
+              <strong class="hours">{{ formatearTiempo(accion.Segundos, accion.Horas) }}</strong>
+              <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(accion.Segundos) }}</small>
+            </td>
             <td>
               <button type="button" class="detail-button" (click)="alternarDetalle(accion, $event)"
                 [attr.aria-expanded]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID">
