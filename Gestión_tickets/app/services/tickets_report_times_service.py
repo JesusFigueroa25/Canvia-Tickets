@@ -1,6 +1,7 @@
 from __future__ import annotations
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 from decimal import Decimal
 from app.schemas.tickets_report_times_schema import TicketsReportTimesDashboardFilters
 import logging
@@ -64,7 +65,7 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None):
             sqlite_status="NO_APLICA",
             sqlserver_status="SUCCESS",
         )
-        db.commit()
+        commit_with_cache_coherence(db, "tickets_report_times")
         invalidate_sources_safely_after_commit("tickets_report_times")
 
         logger.info(
@@ -696,3 +697,4 @@ def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
                              segundos_totales=_ocup_segundos(segundos), horas_totales=_ocup_horas(segundos)),
                 items=list(items.values()), total=total, pagina=pagina, tamano=tamano,
                 total_paginas=(total + tamano - 1) // tamano)
+

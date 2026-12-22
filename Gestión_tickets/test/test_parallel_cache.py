@@ -14,7 +14,7 @@ GROUP = "BASE DE DATOS Y EBS"
 
 def fixture():
     parents = [dict(Ticket_Padre=i, Tipo_Padre=t, Proyecto=p, Prioridad="1-Critical",
-                    Motivo="OK", Fuente_Metadatos="CONSOLIDADO", ALP=None, Descripcion=i)
+                    Motivo="OK", Fuente_Metadatos="Consolidado", Resolutor_Padre="R", ALP=None, Descripcion=i)
                for i,t,p in [("I1","Incident","A"),("R1","Service Request","B")]]
     rows = [dict(Ticket_Padre=p["Ticket_Padre"], Tipo_Padre=p["Tipo_Padre"], Resolutor="R",
                  Inicio=datetime(2026,11,1,10+i), Fin=datetime(2026,11,1,12+i))
@@ -97,3 +97,4 @@ class ParallelCacheTests(unittest.TestCase):
         self.assertEqual(self.cache.stats()["SKIPPED"],1)
 
 if __name__ == "__main__": unittest.main()
+

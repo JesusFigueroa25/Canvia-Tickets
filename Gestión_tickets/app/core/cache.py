@@ -74,7 +74,8 @@ class DashboardCache:
                  max_per_module: int = 5, max_entries: int = 20,
                  max_bytes: int = 134217728, max_bytes_per_module: int = 67108864,
                  max_inflight: int = 4, clock: Callable[[], float] = monotonic,
-                 max_per_namespace: dict[str, int] | None = None):
+                 max_per_namespace: dict[str, int] | None = None,
+                 coherence_key: Callable[[CacheKey], CacheKey | None] | None = None):
         if min(ttl, max_per_module, max_entries, max_bytes, max_bytes_per_module, max_inflight) <= 0:
             raise ValueError('Los límites de caché deben ser positivos')
         self.enabled = enabled
@@ -88,6 +89,7 @@ class DashboardCache:
         self.max_bytes = max_bytes
         self.max_bytes_per_module = min(max_bytes_per_module, max_bytes)
         self._clock = clock
+        self._coherence_key = coherence_key
         self._lock = RLock()
         self._slots = BoundedSemaphore(max_inflight)
         self._local = local()
@@ -154,6 +156,26 @@ class DashboardCache:
             profile_logger.info("[PARALLEL PROFILE] COPY | event=%s | seconds=%.6f",
                                 event, monotonic() - started)
 
+    @staticmethod
+    def _epoch(key):
+        versions = key.source_versions
+        if versions and isinstance(versions[-1], tuple) and versions[-1][0] == "occupancy_epoch":
+            return versions[-1]
+        return None
+
+    def _prune_generation(self, original, current):
+        epoch = self._epoch(current) if current is not None else None
+        def obsolete(k):
+            return (k.namespace == original.namespace and k.bind == original.bind
+                    and self._epoch(k) is not None and self._epoch(k) != epoch)
+        for k in list(self._entries):
+            if obsolete(k):
+                self._remove(k, 'OBSOLETE_GENERATION')
+        for k, flight in list(self._flights.items()):
+            if obsolete(k):
+                flight.obsolete = True
+                del self._flights[k]
+
     def get_or_load(self, key: CacheKey | None, loader: Callable[[], Any], *, ttl: int | None = None):
         """Solo lecturas puras. El llamador valida permisos ANTES de invocar.
         No usar sobre una transacción que contiene escrituras no confirmadas.
@@ -166,21 +188,32 @@ class DashboardCache:
             with self._lock:
                 self._record('BYPASS', key.namespace if key else '-')
             return loader()
+        original_key = key
         with self._lock:
-            self._expire()
-            entry = self._entries.get(key)
-            if entry is not None:
-                self._entries.move_to_end(key)
-                self._record('HIT', key.namespace)
-            else:
-                flight = self._flights.get(key)
-                leader = flight is None
-                if leader:
-                    flight = _Flight(Future())
-                    self._flights[key] = flight
-                    self._record('MISS', key.namespace)
+            if self._coherence_key is not None:
+                key = self._coherence_key(original_key)
+                # Serializar la observación local de generaciones con el acceso
+                # a entradas: un lector atrasado no elimina la generación nueva.
+                self._prune_generation(original_key, key)
+                if key is None:
+                    self._record('BYPASS', original_key.namespace)
+            if key is not None:
+                self._expire()
+                entry = self._entries.get(key)
+                if entry is not None:
+                    self._entries.move_to_end(key)
+                    self._record('HIT', key.namespace)
                 else:
-                    self._record('WAIT', key.namespace)
+                    flight = self._flights.get(key)
+                    leader = flight is None
+                    if leader:
+                        flight = _Flight(Future())
+                        self._flights[key] = flight
+                        self._record('MISS', key.namespace)
+                    else:
+                        self._record('WAIT', key.namespace)
+        if key is None:
+            return loader()
         if entry is not None:
             return self._copy(entry.value, key, "HIT")
         if not leader:
@@ -226,6 +259,11 @@ class DashboardCache:
                                             weight if stored is not _UNCACHED else -1, queue_seconds)
                     with self._lock:
                         self._expire()
+                        if self._coherence_key is not None and not flight.obsolete:
+                            current = self._coherence_key(original_key)
+                            self._prune_generation(original_key, current)
+                            if current != key:
+                                flight.obsolete = True
                         if flight.obsolete:
                             self._record('DISCARDED', key.namespace)
                         elif stored is _UNCACHED:
@@ -277,7 +315,10 @@ class DashboardCache:
                     'estimated_bytes': self._bytes, 'inflight_keys': len(self._flights)}
 
 
+from app.core.cache_coherence import coherent_cache_key
+
 dashboard_cache = DashboardCache(
+    coherence_key=coherent_cache_key,
     enabled=settings.CANVIA_CACHE_ENABLED,
     modules=settings.CANVIA_CACHE_MODULES,
     ttl=settings.CANVIA_CACHE_TTL_SECONDS,
@@ -303,4 +344,6 @@ dashboard_cache = DashboardCache(
         'requirement_categorization_audit': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
     },
 )
+
+
 

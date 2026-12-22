@@ -1,5 +1,6 @@
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 """Orquestación de importación y dashboard inicial de Cambios Consolidados."""
 
 from app.services.resolutor_dashboard_service import (
@@ -143,8 +144,8 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None) -> dict:
             modificados=modificados,
             sin_cambios=sin_cambios,
         )
-        db.commit()
-        invalidate_sources_safely_after_commit('change_consolidated')
+        commit_with_cache_coherence(db, "change_consolidated")
+        invalidate_sources_safely_after_commit("change_consolidated")
     except Exception as error:
         db.rollback()
         logger.exception("Falló la importación de Cambios Consolidados")
@@ -496,4 +497,5 @@ def obtener_tickets_por_resolutor(
 ) -> dict:
     rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+
 

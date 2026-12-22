@@ -1,6 +1,7 @@
 """Fase 1: acceso y consulta de estado de Ocupabilidad."""
 
 import sys
+import os
 import time
 import re
 import json
@@ -60,13 +61,15 @@ CLIENT_KEY_TIMEOUT = 90
 EXCELS_DIR = Path(__file__).resolve().parent.parent / "excels"
 
 
-def wait_for_condition(context, condition, timeout):
+def wait_for_condition(context, condition, timeout, *, check_session=False):
     """Espera manteniendo activos los eventos de Playwright."""
 
     deadline = time.monotonic() + timeout
 
     while time.monotonic() < deadline:
 
+        if check_session:
+            require_report_session(context)
         result = condition()
 
         if result:
@@ -217,6 +220,31 @@ def extract_client_key(page, error_type):
     return None
 
 
+class SessionAccessError(RuntimeError):
+    def __init__(self, estado):
+        self.estado = estado
+        super().__init__(estado)
+
+
+def require_report_session(context):
+    state = login_state(context)
+    if state and state[0] in ("LOGOUT", "LOGIN_LOCAL"):
+        raise SessionAccessError("AUTENTICACION_REQUERIDA")
+
+def check_access_response(response):
+    status = response.status
+    if status == 401:
+        raise SessionAccessError("AUTENTICACION_REQUERIDA")
+    if status == 403:
+        raise SessionAccessError("ACCESO_DENEGADO")
+    if 300 <= status < 400:
+        target = urljoin(BASE_URL, response.headers.get("location", ""))
+        route = safe_route(target)
+        if route in ("ServiceAide/login-local", "ServiceAide/login", "ServiceAide/SSO-inicio", "CANVIA/logout") or (route or "").startswith("Microsoft/"):
+            raise SessionAccessError("AUTENTICACION_REQUERIDA")
+        raise SessionAccessError("NO_CONFIRMADA")
+
+
 def get_report_state(context, client_key):
     """Consulta loadState con la sesion autenticada."""
 
@@ -236,6 +264,7 @@ def get_report_state(context, client_key):
 
     try:
 
+        check_access_response(response)
         print(f"Codigo HTTP: {response.status}")
 
         content_type = response.headers.get(
@@ -449,6 +478,7 @@ def apply_date_filters_once(context, client_key, page, data, csrf, manual=False,
         timeout=60000, max_redirects=0)
     post_ok = False
     try:
+        check_access_response(response)
         if outcome is not None:
             outcome["status"] = response.status
         diagnostic(f"[HTTP] Aplicacion: {response.status}")
@@ -460,6 +490,8 @@ def apply_date_filters_once(context, client_key, page, data, csrf, manual=False,
         text = body.decode("utf-8", errors="replace").lower()
         patterns = {"csrf": "CSRF", "jsonparseexception": "JSON_PARSE", "jsonmappingexception": "JSON_MAPPING", "parseexception": "PARSE", "illegalargumentexception": "ARGUMENTO_INVALIDO", "nullpointerexception": "NULL_POINTER", "accessdenied": "ACCESO_DENEGADO", "invalid date": "FECHA_INVALIDA", "session expired": "SESION_EXPIRADA"}
         found = [label for pattern, label in patterns.items() if pattern in text]
+        if "SESION_EXPIRADA" in found:
+            raise SessionAccessError("SESION_EXPIRADA")
         diagnostic("[RESPUESTA] Indicadores: " + (", ".join(found) if found else "NO_CLASIFICADO"))
         if response.status == 200 and "json" in mime:
             try:
@@ -529,6 +561,7 @@ def wait_view_quiet(page, timeout=90000):
             return False
 
         while time.monotonic() < deadline:
+            require_report_session(page.context)
             if not pending and time.monotonic() - last[0] >= 3:
                 diagnostic("[VISTA] Ventana de estabilidad observada: 3 segundos")
                 return True
@@ -596,6 +629,7 @@ def download_report(context, client_key, page, manual=False, *, output_dir):
         "X-Requested-With": "XMLHttpRequest", "Referer": page.url},
         timeout=120000, max_redirects=0)
     try:
+        check_access_response(response)
         print("HTTP generacion:", response.status)
         if response.status != 200 or "json" not in response.headers.get("content-type", "").lower():
             print("ERROR: Generacion no confirmada.")
@@ -621,6 +655,7 @@ def download_report(context, client_key, page, manual=False, *, output_dir):
     response = context.request.get(target, headers={"Referer": page.url},
                                    timeout=180000, max_redirects=0)
     try:
+        check_access_response(response)
         print("HTTP descarga:", response.status)
         if response.status != 200:
             return None
@@ -680,7 +715,7 @@ def run_report(context, authenticated_page, csrf, Error, apply=False, download=F
     if not jasper_page:
         authenticated_page.wait_for_timeout(3000)
         authenticated_page.goto(ADVANCED_REPORTING, wait_until="domcontentloaded", timeout=60000)
-        jasper_page = wait_for_condition(context, lambda: find_jasper_page(context), JASPER_TIMEOUT)
+        jasper_page = wait_for_condition(context, lambda: find_jasper_page(context), JASPER_TIMEOUT, check_session=True)
 
     if not jasper_page:
 
@@ -711,7 +746,7 @@ def run_report(context, authenticated_page, csrf, Error, apply=False, download=F
     results = wait_for_condition(
         context,
         both_reports_found,
-        REPORT_TIMEOUT
+        REPORT_TIMEOUT, check_session=True
     )
 
     if not results:
@@ -739,7 +774,7 @@ def run_report(context, authenticated_page, csrf, Error, apply=False, download=F
             jasper_page,
             Error
         ),
-        CLIENT_KEY_TIMEOUT
+        CLIENT_KEY_TIMEOUT, check_session=True
     )
 
     if not client_key:
@@ -811,16 +846,105 @@ def run_report(context, authenticated_page, csrf, Error, apply=False, download=F
     return 0 if (applied if apply else filters_found) else 7
 
 
+SESSION_COOKIE_NAMES = {"ITSMSESSION", "ISUSERLOGGEDIN", "JSESSIONID", "JASPER_JSESSIONID", "CSRF-TOKEN"}
+
+
+def session_cookies_absent(context):
+    return not any(c["name"] in SESSION_COOKIE_NAMES and
+                   (c["domain"].lstrip(".") == "serviceaide.com" or
+                    c["domain"].lstrip(".").endswith(".serviceaide.com"))
+                   for c in context.cookies())
+
+
+def logout_response_success(data):
+    for _ in range(6):
+        if isinstance(data, str):
+            data = json.loads(data)
+        elif isinstance(data, dict) and "d" in data:
+            data = data["d"]
+        elif isinstance(data, dict) and "JSONData" in data:
+            data = data["JSONData"]
+        else:
+            break
+    return (isinstance(data, dict) and data.get("status") == "success"
+            and data.get("redirectUrl") == "https://serviceaidecanvia.azurewebsites.net/logout.jsp")
+
+
+def logout_page(context):
+    return next((p for p in context.pages if not p.is_closed() and safe_route(p.url) == "CANVIA/logout"), None)
+
+
+def evidencia_logout(context, logout_evidence):
+    """No confundir el cierre local con la confirmacion del servidor."""
+    if not session_cookies_absent(context):
+        return None
+    salida = logout_page(context)
+    login = any(not p.is_closed() and safe_route(p.url) == "ServiceAide/login-local"
+                for p in context.pages)
+    if logout_evidence.get("success") and (salida or login):
+        return "POST_CONFIRMADO"
+    if salida or login:
+        return "SALIDA_LOCAL_OBSERVADA"
+    return None
+
+
+LOGOUT_URL = BASE_URL + "/NimsoftServiceDesk/servicedesk/odata/logout?$format=json"
+LOGOUT_REDIRECT = "https://serviceaidecanvia.azurewebsites.net/logout.jsp"
+
+
+def logout_automatico(context, logout_evidence, error_type):
+    """POST unico con cookies del contexto y encabezados observados en esta sesion."""
+    try:
+        previo = evidencia_logout(context, logout_evidence)
+        if previo:
+            return previo
+        page = find_authenticated_page(context)
+        if page is None:
+            diagnostic("[LOGOUT] Centro de tickets no disponible; realizar logout oficial")
+            return None
+        captured = dict(logout_evidence.get("headers", {}))
+        # No inventar tokens ni reutilizar valores de otra sesion.
+        if not captured.get("workspacekey") or not any(captured.get(k) for k in ("csrf-token", "x-csrf-token", "csrftoken", "owasp_csrftoken")):
+            diagnostic("[LOGOUT] Encabezados de sesion insuficientes; verificar sesion o realizar logout oficial")
+            return None
+        logout_evidence.pop("success", None)
+        headers = {"Accept": "application/json, text/javascript, */*",
+                   "X-Requested-With": "XMLHttpRequest", "Origin": BASE_URL,
+                   "Referer": BASE_URL + "/", **captured}
+        diagnostic("[LOGOUT] Ejecutando POST directo; valores de sesion omitidos")
+        response = context.request.post(LOGOUT_URL, headers=headers,
+                                        data=b"", timeout=30000, max_redirects=0)
+        try:
+            diagnostic(f"[HTTP] POST ServiceAide/logout: {response.status}")
+            if response.status != 200 or not logout_response_success(response.json()):
+                diagnostic("[LOGOUT] Respuesta no confirmada; sin reintento")
+                return None
+            logout_evidence["success"] = True
+            logout_evidence.pop("headers", None)
+            diagnostic("[LOGOUT] POST HTTP 200; status success confirmado")
+        finally:
+            response.dispose()
+        # Detener paginas antiguas antes de navegar a la salida conocida.
+        for other in list(context.pages):
+            if other != page and not other.is_closed():
+                other.goto("about:blank", wait_until="domcontentloaded", timeout=15000)
+        page.goto(LOGOUT_REDIRECT, wait_until="domcontentloaded", timeout=30000)
+        return wait_for_condition(context, lambda: evidencia_logout(context, logout_evidence) == "POST_CONFIRMADO" and "POST_CONFIRMADO", 30)
+    except (error_type, RuntimeError, OSError, ValueError):
+        diagnostic("[LOGOUT] Cierre automatico no confirmado; sin reintento; realizar logout oficial")
+        return None
+
+
 def login_state(context):
-    page = find_authenticated_page(context)
-    if page:
-        return ("OK", page)
+    if logout_page(context):
+        return ("LOGOUT", logout_page(context))
     for page in context.pages:
         if not page.is_closed():
             parsed = urlparse(page.url)
             if parsed.hostname == "csm3.serviceaide.com" and parsed.fragment == "login":
                 return ("LOGIN_LOCAL", page)
-    return None
+    page = find_authenticated_page(context)
+    return ("OK", page) if page else None
 
 
 def diagnostic(message):
@@ -836,6 +960,8 @@ def safe_route(url):
                 return "Microsoft/" + name
         return "Microsoft/otro"
     if p.hostname == "csm3.serviceaide.com":
+        if p.scheme == "https" and p.path == "/NimsoftServiceDesk/servicedesk/odata/logout":
+            return "ServiceAide/logout"
         if "/sso/response/" in p.path:
             return "ServiceAide/SSO-respuesta"
         if p.path == urlparse(SSO).path:
@@ -908,18 +1034,34 @@ def inspect_login_response(data, summary):
 from contextlib import contextmanager
 
 @contextmanager
-def sesion_interactiva():
+def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
     from playwright.sync_api import sync_playwright, Error
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
-        context = None
+        if os.name != "nt" or not os.environ.get("LOCALAPPDATA"):
+            raise RuntimeError("Esta prueba de perfil persistente requiere Windows.")
+        profile = Path(os.environ["LOCALAPPDATA"]) / "CANVIA" / "ServiceAideProfile"
+        profile.mkdir(parents=True, exist_ok=True)
+        context = playwright.chromium.launch_persistent_context(
+            str(profile), headless=False, accept_downloads=True,
+            args=["--disable-save-password-bubble"],
+        )
         csrf = {}
         summary = {}
+        logout_evidence = {}
         attempt = 0
         authenticated_page = None
 
         def observe_request(request):
             parsed = urlparse(request.url)
+            if (parsed.scheme == "https" and parsed.hostname == "csm3.serviceaide.com"
+                    and parsed.path.startswith("/NimsoftServiceDesk/servicedesk/")
+                    and request.resource_type in ("xhr", "fetch")
+                    and safe_route(request.url) not in ("ServiceAide/login", "ServiceAide/logout")):
+                allowed = ("workspacekey", "csrf-token", "x-csrf-token", "csrftoken", "owasp_csrftoken")
+                headers = request.headers
+                observed = {k: headers[k] for k in allowed if headers.get(k)}
+                if observed and not logout_evidence.get("success"):
+                    logout_evidence.setdefault("headers", {}).update(observed)
             if parsed.scheme == "https" and parsed.hostname == "csm3.serviceaide.com" and parsed.path.startswith("/reportservice/"):
                 token = request.headers.get("owasp_csrftoken")
                 if token:
@@ -928,10 +1070,27 @@ def sesion_interactiva():
         def observe_response(response):
             route = safe_route(response.url)
             kind = response.request.resource_type
-            if route and (kind == "document" or route.startswith("Microsoft/") or route == "ServiceAide/login" or response.status >= 400 or route.startswith("Jaspersoft/")):
+            if route and (kind == "document" or route.startswith("Microsoft/") or route in ("ServiceAide/login", "ServiceAide/logout") or response.status >= 400 or route.startswith("Jaspersoft/")):
                 diagnostic(f"[HTTP] {response.request.method} {route} {kind}: {response.status}")
+            if route and route.startswith("Jaspersoft") and response.request.method == "DELETE" and response.status == 403:
+                diagnostic("[DIAGNOSTICO] DELETE 403; CSRF presente=" + str(bool(response.request.headers.get("owasp_csrftoken"))) + "; causa no confirmada; sin reintento")
             if route == "ServiceAide/login" and kind in ("xhr", "fetch"):
                 summary["http_login"] = response.status
+
+        def observe_finished(request):
+            if safe_route(request.url) != "ServiceAide/logout" or request.method != "POST":
+                return
+            try:
+                response = request.response()
+                if response and response.status == 200 and logout_response_success(response.json()):
+                    logout_evidence["success"] = True
+                    logout_evidence.pop("headers", None)
+                    csrf.clear()
+                    diagnostic("[LOGOUT] POST HTTP 200; status success confirmado")
+                else:
+                    diagnostic("[LOGOUT] Respuesta de negocio no confirmada")
+            except (Error, ValueError, RuntimeError):
+                diagnostic("[LOGOUT] Cuerpo no recuperado; verificar salida y cookies")
 
         def attach_login_diagnostics(page):
             cdp = context.new_cdp_session(page)
@@ -996,29 +1155,54 @@ def sesion_interactiva():
                         diagnostic("[NAVEGACION] " + route)
             page.on("framenavigated", navigation)
 
-        browser.on("disconnected", lambda: diagnostic("[NAVEGADOR] Desconectado; estado remoto desconocido"))
-        diagnostic("[NAVEGADOR] Chromium iniciado")
+        diagnostic("[NAVEGADOR] Perfil dedicado abierto")
 
-        def authenticate():
-            nonlocal context, authenticated_page, attempt
-            authenticated_page = None
-            if context is not None:
-                diagnostic("[CONTEXTO] Cerrando contexto local; no confirma logout remoto")
-                context.close()
-            csrf.clear()
-            summary.clear()
-            attempt += 1
-            diagnostic(f"[INTENTO] {attempt}")
-            context = browser.new_context(accept_downloads=True)
-            diagnostic("[CONTEXTO] Nuevo contexto local")
+        def register_events():
             context.on("close", lambda: diagnostic("[CONTEXTO] Cerrado localmente"))
             context.on("page", observe_page)
             context.on("requestfailed", observe_failure)
             context.on("request", observe_request)
             context.on("response", observe_response)
+            context.on("requestfinished", observe_finished)
+        def authenticate():
+            nonlocal authenticated_page, attempt
+            summary.clear()
+            logout_evidence.clear()
+            csrf.clear()
+            authenticated_page = None
             page = context.new_page()
+            for old in list(context.pages):
+                if old != page:
+                    old.close()
             attach_login_diagnostics(page)
-            print("Autenticate manualmente mediante Microsoft y Authenticator.")
+            diagnostic("[SESION] Comprobando acceso con perfil existente")
+            page.goto(BASE_URL + "/#WORKSPACES-SERVICE-DESK-Ticket-Center",
+                      wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(5000)
+            result = wait_for_condition(context, lambda: login_state(context), 20)
+            # La URL sola no acredita una sesion: comprobar informes sin modificar filtros.
+            if result and result[0] == "OK":
+                try:
+                    code = run_report(context, result[1], csrf, Error)
+                except SessionAccessError as exc:
+                    summary["estado"] = exc.estado
+                    return
+                if code == 0:
+                    summary["estado"] = "REUTILIZADA"
+                    diagnostic("[SESION] REUTILIZADA; loadState y filtros confirmados")
+                    return
+                summary["estado"] = "NO_CONFIRMADA"
+                diagnostic("[SESION] Acceso a informes no confirmado; no se reautentica automaticamente")
+                return
+            if not permitir_login:
+                summary["estado"] = "AUTENTICACION_REQUERIDA" if result and result[0] == "LOGIN_LOCAL" else "NO_CONFIRMADA"
+                return
+            if not result or result[0] not in ("LOGIN_LOCAL", "LOGOUT"):
+                summary["estado"] = "NO_CONFIRMADA"
+                diagnostic("[SESION] Estado ambiguo; detener sin nuevo login")
+                return
+            print("Autenticate manualmente mediante Microsoft y Authenticator. No guardes la contrasena.")
+            attempt += 1
             page.goto(SSO, wait_until="domcontentloaded", timeout=60000)
             result = wait_for_condition(context, lambda: login_state(context), AUTH_TIMEOUT)
             if result and result[0] == "LOGIN_LOCAL":
@@ -1027,6 +1211,11 @@ def sesion_interactiva():
                 result = login_state(context)
                 if result is None:
                     result = wait_for_condition(context, lambda: login_state(context), AUTH_TIMEOUT)
+            if summary.get("codigo") == "ESDUSRLIC002":
+                summary["estado"] = "CONFLICTO_LICENCIA"
+                diagnostic("[SESION] Posible conflicto de licencia; detener sin reintentos")
+                return
+            summary["estado"] = "AUTENTICADA" if result and result[0] == "OK" else "AUTENTICACION_REQUERIDA"
             if result and result[0] == "OK":
                 authenticated_page = result[1]
                 diagnostic("[SESION] Centro de tickets detectado; acceso observado, vigencia futura desconocida")
@@ -1039,15 +1228,36 @@ def sesion_interactiva():
             diagnostic(f"[RESUMEN] intento={attempt}; estado={result[0] if result else 'NO_CONFIRMADO'}; HTTP_login={summary.get('http_login', 'NO_OBSERVADO')}; lectura={summary.get('lectura', 'NO_OBSERVADA')}; codigo={summary.get('codigo', 'NO_OBSERVADO')}; escritorio={summary.get('escritorio', 'NO_OBSERVADO')}; movil={summary.get('movil', 'NO_OBSERVADO')}")
 
         try:
-            authenticate()
-            yield context, csrf, Error, dict(summary)
+            register_events()
+            def reautenticar():
+                if not permitir_login:
+                    return {"estado": "AUTENTICACION_BLOQUEADA"}
+                try:
+                    authenticate()
+                except (Error, RuntimeError, OSError) as exc:
+                    summary["estado"] = getattr(exc, "estado", "NO_CONFIRMADA")
+                    diagnostic("[SESION] Reautenticacion no confirmada: " + type(exc).__name__)
+                return dict(summary)
+            # Limpiar solo cache HTTP antes de cualquier navegacion de autenticacion.
+            startup_page = context.new_page()
+            startup_cdp = context.new_cdp_session(startup_page)
+            try:
+                startup_cdp.send("Network.clearBrowserCache")
+                diagnostic("[CACHE] Limpieza preventiva HTTP completada; cookies conservadas")
+            except Error:
+                diagnostic("[CACHE] Limpieza preventiva no confirmada")
+            finally:
+                startup_cdp.detach()
+            reautenticar() if permitir_login else authenticate()
+            if incluir_reautenticacion:
+                yield context, csrf, Error, dict(summary), reautenticar, logout_evidence
+            else:
+                yield context, csrf, Error, dict(summary)
         finally:
             try:
-                if context is not None and browser.is_connected():
-                    context.close()
-            finally:
-                if browser.is_connected():
-                    browser.close()
+                context.close()
+            except Error:
+                diagnostic("[CONTEXTO] Cierre no confirmado; navegador posiblemente cerrado")
 
 
 def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir):
@@ -1062,20 +1272,28 @@ def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir):
     for manual, item in zip((False, True), resultado["reportes"]):
         archivos = []
         try:
-            page = find_authenticated_page(context)
+            estado = login_state(context)
+            page = estado[1] if estado and estado[0] == "OK" else None
             if page is None:
                 item.update(estado="AUTENTICACION_REQUERIDA")
                 break
             codigo = run_report(context, page, csrf, error_type, apply=True, download=True,
                                 manual=manual, values=rango, output_dir=output_dir, files=archivos)
+            require_report_session(context)
             if codigo != 0 or len(archivos) != 1:
                 item.update(estado="ERROR", codigo=codigo)
                 break
             item.update(estado="DESCARGADO", archivo=str(archivos[0]), bytes=archivos[0].stat().st_size)
+        except SessionAccessError as exc:
+            item.update(estado=exc.estado)
+            break
         except (error_type, OSError, RuntimeError, ValueError) as exc:
-            item.update(estado="ERROR", error=type(exc).__name__)
+            estado = login_state(context)
+            item.update(estado="AUTENTICACION_REQUERIDA" if estado and estado[0] in ("LOGOUT", "LOGIN_LOCAL") else "ERROR", error=type(exc).__name__)
             break
     exitos = sum(i["estado"] == "DESCARGADO" for i in resultado["reportes"])
     resultado["estado"] = "COMPLETADO" if exitos == 2 else "PARCIAL" if exitos else resultado["reportes"][0]["estado"]
     return resultado
+
+
 

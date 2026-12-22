@@ -15,6 +15,7 @@ from app.services.tickets_parallel_active import filtrar_snapshot_vigentes
 from app.services.tickets_parallel_duration import duracion_por_resolutor, segundos_coincidencia_ticket
 from app.core.cache import dashboard_cache
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +149,7 @@ def importar(
             sqlserver_status="SUCCESS"
         )
 
-        db.commit()
+        commit_with_cache_coherence(db, "tickets_manual_updates")
         invalidate_sources_safely_after_commit("tickets_manual_updates")
 
         logger.info(
@@ -729,4 +730,5 @@ def obtener_duracion_paralelos_resolutores(
         'pagina': pagina,
         'tamano': tamano,
     }
+
 
