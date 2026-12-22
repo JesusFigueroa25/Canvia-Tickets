@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 from collections.abc import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -266,7 +267,7 @@ def crear_ejecucion(
             model_name=SemanticConfig().model_name,
         )
 
-        db.commit()
+        commit_with_cache_coherence(db, "requirement_categorization_audit")
         invalidate_sources_safely_after_commit("requirement_categorization_audit")
         db.refresh(ejecucion)
 
@@ -408,7 +409,7 @@ def crear_grupo(
             description=datos.description,
         )
 
-        db.commit()
+        commit_with_cache_coherence(db, "requirement_categorization_audit")
         invalidate_sources_safely_after_commit("requirement_categorization_audit")
         db.refresh(registro)
 
@@ -609,3 +610,4 @@ def obtener_opciones_filtros_grupo(
     )
 
     return AuditGroupFilterOptionsOut.model_validate(datos)
+

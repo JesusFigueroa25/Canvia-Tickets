@@ -94,6 +94,10 @@ def get_parallel_snapshot(db, desde, hasta, grupo, loader, *, cache=dashboard_ca
     if not settings.CANVIA_CACHE_PARALLEL_LOCAL_COHERENCE:
         logger.info("[PARALLEL CACHE] BYPASS | coherence not confirmed")
         return loader()
+    if any(getattr(db, name, ()) for name in ('new', 'dirty', 'deleted')):
+        return loader()
+    if hasattr(db, 'in_transaction') and db.in_transaction():
+        return loader()
     scope = db.info.get("parallel_cache_scope")
     if scope is None and getenv("CANVIA_PARALLEL_SHARED_CACHE", "0") == "1":
         scope = "shared-authorized-db"
@@ -145,4 +149,5 @@ def get_parallel_snapshot(db, desde, hasta, grupo, loader, *, cache=dashboard_ca
                             ns.get("HIT", 0), ns.get("MISS", 0), ns.get("WAIT", 0), ns.get("SKIPPED", 0),
                             ns.get("EVICTED", 0), ns.get("EXPIRED", 0), ns["entries"], ns["estimated_bytes"])
     return snapshot
+
 

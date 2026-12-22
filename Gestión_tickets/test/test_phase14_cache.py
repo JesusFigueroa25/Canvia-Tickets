@@ -17,7 +17,7 @@ from app.schemas.consolidated_import_schema import RequirementConsolidatedDashbo
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 
 RT, OC, DBA, M = 'tickets_report_times', 'tickets_ocupabilidad', 'requirement_ocupabilidad', 'requirement_manual_updates'
-MODULES={RT,OC,DBA,M,'incident_consolidated','requirement_consolidated','tickets_manual_updates','change_consolidated','task_consolidated','incident_sla','requirement_sla'}
+MODULES={RT,OC,DBA,M,'incident_consolidated','requirement_consolidated','tickets_manual_updates','change_consolidated','task_consolidated','incident_sla','requirement_sla','n1_cedsp'}
 APP=Path(__file__).resolve().parents[1]/'app'
 
 class Phase14Tests(TestCase):
@@ -76,7 +76,7 @@ class Phase14Tests(TestCase):
         self.db.in_transaction=lambda:True;self.read();self.assertEqual(self.cache.stats()['entries'],0)
 
     def test_matrix(self):
-        expected={RT:{RT,OC,DBA,'tickets_manual_updates','change_consolidated'},'tickets_manual_updates':{OC,M},'requirement_consolidated':{DBA,M,'tickets_manual_updates','requirement_consolidated','daily_report','home','requirement_categorization_audit'},'project_catalog':{DBA},'task_consolidated':{'task_consolidated','change_consolidated','tickets_manual_updates','daily_report','home'}}
+        expected={RT:{RT,OC,DBA,'tickets_manual_updates','change_consolidated','n1_cedsp'},'tickets_manual_updates':{OC,M},'requirement_consolidated':{DBA,M,'tickets_manual_updates','requirement_consolidated','daily_report','home','requirement_categorization_audit'},'project_catalog':{DBA},'task_consolidated':{'task_consolidated','change_consolidated','tickets_manual_updates','daily_report','home'}}
         for source,targets in expected.items():
             self.cache.invalidate()
             keys={m:build_cache_key(namespace=m,operation='t',bind='db',scope='a',version='1',filters={}) for m in MODULES}
@@ -89,7 +89,7 @@ class Phase14Tests(TestCase):
             tree=ast.parse((APP/'services'/f'{m}_service.py').read_text(encoding='utf-8-sig'))
             fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='importar')
             hooks=[n for n in ast.walk(fn) if isinstance(n,ast.Call) and ast.unparse(n.func)=='invalidate_sources_safely_after_commit']
-            commits=sorted(n.lineno for n in ast.walk(fn) if isinstance(n,ast.Call) and ast.unparse(n.func)=='db.commit')
+            commits=sorted(n.lineno for n in ast.walk(fn) if isinstance(n,ast.Call) and ast.unparse(n.func)=='commit_with_cache_coherence' and n.args[1].value==m)
             self.assertEqual(len(hooks),1);self.assertEqual(hooks[0].args[0].value,m);self.assertEqual(hooks[0].lineno,commits[0]+1)
 
     def test_controller_routes(self):
@@ -102,8 +102,11 @@ class Phase14Tests(TestCase):
                 if not d:continue
                 route=d.args[0].value
                 if m=='requirement_consolidated' and route not in ('/actualizaciones-manuales','/volumen-mensual-tipos','/horas-por-tipo','/horas-clientes-tipos'):continue
-                body=ast.unparse(n.body[-1]);self.assertTrue('cached_consolidated_read' in body or 'cache_dashboard=True' in body);counts+=1
-        self.assertEqual(counts,18)
+                body=ast.unparse(n.body[-1])
+                if m=='tickets_report_times' and route in ('/ocupabilidad/filters-ocupabilidad','/ocupabilidad/tickets','/ocupabilidad/tickets/{ticket_id}/intervenciones','/ocupabilidad/drilldown-resolutor'):
+                    self.assertNotIn('cached_consolidated_read',body);self.assertNotIn('cache_dashboard=True',body);continue
+                self.assertTrue('cached_consolidated_read' in body or 'cache_dashboard=True' in body);counts+=1
+        self.assertEqual(counts,20)
 
     def service(self):
         # Execute real functions in isolation (only SQL/DB dependencies are mocked).
@@ -136,3 +139,4 @@ class Phase14Tests(TestCase):
         self.assertEqual(repo.obtener_dimension_ocupabilidad.call_count,2)
         table(self.db,self.f,'resolutor','mensual',None,1,25,cache_dashboard=True)
         self.assertEqual(repo.obtener_dimension_ocupabilidad.call_count,3)
+

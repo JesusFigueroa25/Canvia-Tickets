@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 import logging
 from collections import Counter
 from dataclasses import dataclass
@@ -156,7 +157,7 @@ class AuditRunner:
                 db.rollback()
                 raise ValueError("La ejecución ya fue iniciada o no está pendiente")
 
-            db.commit()
+            commit_with_cache_coherence(db, "requirement_categorization_audit")
             invalidate_sources_safely_after_commit("requirement_categorization_audit")
             return grupo,desde,hasta
 
@@ -409,7 +410,7 @@ class AuditRunner:
                 ),
             )
 
-            db.commit()
+            commit_with_cache_coherence(db, "requirement_categorization_audit")
             invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
 
@@ -438,7 +439,7 @@ class AuditRunner:
                 "processed_tickets":ejecucion.processed_tickets,
             }
 
-            db.commit()
+            commit_with_cache_coherence(db, "requirement_categorization_audit")
             invalidate_sources_safely_after_commit("requirement_categorization_audit")
             return resumen
 
@@ -455,7 +456,7 @@ class AuditRunner:
                         error_count=ejecucion.error_count+1,
                         error_message="Error técnico en el procesamiento. Revisar los registros del backend.",
                     )
-                    db.commit()
+                    commit_with_cache_coherence(db, "requirement_categorization_audit")
                     invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
         except Exception:
@@ -483,7 +484,7 @@ class AuditRunner:
                     catalog_snapshot_hash=self.semantic_engine.catalog_hash,
                     engine_version="2.3.2-dba-hybrid-candidates",
                 )
-                db.commit()
+                commit_with_cache_coherence(db, "requirement_categorization_audit")
                 invalidate_sources_safely_after_commit("requirement_categorization_audit")
 
             cursor = None
@@ -506,3 +507,4 @@ class AuditRunner:
             logger.exception("Error durante la auditoría %s",run_id)
             self._registrar_fallo(run_id)
             raise
+

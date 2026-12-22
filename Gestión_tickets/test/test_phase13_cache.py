@@ -119,8 +119,8 @@ class Phase13CacheTests(TestCase):
             n=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='importar')
             hooks=[x for x in ast.walk(n) if isinstance(x,ast.Call) and ast.unparse(x.func)=='invalidate_sources_safely_after_commit']
             self.assertEqual(len(hooks),1);self.assertEqual(hooks[0].args[0].value,m)
-            commits=sorted(x.lineno for x in ast.walk(n) if isinstance(x,ast.Call) and ast.unparse(x.func)=='db.commit')
-            self.assertEqual(len(commits),2);self.assertEqual(hooks[0].lineno,commits[0]+1)
+            commits=sorted(x.lineno for x in ast.walk(n) if isinstance(x,ast.Call) and ast.unparse(x.func)=='commit_with_cache_coherence' and x.args[1].value==m)
+            self.assertEqual(len(commits),1);self.assertEqual(hooks[0].lineno,commits[0]+1)
 
     def test_resolver_pair_shares_aggregate(self):
         # Ejecuta las funciones reales aisladas con repositorio y constructor simulados.
@@ -133,3 +133,4 @@ class Phase13CacheTests(TestCase):
             f=self.filters(m);a=ns['obtener_rendimiento_resolutores'](self.db,f,cache_dashboard=True);b=ns['obtener_tickets_por_resolutor'](self.db,f,cache_dashboard=True)
             self.assertEqual(a['filas'],b['filas']);rows.assert_called_once()
             ns['obtener_tickets_por_resolutor'](self.db,f);self.assertEqual(rows.call_count,2)
+

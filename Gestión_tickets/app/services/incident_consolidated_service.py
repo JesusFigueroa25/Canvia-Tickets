@@ -1,5 +1,6 @@
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -80,7 +81,7 @@ def importar(db: Session,archivo,nombre_archivo=None):
         )
         
         # 9. CONFIRMAR TRANSACCIÓN
-        db.commit()
+        commit_with_cache_coherence(db, "incident_consolidated")
         invalidate_sources_safely_after_commit("incident_consolidated")
 
     except Exception as error:
@@ -2104,3 +2105,4 @@ def obtener_conclusiones(
         ),
         "conclusiones": conclusiones
     }
+

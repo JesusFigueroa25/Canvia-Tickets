@@ -90,7 +90,7 @@ class Phase15Tests(TestCase):
         for file,count in [('requirement_categorization_audit_service.py',2),('categorization/audit_runner.py',5)]:
             tree=ast.parse((APP/'services'/file).read_text(encoding='utf-8-sig'))
             calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
-            commits={n.lineno for n in calls if ast.unparse(n.func)=='db.commit'}
+            commits={n.lineno for n in calls if ast.unparse(n.func)=='commit_with_cache_coherence' and n.args[1].value==A}
             hooks=[n for n in calls if ast.unparse(n.func)=='invalidate_sources_safely_after_commit']
             self.assertEqual(len(commits),count);self.assertEqual(len(hooks),count)
             self.assertEqual({n.lineno-1 for n in hooks},commits)
@@ -140,3 +140,4 @@ class Phase15Tests(TestCase):
                 for d in n.decorator_list:
                     self.assertEqual(ast.unparse(d.func),'router.get');actual.add(d.args[0].value)
             self.assertEqual(actual,routes)
+

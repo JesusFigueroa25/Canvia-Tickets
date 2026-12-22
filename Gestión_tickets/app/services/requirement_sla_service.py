@@ -1,5 +1,6 @@
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 from app.core.cache_dependencies import invalidate_sources_safely_after_commit
+from app.core.cache_coherence import commit_with_cache_coherence
 from app.services.resolutor_dashboard_service import (
     construir_rendimiento_resolutores,
     construir_tickets_por_resolutor,
@@ -86,8 +87,8 @@ def importar(db: Session,archivo,nombre_archivo=None):
         )
         
         # 9. CONFIRMAR TRANSACCIÓN
-        db.commit()
-        invalidate_sources_safely_after_commit('requirement_sla')
+        commit_with_cache_coherence(db, "requirement_sla")
+        invalidate_sources_safely_after_commit("requirement_sla")
 
     except Exception as error:
 
@@ -1308,4 +1309,5 @@ def obtener_tickets_por_resolutor(
 ) -> dict:
     rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+
 
