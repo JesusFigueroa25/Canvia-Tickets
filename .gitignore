@@ -16,9 +16,21 @@ dist/
 
 # Bases de datos locales
 *.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
 
-# Archivos temporales
+# Archivos temporales y respaldos
 *.log
+*.bak
 
 # Archivos de Windows
 desktop.ini
@@ -29,4 +41,8 @@ Thumbs.db
 *.zip
 
 # Reportes descargados de ServiceAide
-**/app/integrations/excels/*.xlsx
+**/app/integrations/excels/*
+
+# Resultados locales de validacion de cache
+baseline_cache_fase52.json
+cache_fase52_baseline.json
