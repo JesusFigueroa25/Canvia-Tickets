@@ -4,3 +4,6 @@
 
 # Archivo específico del backend (ya cubierto por *.tar.gz)
 gestion-tickets-backend-update.tar.gz
+
+# Reportes descargados de ServiceAide
+**/app/integrations/excels/*.xlsx

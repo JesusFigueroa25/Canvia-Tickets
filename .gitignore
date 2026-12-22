@@ -27,3 +27,6 @@ Thumbs.db
 # Paquetes comprimidos y despliegues
 *.tar.gz
 *.zip
+
+# Reportes descargados de ServiceAide
+**/app/integrations/excels/*.xlsx

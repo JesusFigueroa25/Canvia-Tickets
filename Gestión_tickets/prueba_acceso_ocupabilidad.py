@@ -410,14 +410,9 @@ def apply_date_filters_once(context, client_key, page, data, csrf, manual=False,
         if manual:
             print("Revisar representacion del filtro NULL en loadState (sin datos sensibles).")
         return False
-    now = datetime.now(timezone(timedelta(hours=-5)))
-    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    start = end.replace(day=1)
-    if start == end:
-        print("AVISO: Primer dia del mes; rango vacio. No se aplica.")
-        return False
     if values is None:
-        values = [d.strftime("%d-%m-%Y %H:%M:%S") for d in (start, end)]
+        print("ERROR: Debes indicar un rango de fechas.")
+        return False
     print("Desde:", values[0])
     print("Hasta:", values[1])
     def literal(value, kind):
@@ -531,14 +526,57 @@ def wait_view_quiet(page, timeout=30000):
         page.remove_listener("requestfailed", finished)
 
 
-def apply_date_filters(context, client_key, page, data, csrf, manual=False):
-    now = datetime.now(timezone(timedelta(hours=-5)))
-    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    start = end.replace(day=1)
-    if start == end:
-        print("AVISO: Primer dia del mes; rango vacio.")
+def parsear_rango(desde, hasta):
+    """Valida fechas estrictas DD-MM-AAAA y asigna medianoche a ambos limites."""
+    formato = r"\d{2}-\d{2}-\d{4}"
+    if not re.fullmatch(formato, desde) or not re.fullmatch(formato, hasta):
+        raise ValueError("Formato invalido. Usa DD-MM-AAAA.")
+    try:
+        inicio = datetime.strptime(desde, "%d-%m-%Y")
+        fin = datetime.strptime(hasta, "%d-%m-%Y")
+    except ValueError as exc:
+        raise ValueError("La fecha indicada no existe.") from exc
+    if inicio >= fin:
+        raise ValueError("La fecha desde debe ser anterior a la fecha hasta.")
+    return [d.strftime("%d-%m-%Y %H:%M:%S") for d in (inicio, fin)]
+
+
+def solicitar_rango():
+    print("\nIndica el rango para ambos limites a las 00:00 (hora de Peru).")
+    print("La fecha hasta indica el comienzo de ese dia; cancelar con Ctrl+C.")
+    print("RECOMENDACION: No superar los 30 dias de extraccion.")
+
+    while True:
+        desde = input("Fecha desde (DD-MM-AAAA): ").strip()
+        hasta = input("Fecha hasta (DD-MM-AAAA): ").strip()
+
+        try:
+            rango = parsear_rango(desde, hasta)
+        except ValueError as exc:
+            print("ERROR:", exc)
+            continue
+
+        inicio = datetime.strptime(desde, "%d-%m-%Y")
+        fin = datetime.strptime(hasta, "%d-%m-%Y")
+
+        dias = (fin - inicio).days
+
+        print(f"Rango seleccionado: {rango[0]} hasta {rango[1]}")
+        print(f"Duracion del rango: {dias} dias")
+
+        if dias > 30:
+            print(
+                "ADVERTENCIA: Los rangos superiores a 30 dias "
+                "pueden generar errores de extraccion en Jaspersoft."
+            )
+
+        return rango
+
+
+def apply_date_filters(context, client_key, page, data, csrf, manual=False, values=None):
+    if values is None:
+        print("ERROR: Rango no especificado; filtros no aplicados.")
         return False
-    values = [d.strftime("%d-%m-%Y %H:%M:%S") for d in (start, end)]
     previous_filters = None
     for attempt in range(1, 4):
         diagnostic(f"[FILTROS] Intento {attempt}/3")
@@ -648,7 +686,7 @@ def download_report(context, client_key, page, manual=False):
     return True
 
 
-def run_report(context, authenticated_page, csrf, Error, apply=False, download=False, manual=False):
+def run_report(context, authenticated_page, csrf, Error, apply=False, download=False, manual=False, values=None):
     report_name = REPORT_NAMES[1 if manual else 0]
     report_url = REPORT_URL if not manual else BASE_URL + "/reportservice/flow.html?" + urlencode({"_flowId": "adhocFlow", "ParentFolderUri": "/shared/adhoc", "resource": "/shared/adhoc/Ocupabilidad___Tiempo_Manual"})
     print("\n[3/9] Abriendo informes avanzados...")
@@ -749,7 +787,7 @@ def run_report(context, authenticated_page, csrf, Error, apply=False, download=F
     filters_found = inspect_report_state(data, manual)
 
     print("\n[9/9] Aplicando filtros..." if apply else "\n[9/9] Solo lectura.")
-    applied = apply and filters_found and apply_date_filters(context, client_key, jasper_page, data, csrf, manual)
+    applied = apply and filters_found and apply_date_filters(context, client_key, jasper_page, data, csrf, manual, values)
 
     downloaded = False
     if download and applied:
@@ -886,7 +924,7 @@ def main():
         print("ERROR: Playwright no esta instalado.")
         return 1
 
-    print("ETAPA 1.5.9 - SESION INTERACTIVA DE OCUPABILIDAD")
+    print("ETAPA 1.6.1 - RANGO MANUAL - SESION INTERACTIVA DE OCUPABILIDAD")
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=False)
@@ -1080,17 +1118,18 @@ def main():
                             if not authenticated_page:
                                 print("Autenticacion requerida. Usa opcion 1.")
                                 continue
+                            rango = solicitar_rango() if option in ("3", "5", "6", "7") else None
                             if option == "7":
-                                first = run_report(context, authenticated_page, csrf, Error, apply=True, download=True)
+                                first = run_report(context, authenticated_page, csrf, Error, apply=True, download=True, values=rango)
                                 if first != 0:
                                     print("Descarga conjunta detenida: En Proceso no completado.")
                                     result = first
                                 else:
-                                    result = run_report(context, authenticated_page, csrf, Error, apply=True, download=True, manual=True)
+                                    result = run_report(context, authenticated_page, csrf, Error, apply=True, download=True, manual=True, values=rango)
                                     if result != 0:
                                         print("Resultado parcial: En Proceso descargado; Tiempo Manual pendiente.")
                             else:
-                                result = run_report(context, authenticated_page, csrf, Error, apply=option in ("3", "5", "6"), download=option in ("5", "6"), manual=option == "6")
+                                result = run_report(context, authenticated_page, csrf, Error, apply=option in ("3", "5", "6"), download=option in ("5", "6"), manual=option == "6", values=rango)
                             print(f"Resultado de prueba: {result}. Navegador permanece abierto.")
                         else:
                             print("Opcion invalida.")
