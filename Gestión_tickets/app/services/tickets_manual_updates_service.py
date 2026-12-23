@@ -149,6 +149,7 @@ def importar(
             sqlserver_status="SUCCESS"
         )
 
+        auditoria_id = int(import_run.Eir_ID)
         commit_with_cache_coherence(db, "tickets_manual_updates")
         invalidate_sources_safely_after_commit("tickets_manual_updates")
 
@@ -165,9 +166,11 @@ def importar(
             "tabla_staging": "stg_tickets_manual_updates",
             "tabla_destino": "tickets_manual_updates",
             "lote_id": str(lote_id),
+            "auditoria_id": auditoria_id,
             "filas_excel": filas_excel,
             "filas_procesadas": filas_procesadas,
             "filas_staging": filas_staging,
+            "filas_rechazadas": 0,
             "duplicados": duplicados,
             "nuevos": nuevos,
             "modificados": modificados,
@@ -730,5 +733,6 @@ def obtener_duracion_paralelos_resolutores(
         'pagina': pagina,
         'tamano': tamano,
     }
+
 
 

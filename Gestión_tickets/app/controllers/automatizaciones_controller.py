@@ -1,9 +1,20 @@
 import sqlite3
+from contextlib import asynccontextmanager
 from fastapi import APIRouter, HTTPException
-from app.schemas.automatizaciones_schema import Config, Run
+from app.schemas.automatizaciones_schema import AccionSesion, Config, Run
+from app.automations.runtime import CommandConflict
 from app.services import automatizaciones_service as service
 
-router = APIRouter(prefix='/automatizaciones', tags=['Automatizaciones'])
+@asynccontextmanager
+async def lifespan(_app):
+    # Incluido en app.main; no requiere otro Uvicorn ni una tercera terminal.
+    from app.automations.supervisor import start_background
+    start_background()
+    yield
+
+
+router = APIRouter(prefix='/automatizaciones', tags=['Automatizaciones'], lifespan=lifespan)
+
 
 @router.get('/config')
 def get_config():
@@ -37,3 +48,26 @@ def coherencia_cache():
         return service.coherencia_cache()
     except (OSError, RuntimeError, sqlite3.Error) as exc:
         raise HTTPException(503, "Registro de coherencia no disponible") from exc
+
+
+
+
+@router.get('/estado')
+def estado_worker():
+    try:
+        return service.estado_worker()
+    except (OSError, RuntimeError, sqlite3.Error) as exc:
+        raise HTTPException(503, "Estado del worker no disponible") from exc
+
+
+@router.post('/sesion', status_code=202)
+def accion_sesion(body: AccionSesion):
+    try:
+        return service.solicitar_accion_sesion(body.accion)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except CommandConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (OSError, RuntimeError, sqlite3.Error) as exc:
+        raise HTTPException(503, "No se pudo registrar la accion") from exc
+

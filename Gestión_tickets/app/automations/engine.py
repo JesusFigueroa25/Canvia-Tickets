@@ -30,6 +30,18 @@ def execute(run,download,validate,importer,allow_import=False):
                               'tickets_distintos'):
                     if isinstance(detalle.get(campo), int):
                         item[campo] = detalle[campo]
+            auditoria = reporte.get('auditoria')
+            if isinstance(auditoria, dict):
+                estado = auditoria.get('estado')
+                if estado in ('CONFIRMADO_SQL', 'NO_VERIFICADO', 'NO_COINCIDE'):
+                    item['auditoria'] = {'estado': estado}
+                    ident = auditoria.get('id')
+                    if type(ident) is int and ident > 0:
+                        item['auditoria']['id'] = ident
+                    elif estado == 'CONFIRMADO_SQL':
+                        item['auditoria']['estado'] = 'NO_VERIFICADO'
+                    if isinstance(auditoria.get('verificado_en'), str):
+                        item['auditoria']['verificado_en'] = auditoria['verificado_en']
             reportes.append(item)
         store.state(id,imported['estado'],{'validacion':counts,'importacion':reportes})
     except Exception as exc:
@@ -44,4 +56,5 @@ def validate(result):
         with paths[kind].open('rb') as f: _,n,_=parser(f)
         counts[kind]=n
     return counts
+
 

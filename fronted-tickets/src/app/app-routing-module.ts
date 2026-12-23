@@ -21,6 +21,8 @@ import { TicketsParallelAnalysis } from './components/pages/tickets-parallel-ana
 import { Ocupability } from './components/pages/ocupability/ocupability';
 import { N1Cedsp } from './components/pages/n1-cedsp/n1-cedsp';
 
+import { Automatizaciones } from './components/pages/automatizaciones/automatizaciones';
+
 const routes: Routes = [
 
   // RUTAS PÚBLICAS
@@ -40,6 +42,7 @@ const routes: Routes = [
       { path: 'incidentes-consolidados', component: IncidentConsolidated },
       { path: 'requerimientos-consolidados', component: RequirementConsolidated },
       { path: 'importaciones', component: ImportacionesComponent },
+      { path: 'centro-automatizaciones', component: Automatizaciones },
       { path: 'centro-ia', component: AiChat },
       { path: 'category', component: RequirementCategorizationAudit },
       { path: 'incident-cause-analysis', component: IncidentCauseAnalysis },

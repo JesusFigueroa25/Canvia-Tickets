@@ -678,7 +678,7 @@ def download_report(context, client_key, page, manual=False, *, output_dir):
     except (zipfile.BadZipFile, RuntimeError):
         print("ERROR: El contenido no es un XLSX valido.")
         return None
-    folder = EXCELS_DIR
+    folder = Path(output_dir) if output_dir is not None else EXCELS_DIR
     folder.mkdir(parents=True, exist_ok=True)
     date = datetime.now(timezone(timedelta(hours=-5))).strftime("%d-%m-%Y")
     prefix = "manual" if manual else "proceso"
@@ -704,6 +704,119 @@ def download_report(context, client_key, page, manual=False, *, output_dir):
     print("Integridad ZIP/XLSX: OK")
     print("Columnas, fechas y totalidad de filas: PENDIENTE")
     return path
+
+
+# La verificacion del catalogo no abre el editor adhoc ni genera clientKey.
+# Los timeouts son independientes de la descarga profunda.
+QUICK_NAV_TIMEOUT = 20000
+QUICK_POPUP_TIMEOUT = 25
+QUICK_CATALOG_TIMEOUT = 15
+
+
+def _catalog_session_check(context):
+    require_report_session(context)
+    if find_authenticated_page(context) is None:
+        raise SessionAccessError("NO_CONFIRMADA")
+    # ITSMSESSION es la cookie de sesion observada durante el login/logout.
+    # No basta JSESSIONID, que puede pertenecer a una sesion anonima de Jasper.
+    if not any(c.get("name") == "ITSMSESSION" and c.get("value")
+               and (c.get("domain", "").lstrip(".") == "serviceaide.com"
+                    or c.get("domain", "").lstrip(".").endswith(".serviceaide.com"))
+               for c in context.cookies()):
+        raise SessionAccessError("AUTENTICACION_REQUERIDA")
+
+
+def _catalog_document_check(page):
+    parsed = urlparse(page.url)
+    if parsed.scheme != "https" or parsed.hostname != "csm3.serviceaide.com":
+        route = safe_route(page.url)
+        if (route or "").startswith("Microsoft/") or route == "CANVIA/logout":
+            raise SessionAccessError("AUTENTICACION_REQUERIDA")
+        raise SessionAccessError("NO_CONFIRMADA")
+    if (parsed.fragment == "login" or "login" in parsed.path.lower()
+            or any("login" in item.lower() for item in parse_qs(parsed.query).get("_flowId", []))):
+        raise SessionAccessError("AUTENTICACION_REQUERIDA")
+    if parsed.path != "/reportservice/flow.html":
+        raise SessionAccessError("NO_CONFIRMADA")
+
+
+def _visible_catalog_reports(page, error_type):
+    # Exigir evidencia positiva de ambos nombres en el documento del catalogo;
+    # una respuesta HTTP 200 o una cookie no constituyen prueba suficiente.
+    found = set()
+    for frame in page.frames:
+        for name in REPORT_NAMES:
+            if name in found:
+                continue
+            try:
+                locator = frame.get_by_text(name, exact=True)
+                for i in range(locator.count()):
+                    if locator.nth(i).is_visible():
+                        found.add(name)
+                        break
+            except error_type:
+                continue
+    return len(found) == len(REPORT_NAMES)
+
+
+def verify_catalog_access(context, authenticated_page, error_type):
+    """Verifica acceso al catalogo, sin afirmar que los filtros/exportacion funcionan.
+
+    Usa exclusivamente la navegacion y los nombres de vistas ya conocidos.
+    No inicia SSO adicional ni prueba endpoints privados nuevos.
+    """
+    started = time.perf_counter()
+    outcome = "NO_CONFIRMADA"
+    try:
+        _catalog_session_check(context)
+        jasper_page = find_jasper_page(context)
+        stage = time.perf_counter()
+        if not jasper_page:
+            # La SPA abre Jasper desde Informes avanzados.
+            authenticated_page.goto(ADVANCED_REPORTING, wait_until="domcontentloaded",
+                                    timeout=QUICK_NAV_TIMEOUT)
+            jasper_page = wait_for_condition(
+                context, lambda: find_jasper_page(context), QUICK_POPUP_TIMEOUT,
+                check_session=True)
+        diagnostic(f"[PERF] Acceso inicial Jasper: {time.perf_counter()-stage:.3f}s")
+        if jasper_page is None:
+            return False
+        stage = time.perf_counter()
+        # Siempre consultar la busqueda: no reutilizar el DOM del editor anterior.
+        response = jasper_page.goto(JASPER_SEARCH, wait_until="domcontentloaded",
+                                   timeout=QUICK_NAV_TIMEOUT)
+        if response is None:
+            return False
+        check_access_response(response)
+        _catalog_session_check(context)
+        _catalog_document_check(jasper_page)
+        if response.status != 200:
+            return False
+        diagnostic(f"[PERF] Documento catalogo Jasper: {time.perf_counter()-stage:.3f}s")
+        stage = time.perf_counter()
+
+        def ready():
+            _catalog_session_check(context)
+            _catalog_document_check(jasper_page)
+            return _visible_catalog_reports(jasper_page, error_type)
+
+        if not wait_for_condition(context, ready, QUICK_CATALOG_TIMEOUT, check_session=True):
+            return False
+        diagnostic(f"[PERF] Deteccion de ambos reportes: {time.perf_counter()-stage:.3f}s")
+        outcome = "ACCESO_VERIFICADO"
+        return True
+    except SessionAccessError as exc:
+        outcome = exc.estado
+        raise
+    finally:
+        diagnostic(f"[PERF] Verificacion catalogo: {time.perf_counter()-started:.3f}s; estado={outcome}")
+
+
+def verify_connection(context, authenticated_page, csrf, error_type, *, fast=True):
+    """Selector explicito para conservar la verificacion profunda de diagnostico."""
+    if fast:
+        return verify_catalog_access(context, authenticated_page, error_type)
+    return run_report(context, authenticated_page, csrf, error_type) == 0
 
 
 def run_report(context, authenticated_page, csrf, Error, apply=False, download=False, manual=False, values=None, *, output_dir=None, files=None):
@@ -1034,12 +1147,18 @@ def inspect_login_response(data, summary):
 from contextlib import contextmanager
 
 @contextmanager
-def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
+def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, iniciar_login=True, verificacion_rapida=False):
     from playwright.sync_api import sync_playwright, Error
     with sync_playwright() as playwright:
-        if os.name != "nt" or not os.environ.get("LOCALAPPDATA"):
-            raise RuntimeError("Esta prueba de perfil persistente requiere Windows.")
-        profile = Path(os.environ["LOCALAPPDATA"]) / "CANVIA" / "ServiceAideProfile"
+        configured = os.environ.get("CANVIA_SERVICEAIDE_PROFILE")
+        if configured:
+            profile = Path(configured).expanduser().resolve()
+        elif os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+            profile = Path(os.environ["LOCALAPPDATA"]) / "CANVIA" / "ServiceAideProfile"
+        else:
+            profile = Path.home() / ".canvia" / "ServiceAideProfile"
+        if os.name != "nt" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            raise RuntimeError("Se requiere una sesion grafica autorizada para Microsoft SSO y MFA.")
         profile.mkdir(parents=True, exist_ok=True)
         context = playwright.chromium.launch_persistent_context(
             str(profile), headless=False, accept_downloads=True,
@@ -1164,7 +1283,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
             context.on("request", observe_request)
             context.on("response", observe_response)
             context.on("requestfinished", observe_finished)
-        def authenticate():
+        def authenticate(autorizar_login=True):
             nonlocal authenticated_page, attempt
             summary.clear()
             logout_evidence.clear()
@@ -1176,25 +1295,28 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
                     old.close()
             attach_login_diagnostics(page)
             diagnostic("[SESION] Comprobando acceso con perfil existente")
+            profile_started = time.perf_counter()
             page.goto(BASE_URL + "/#WORKSPACES-SERVICE-DESK-Ticket-Center",
                       wait_until="domcontentloaded", timeout=60000)
             page.wait_for_timeout(5000)
             result = wait_for_condition(context, lambda: login_state(context), 20)
+            diagnostic(f"[PERF] Comprobacion perfil: {time.perf_counter()-profile_started:.3f}s")
             # La URL sola no acredita una sesion: comprobar informes sin modificar filtros.
             if result and result[0] == "OK":
                 try:
-                    code = run_report(context, result[1], csrf, Error)
+                    ok = verify_connection(context, result[1], csrf, Error, fast=verificacion_rapida)
                 except SessionAccessError as exc:
                     summary["estado"] = exc.estado
                     return
-                if code == 0:
+                if ok:
                     summary["estado"] = "REUTILIZADA"
-                    diagnostic("[SESION] REUTILIZADA; loadState y filtros confirmados")
+                    diagnostic("[SESION] REUTILIZADA; catalogo confirmado" if verificacion_rapida else
+                               "[SESION] REUTILIZADA; loadState y filtros confirmados")
                     return
                 summary["estado"] = "NO_CONFIRMADA"
                 diagnostic("[SESION] Acceso a informes no confirmado; no se reautentica automaticamente")
                 return
-            if not permitir_login:
+            if not permitir_login or not autorizar_login:
                 summary["estado"] = "AUTENTICACION_REQUERIDA" if result and result[0] == "LOGIN_LOCAL" else "NO_CONFIRMADA"
                 return
             if not result or result[0] not in ("LOGIN_LOCAL", "LOGOUT"):
@@ -1203,6 +1325,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
                 return
             print("Autenticate manualmente mediante Microsoft y Authenticator. No guardes la contrasena.")
             attempt += 1
+            sso_started = time.perf_counter()
             page.goto(SSO, wait_until="domcontentloaded", timeout=60000)
             result = wait_for_condition(context, lambda: login_state(context), AUTH_TIMEOUT)
             if result and result[0] == "LOGIN_LOCAL":
@@ -1211,6 +1334,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
                 result = login_state(context)
                 if result is None:
                     result = wait_for_condition(context, lambda: login_state(context), AUTH_TIMEOUT)
+            diagnostic(f"[PERF] SSO (incluye tiempo manual MFA): {time.perf_counter()-sso_started:.3f}s")
             if summary.get("codigo") == "ESDUSRLIC002":
                 summary["estado"] = "CONFLICTO_LICENCIA"
                 diagnostic("[SESION] Posible conflicto de licencia; detener sin reintentos")
@@ -1248,7 +1372,10 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False):
                 diagnostic("[CACHE] Limpieza preventiva no confirmada")
             finally:
                 startup_cdp.detach()
-            reautenticar() if permitir_login else authenticate()
+            if permitir_login and iniciar_login:
+                reautenticar()
+            else:
+                authenticate(autorizar_login=False)
             if incluir_reautenticacion:
                 yield context, csrf, Error, dict(summary), reautenticar, logout_evidence
             else:
@@ -1294,6 +1421,8 @@ def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir):
     exitos = sum(i["estado"] == "DESCARGADO" for i in resultado["reportes"])
     resultado["estado"] = "COMPLETADO" if exitos == 2 else "PARCIAL" if exitos else resultado["reportes"][0]["estado"]
     return resultado
+
+
 
 
 

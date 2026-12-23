@@ -133,6 +133,8 @@ import { OcupabilityTicketExplorer } from './components/charts/Ocupability/ocupa
 import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability/ocupability-ticket-explorer-dialog/ocupability-ticket-explorer-dialog';
 import { ThemeToggle } from './components/theme-toggle/theme-toggle';
 
+import { Automatizaciones } from './components/pages/automatizaciones/automatizaciones';
+
 @NgModule({
   declarations: [
     App,
@@ -178,6 +180,7 @@ import { ThemeToggle } from './components/theme-toggle/theme-toggle';
     RequirementSlaParetoChart,
     ImportacionCardComponent,
     ImportacionesComponent,
+    Automatizaciones,
     AiChat,
     AiChatSidebar,
     AiChatMessages,
@@ -283,4 +286,5 @@ import { ThemeToggle } from './components/theme-toggle/theme-toggle';
   bootstrap: [App],
 })
 export class AppModule {}
+
 

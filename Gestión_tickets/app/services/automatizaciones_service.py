@@ -54,3 +54,18 @@ def coherencia_cache():
         "cache_habilitada": dashboard_cache.enabled,
         "modulos": {m: dashboard_cache.stats_for_namespace(m) for m in sorted(dashboard_cache.modules)},
     }
+
+
+
+def estado_worker():
+    from app.automations import supervisor
+    return supervisor.status()
+
+
+def solicitar_accion_sesion(accion):
+    from app.automations import runtime, supervisor
+    if accion == "login" and runtime.ui_enabled() and supervisor.enabled():
+        if runtime.status()["worker"] != "ACTIVO":
+            supervisor.ensure_worker()
+    return repo.solicitar_accion_sesion(accion)
+

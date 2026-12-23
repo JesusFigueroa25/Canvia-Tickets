@@ -25,12 +25,20 @@ def configure(enabled,hour,mode):
     with db() as c: c.execute('UPDATE config SET enabled=?,hour=?,mode=? WHERE id=1',(enabled,hour,mode))
 def enqueue(desde,hasta,mode,key=None):
     with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='automation_session_command_v1'").fetchone():
+            if c.execute("SELECT 1 FROM automation_session_command_v1 WHERE state IN ('PENDIENTE','EN_CURSO')").fetchone():
+                raise sqlite3.IntegrityError("Accion de sesion activa")
         cur=c.execute('INSERT INTO runs(created,desde,hasta,mode,state,schedule_key,updated) VALUES(?,?,?,?,?,?,?)',(now(),desde,hasta,mode,'PENDIENTE',key,now())); return cur.lastrowid
 def history():
     with db() as c: return [dict(r) for r in c.execute('SELECT * FROM runs ORDER BY id DESC LIMIT 100')]
 def claim():
     with db() as c:
-        c.execute('BEGIN IMMEDIATE'); r=c.execute("SELECT * FROM runs WHERE state='PENDIENTE' ORDER BY id LIMIT 1").fetchone()
+        c.execute('BEGIN IMMEDIATE')
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='automation_session_command_v1'").fetchone():
+            if c.execute("SELECT 1 FROM automation_session_command_v1 WHERE state IN ('PENDIENTE','EN_CURSO')").fetchone():
+                return None
+        r=c.execute("SELECT * FROM runs WHERE state='PENDIENTE' ORDER BY id LIMIT 1").fetchone()
         if r: c.execute("UPDATE runs SET state='DESCARGANDO',updated=? WHERE id=?",(now(),r['id']))
         return dict(r) if r else None
 def state(id,status,result=None):
@@ -44,3 +52,4 @@ def resume():
 def waiting_auth():
     with db() as c:
         return c.execute("SELECT 1 FROM runs WHERE state='AUTENTICACION_REQUERIDA' LIMIT 1").fetchone() is not None
+

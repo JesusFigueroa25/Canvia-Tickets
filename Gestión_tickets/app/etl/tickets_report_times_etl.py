@@ -216,7 +216,7 @@ def _leer_archivo_excel(archivo):
 def procesar_tickets_report_times(archivo) -> tuple[pd.DataFrame, int, int]:
     """Retorna (acciones normalizadas, filas_excel, tickets_distintos)."""
     registros: list[dict[str, Any]] = []
-    claves_vistas: dict[bytes, int] = {}
+    ocurrencias: dict[bytes, int] = {}
     tickets: set[str] = set()
 
     for fila_excel, registro in _leer_archivo_excel(archivo):
@@ -261,14 +261,19 @@ def procesar_tickets_report_times(archivo) -> tuple[pd.DataFrame, int, int]:
                 registro[columna] for columna in COLUMNAS_NEGOCIO
             ])
 
-            clave = registro["Evento_Clave"]
-            if clave in claves_vistas:
-                raise ETLValidationError(
-                    "Dos acciones tienen la misma identidad; "
-                    f"primera aparición en fila {claves_vistas[clave]}. "
-                    "No se eliminará ninguna fila automáticamente"
-                )
-            claves_vistas[clave] = fila_excel
+            # Conservar todas las ocurrencias de una misma acción.
+            clave_base = registro["Evento_Clave"]
+            numero_ocurrencia = ocurrencias.get(clave_base, 0) + 1
+            ocurrencias[clave_base] = numero_ocurrencia
+
+            # La primera ocurrencia conserva su identidad histórica.
+            # Las siguientes reciben una identidad independiente.
+            if numero_ocurrencia > 1:
+                registro["Evento_Clave"] = _hash([
+                    "tickets_report_times:ocurrencia:v1",
+                    clave_base.hex(),
+                    numero_ocurrencia,
+                ])
             tickets.add(registro["Ticket_ID"])
             registros.append({"Fila_Excel": fila_excel, **registro})
         except (ETLValidationError, TypeError, ValueError) as exc:
