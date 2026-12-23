@@ -65,6 +65,7 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None):
             sqlite_status="NO_APLICA",
             sqlserver_status="SUCCESS",
         )
+        auditoria_id = int(auditoria.Eir_ID)
         commit_with_cache_coherence(db, "tickets_report_times")
         invalidate_sources_safely_after_commit("tickets_report_times")
 
@@ -79,6 +80,7 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None):
             "tabla_staging": "stg_tickets_report_times",
             "tabla_destino": "tickets_report_times",
             "lote_id": str(lote_id),
+            "auditoria_id": auditoria_id,
             "filas_excel": filas_excel,
             "filas_procesadas": len(df),
             "filas_staging": filas_staging,
@@ -697,4 +699,5 @@ def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
                              segundos_totales=_ocup_segundos(segundos), horas_totales=_ocup_horas(segundos)),
                 items=list(items.values()), total=total, pagina=pagina, tamano=tamano,
                 total_paginas=(total + tamano - 1) // tamano)
+
 

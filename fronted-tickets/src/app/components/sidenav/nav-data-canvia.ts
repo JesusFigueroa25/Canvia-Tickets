@@ -83,6 +83,11 @@ export const navbarDataCanvia = [
     label: 'Importaciones'
   },
   {
+    routeLink: 'centro-automatizaciones',
+    icon: 'autorenew',
+    label: 'Centro de Automatizaciones'
+  },
+  {
     routeLink: '/',
     icon: 'logout',
     label: 'Cerrar sesion'

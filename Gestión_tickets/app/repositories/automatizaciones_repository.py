@@ -16,3 +16,14 @@ def historial():
 def encolar(desde, hasta, mode):
     store.init()
     return store.enqueue(desde, hasta, mode)
+
+
+
+def estado_worker():
+    from app.automations import runtime
+    return runtime.status()
+
+
+def solicitar_accion_sesion(accion):
+    from app.automations import runtime
+    return runtime.request(accion)

@@ -10,3 +10,8 @@ class Run(BaseModel):
     desde: str
     hasta: str
     mode: Literal['validar', 'importar'] = 'validar'
+
+
+
+class AccionSesion(BaseModel):
+    accion: Literal['verificar', 'login', 'logout']

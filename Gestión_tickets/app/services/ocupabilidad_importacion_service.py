@@ -29,7 +29,7 @@ def _archivos_descargados(descarga):
     return archivos
 
 
-def _importar_descarga(descarga, crear_sesion, importar_proceso, importar_manual):
+def _importar_descarga(descarga, crear_sesion, importar_proceso, importar_manual, verificar=None):
     resultado = {"estado": "ERROR", "reportes": [
         {"tipo": "proceso", "estado": "PENDIENTE"},
         {"tipo": "manual", "estado": "PENDIENTE"},
@@ -61,6 +61,12 @@ def _importar_descarga(descarga, crear_sesion, importar_proceso, importar_manual
                     db.close()
                 except Exception:
                     logger.exception("No se pudo cerrar la sesion SQL de %s", item["tipo"])
+        if verificar is not None and item["estado"] == "IMPORTADO":
+            try:
+                item["auditoria"] = verificar(item["tipo"], ruta.name, detalle)
+            except Exception:
+                logger.warning("No se pudo verificar auditoria SQL de %s", item["tipo"])
+                item["auditoria"] = {"estado": "NO_VERIFICADO"}
     else:
         resultado["estado"] = "COMPLETADO"
     return resultado
@@ -71,4 +77,10 @@ def importar_descarga(descarga):
     from app.database.sqlserver import SQLServerSessionLocal
     from app.services.tickets_report_times_service import importar as importar_proceso
     from app.services.tickets_manual_updates_service import importar as importar_manual
-    return _importar_descarga(descarga, SQLServerSessionLocal, importar_proceso, importar_manual)
+    from app.repositories.import_run_repository import obtener_por_id
+    from app.automations.audit import verify
+    def verificar(tipo, archivo, detalle):
+        fuente = {"proceso": "tickets_report_times", "manual": "tickets_manual_updates"}[tipo]
+        return verify(SQLServerSessionLocal, obtener_por_id, fuente, archivo, detalle)
+    return _importar_descarga(descarga, SQLServerSessionLocal, importar_proceso, importar_manual, verificar)
+

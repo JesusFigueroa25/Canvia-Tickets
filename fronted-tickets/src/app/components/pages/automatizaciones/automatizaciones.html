@@ -1,0 +1,437 @@
+<div class="automation-page canvia-dark-page-ready canvia-tokens canvia-theme-surface">
+  <header class="page-header canvia-page-hero">
+    <span class="canvia-hero-icon" aria-hidden="true"><mat-icon>autorenew</mat-icon></span>
+    <div class="canvia-hero-copy">
+      <h1>Centro de Automatizaciones</h1>
+      <p>Actualización de reportes de Ocupabilidad, seguimiento de ejecuciones y control de importaciones.</p>
+    </div>
+    <app-theme-toggle></app-theme-toggle>
+    <nav class="section-nav canvia-hero-nav" aria-label="Secciones de automatizaciones">
+      <button type="button" [class.active]="pestana() === 'automatizaciones'"
+        [attr.aria-pressed]="pestana() === 'automatizaciones'"
+        (click)="pestana.set('automatizaciones')"><mat-icon>autorenew</mat-icon>Automatizaciones</button>
+      <button type="button" [class.active]="pestana() === 'historial'" [attr.aria-pressed]="pestana() === 'historial'"
+        (click)="pestana.set('historial')"><mat-icon>history</mat-icon>Historial</button>
+      <button type="button" [class.active]="pestana() === 'configuracion'"
+        [attr.aria-pressed]="pestana() === 'configuracion'"
+        (click)="pestana.set('configuracion')"><mat-icon>settings</mat-icon>Configuración</button>
+    </nav>
+  </header>
+
+  <section class="metrics" aria-label="Resumen de automatizaciones">
+    <app-kpi-card class="canvia-kpi-soft" titulo="Automatizaciones" [valor]="1" icono="account_tree"
+      [themeEnabled]="true"></app-kpi-card>
+    <app-kpi-card class="canvia-kpi-soft" titulo="Importaciones confirmadas"
+      [valor]="ultimaConsulta() ? confirmadas() : '—'" icono="storage" [themeEnabled]="true"></app-kpi-card>
+    <app-kpi-card class="canvia-kpi-soft" titulo="Ejecuciones completadas"
+      [valor]="ultimaConsulta() ? completadas() : '—'" icono="check_circle" [themeEnabled]="true"></app-kpi-card>
+    <app-kpi-card class="canvia-kpi-soft" titulo="Requieren atención" [valor]="ultimaConsulta() ? atencion() : '—'"
+      icono="warning_amber" color="orange" [themeEnabled]="true"></app-kpi-card>
+  </section>
+  <div class="context-line">
+    <span>Resumen de hasta 100 ejecuciones recientes.</span>
+    <span>{{ ultimaConsulta() ? 'Última consulta: ' + formatoFecha(ultimaConsulta()!) : 'Sin lectura del historial'
+      }}</span>
+  </div>
+  @if (historialError()) {
+  <div class="notice warning" role="alert"><mat-icon>cloud_off</mat-icon>
+    <div><strong>Historial no disponible</strong>
+      <p>{{ historialError() }} Los datos anteriores pueden estar desactualizados; se bloquean nuevas solicitudes hasta
+        recuperar la lectura.</p>
+    </div><button type="button" class="secondary" (click)="actualizarHistorial()"
+      [disabled]="historialCargando()">Reintentar</button>
+  </div>
+  }
+  <section class="panel connection" aria-label="Conexión con ServiceAide">
+    <div class="panel-title connection-heading">
+      <div class="icon-tile"><mat-icon>link</mat-icon></div>
+      <div class="grow">
+        <h2>Conexión con ServiceAide</h2>
+        <p>Sesión de Chromium administrada por el worker.</p>
+      </div>
+      <span class="pill"
+        [class.success]="estadoWorker()?.worker === 'ACTIVO' && estadoWorker()?.sesion === 'ACCESO_VERIFICADO'"
+        [class.attention]="!accesoDisponible()" role="status"><span class="dot"></span>{{ conexion() }}</span>
+    </div>
+    <div class="connection-facts">
+      <div><span>Worker</span><strong>{{ estadoWorker()?.worker === 'ACTIVO' ? 'En línea' : estadoWorker() ? 'No
+          disponible' : '—' }}</strong></div>
+      <div><span>Último heartbeat</span><strong>{{ estadoWorker()?.heartbeat ? formatoFecha(estadoWorker()!.heartbeat!)
+          : '—' }}</strong></div>
+      <div><span>Última verificación de acceso</span><strong>{{ estadoWorker()?.ultima_verificacion ?
+          formatoFecha(estadoWorker()!.ultima_verificacion!) : '—' }}</strong></div>
+      <div><span>Importación SQL Server</span><strong>{{ estadoWorker() ? (estadoWorker()?.importacion_habilitada ?
+          'Habilitada' : 'No disponible') : '—' }}</strong></div>
+    </div>
+    @if (estadoWorker()?.arranque_disponible) {
+    <p class="hint">Puedes iniciar el servicio de automatizaciones desde Conectar / reautenticar.</p>
+    }
+    @if (estadoWorker()?.sesion === 'AUTENTICANDO') {
+    <p class="hint">Completa el inicio de sesión Microsoft y Authenticator en el Chromium del worker. No compartas
+      credenciales.</p>
+    } @else if (estadoWorker()?.sesion === 'CONFLICTO_LICENCIA') {
+    <p class="warning-text hint">Conflicto de licencia. Revisa las sesiones existentes con el administrador; no se harán
+      reintentos automáticos.</p>
+    } @else if (estadoWorker()?.sesion === 'VERIFICACION_VENCIDA') {
+    <p class="hint">La última comprobación tiene más de 5 minutos. La próxima descarga volverá a validar el acceso.</p>
+    }
+    @if (activa()?.state === 'AUTENTICACION_REQUERIDA') {
+    <div class="notice warning"><mat-icon>warning_amber</mat-icon>
+      <p>La ejecución #{{ activa()?.id }} espera autenticación. Se reanudará al verificar el acceso.</p>
+    </div>
+    }
+    @if (estadoWorker()?.actividad; as actividad) { <p class="hint">Actividad: {{ formatoEstado(actividad) }}</p> }
+    @if (estadoWorker()?.comando; as cmd) {
+    <p class="hint">Última acción: {{ formatoEstado(cmd.accion) }} · {{ formatoEstado(cmd.estado) }}</p>
+    }
+    @if (estadoError()) { <p class="error-text" role="alert">{{ estadoError() }}</p> }
+    @if (errorSesion()) { <p class="error-text" role="alert">{{ errorSesion() }}</p> }
+    @if (estadoWorker()?.acciones_habilitadas || estadoWorker()?.arranque_disponible) {
+    <div class="connection-actions">
+      <button type="button" class="secondary" (click)="solicitarSesion('verificar')"
+        [disabled]="!puedeAccionSesion('verificar')"><mat-icon>verified_user</mat-icon>Verificar conexión</button>
+      <button type="button" class="primary" (click)="solicitarSesion('login')"
+        [disabled]="!puedeAccionSesion('login')"><mat-icon>login</mat-icon>Conectar / reautenticar</button>
+      <button type="button" class="secondary" (click)="solicitarSesion('logout')"
+        [disabled]="!puedeAccionSesion('logout')"><mat-icon>logout</mat-icon>Cerrar sesión</button>
+    </div>
+    @if (confirmarCierre()) {
+    <div class="notice warning" role="group" aria-label="Confirmar cierre de sesión">
+      <mat-icon>logout</mat-icon>
+      <p>Se solicitará el cierre de sesión y la limpieza de cookies y caché HTTP. Chromium se cerrará tras confirmar el
+        logout.</p>
+      <button type="button" class="secondary" (click)="confirmarCierre.set(false)">Cancelar</button>
+      <button type="button" class="primary" [disabled]="!puedeAccionSesion('logout')"
+        (click)="solicitarSesion('logout')">Confirmar cierre</button>
+    </div>
+    }
+    } @else if (estadoWorker()?.worker === 'ACTIVO') {
+    <p class="hint">Controles de sesión deshabilitados por configuración del servidor.</p>
+    }
+  </section>
+
+
+
+  @if (pestana() === 'automatizaciones') {
+  <div class="workspace-grid">
+    <section class="panel automation-card">
+      <div class="panel-heading">
+        <div class="icon-tile"><mat-icon>sync</mat-icon></div>
+        <div class="grow">
+          <h2>Actualización de Ocupabilidad</h2>
+          <p>ServiceAide · Jaspersoft · SQL Server</p>
+        </div>
+        <span class="pill" [class.success]="config()?.enabled">{{ config() ? (config()?.enabled ? 'Programada' : 'Sin
+          programación') : 'Sin consulta' }}</span>
+      </div>
+      <dl class="facts">
+        <div>
+          <dt>Frecuencia</dt>
+          <dd>Diaria</dd>
+        </div>
+        <div>
+          <dt>Horario (Lima)</dt>
+          <dd>{{ config()?.hour ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Última solicitud</dt>
+          <dd>{{ ultima() ? formatoFecha(ultima()!.created) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Último estado</dt>
+          <dd>{{ ultima() ? formatoEstado(ultima()!.state) : 'Sin ejecuciones' }}</dd>
+        </div>
+      </dl>
+      <div class="reports">
+        <h3>Reportes incluidos</h3>
+        <div><mat-icon>table_chart</mat-icon>Ocupabilidad - En Proceso</div>
+        <div><mat-icon>table_chart</mat-icon>Ocupabilidad - Tiempo Manual</div>
+      </div>
+      <button type="button" class="secondary"
+        (click)="pestana.set('configuracion')"><mat-icon>settings</mat-icon>Configurar programación</button>
+    </section>
+    <section class="panel execution-card">
+      <div class="panel-title">
+        <h2>Ejecutar manualmente</h2><button type="button" class="text-button" (click)="restaurarRango()"
+          [disabled]="enviando()">Rango del mes</button>
+      </div>
+      <div class="form-grid">
+        <div class="date-field">
+          <label for="auto-desde">Desde</label>
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface"
+            subscriptSizing="dynamic">
+            <input id="auto-desde" matInput [matDatepicker]="pickerDesde" [value]="fechaDesde()" [max]="fechaHasta()"
+              (dateInput)="cambiarFecha('desde', $event.value)" [disabled]="enviando()" placeholder="Seleccionar fecha"
+              required>
+            <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
+            <mat-datepicker #pickerDesde
+              panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
+          </mat-form-field>
+        </div>
+        <div class="date-field">
+          <label for="auto-hasta">Hasta</label>
+          <mat-form-field appearance="outline"
+            class="full-width canvia-tokens canvia-material-project canvia-datepicker-field canvia-material-dark canvia-theme-surface"
+            subscriptSizing="dynamic">
+            <input id="auto-hasta" matInput [matDatepicker]="pickerHasta" [value]="fechaHasta()" [min]="fechaDesde()"
+              (dateInput)="cambiarFecha('hasta', $event.value)" [disabled]="enviando()" placeholder="Seleccionar fecha"
+              required>
+            <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
+            <mat-datepicker #pickerHasta
+              panelClass="canvia-datepicker-panel canvia-tokens canvia-material-dark canvia-theme-surface"></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+      <!--  <p class="hint">Ambos límites se envían a las 00:00. {{ dias() === null ? 'El inicio debe ser anterior al fin.' :
+        dias() + ' días de diferencia.' }}</p> -->
+      @if ((dias() ?? 0) > 30) { <div class="notice warning"><mat-icon>warning_amber</mat-icon>
+        <p>ServiceAide puede fallar con rangos mayores de 30 días. Puedes continuar bajo tu responsabilidad.</p>
+      </div> }
+      @if (!accesoDisponible()) { <p class="hint">Verifica la conexión con ServiceAide antes de ejecutar.</p> }
+      @if (!estadoWorker()?.importacion_habilitada) { <p class="warning-text hint">La importación real no está
+        habilitada en el worker y la API.</p> }
+      <label class="confirm"><input type="checkbox" #confirm [checked]="confirmarImportacion()"
+          (change)="confirmarImportacion.set(confirm.checked)" [disabled]="enviando()">Confirmo la importación real en
+        SQL Server.</label>
+      @if (activa(); as run) { <div class="notice info"><mat-icon>hourglass_top</mat-icon>
+        <p>La ejecución #{{ run.id }} está en curso: {{ formatoEstado(run.state) }}.</p><button class="text-button"
+          type="button" (click)="verEjecucion(run.id)">Ver</button>
+      </div> }
+      @if (pendienteConfirmacion() !== null) { <p class="hint">Esperando confirmar el registro #{{
+        pendienteConfirmacion() }} en el historial.</p> }
+      @if (errorEjecucion()) { <p class="error-text" role="alert">{{ errorEjecucion() }}</p> }
+      @if (mensajeEjecucion()) { <p class="success-text" role="status">{{ mensajeEjecucion() }}</p> }
+      <button class="primary" type="button" [disabled]="!puedeEjecutar()"
+        (click)="ejecutar()"><mat-icon>publish</mat-icon>{{ enviando() ? 'Registrando...' : 'Importar' }}</button>
+    </section>
+  </div>
+  <section class="panel current-run">
+    <div class="panel-title">
+      <h2>{{ activa() ? 'Ejecución actual' : 'Última ejecución' }}</h2><button class="text-button" type="button"
+        (click)="pestana.set('historial')">Ver historial <mat-icon>arrow_forward</mat-icon></button>
+    </div>
+    @if (activa() ?? ultima(); as run) {
+    <div class="run-summary">
+      <div><strong>#{{ run.id }} · {{ run.mode === 'importar' ? 'Importación' : 'Validación' }}</strong>
+        <p>{{ run.desde }} — {{ run.hasta }} · {{ formatoFecha(run.updated) }}</p>
+      </div><span class="pill" [class.success]="run.state === 'COMPLETADO'"
+        [class.attention]="necesitaAtencion(run.state)"
+        [class.running]="estadoActivo(run.state) && !necesitaAtencion(run.state)">{{ formatoEstado(run.state)
+        }}</span><span class="pill" [class.success]="sqlEstado(run) === 'Confirmado en SQL'">{{ sqlEstado(run) }}</span>
+    </div>
+    } @else { <p class="empty-state">{{ historialCargando() ? 'Consultando ejecuciones…' : 'No hay ejecuciones
+      registradas.' }}</p> }
+  </section>
+  }
+
+  @if (pestana() === 'historial') {
+  <section class="panel history-panel">
+    <div class="panel-title">
+      <div>
+        <h2>Historial de ejecuciones</h2>
+        <p>Actualización automática cada 5 segundos · {{ historial().length }} registros recibidos</p>
+      </div><button type="button" class="secondary" [disabled]="historialCargando()"
+        (click)="actualizarHistorial()"><mat-icon>refresh</mat-icon>{{ historialCargando() ? 'Consultando' :
+        'Actualizar' }}</button>
+    </div>
+    <div class="filters" aria-label="Filtrar historial">
+      <button type="button" [class.active]="filtro() === 'todos'" [attr.aria-pressed]="filtro() === 'todos'"
+        (click)="filtro.set('todos')">Todas</button>
+      <button type="button" [class.active]="filtro() === 'activos'" [attr.aria-pressed]="filtro() === 'activos'"
+        (click)="filtro.set('activos')">En curso</button>
+      <button type="button" [class.active]="filtro() === 'completados'" [attr.aria-pressed]="filtro() === 'completados'"
+        (click)="filtro.set('completados')">Completadas</button>
+      <button type="button" [class.active]="filtro() === 'atencion'" [attr.aria-pressed]="filtro() === 'atencion'"
+        (click)="filtro.set('atencion')">Requieren atención</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Solicitud (Lima)</th>
+            <th scope="col">Rango</th>
+            <th scope="col">Origen</th>
+            <th scope="col">Modo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">SQL Server</th>
+            <th scope="col">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>@for (run of filtradas(); track run.id) {
+          <tr [class.selected]="seleccionada()?.id === run.id">
+            <td>#{{ run.id }}</td>
+            <td>{{ formatoFecha(run.created) }}</td>
+            <td>{{ run.desde }} — {{ run.hasta }}</td>
+            <td>{{ run.schedule_key ? 'Programada' : 'Manual' }}</td>
+            <td>{{ run.mode === 'importar' ? 'Importar' : 'Validar' }}</td>
+            <td><span class="pill" [class.success]="run.state === 'COMPLETADO'"
+                [class.attention]="necesitaAtencion(run.state)"
+                [class.running]="estadoActivo(run.state) && !necesitaAtencion(run.state)">{{ formatoEstado(run.state)
+                }}</span></td>
+            <td><span class="pill" [class.success]="sqlEstado(run) === 'Confirmado en SQL'"
+                [class.attention]="['Revisar auditoría', 'Auditoría no verificada', 'Importación parcial', 'Revisión requerida'].includes(sqlEstado(run))">{{
+                sqlEstado(run) }}</span></td>
+            <td><button type="button" class="text-button" [attr.aria-label]="'Ver detalle de ejecución ' + run.id"
+                (click)="seleccion.set(run.id)">Ver detalle</button></td>
+          </tr>
+          } @empty { <tr>
+            <td colspan="8" class="empty-state">{{ historialCargando() ? 'Consultando historial…' : 'No hay ejecuciones
+              para este filtro.' }}</td>
+          </tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  @if (seleccionada(); as run) {
+  <section class="panel detail-panel" aria-label="Detalle de ejecución">
+    <div class="panel-title">
+      <div>
+        <h2>Detalle de ejecución #{{ run.id }}</h2>
+        <p>{{ run.desde }} — {{ run.hasta }} · Última actualización {{ formatoFecha(run.updated) }}</p>
+      </div><span class="pill" [class.success]="run.state === 'COMPLETADO'"
+        [class.attention]="necesitaAtencion(run.state)">{{ formatoEstado(run.state) }}</span>
+    </div>
+    <div class="result-metrics">
+      <div><span>Filas validadas · En Proceso</span><strong>{{ resultado().validacion.proceso ?? '—' }}</strong></div>
+      <div><span>Filas validadas · Tiempo Manual</span><strong>{{ resultado().validacion.manual ?? '—' }}</strong></div>
+    </div>
+    @if (resultado().importacion.length) {
+    <div class="sql-summary" [class.confirmed]="sqlEstado(run) === 'Confirmado en SQL'">
+      <mat-icon>storage</mat-icon>
+      <div><strong>{{ sqlEstado(run) }}</strong>
+        <p>{{ sqlEstado(run) === 'Confirmado en SQL' ? 'Ambos registros de auditoría SQL Server fueron consultados
+          después del commit.' : 'El resultado del ETL no sustituye la verificación independiente por ID. No repetir una
+          importación solo porque falte esta evidencia.' }}</p>
+      </div>
+    </div>
+    <h3>Resultado de importación</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Reporte</th>
+            <th>Estado</th>
+            <th>Auditoría SQL</th>
+            <th>Excel</th>
+            <th>Procesadas</th>
+            <th>Nuevos</th>
+            <th>Modificados</th>
+            <th>Sin cambios</th>
+            <th>Rechazadas</th>
+            <th>Tickets</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of resultado().importacion; track $index) { <tr>
+            <td>{{ r.tipo === 'proceso' ? 'En Proceso' : r.tipo === 'manual' ? 'Tiempo Manual' : r.tipo }}</td>
+            <td>{{ formatoEstado(r.estado) }}</td>
+            <td><span class="pill" [class.success]="r.auditoria?.estado === 'CONFIRMADO_SQL'"
+                [class.attention]="r.auditoria?.estado === 'NO_COINCIDE'">{{ r.auditoria?.estado === 'CONFIRMADO_SQL' ?
+                'Confirmado' : r.auditoria?.estado === 'NO_COINCIDE' ? 'No coincide' : 'No verificado' }}</span>@if
+              (r.auditoria?.id) { <small class="audit-id">ID {{ r.auditoria!.id }}</small> }@if
+              (r.auditoria?.verificado_en) { <small class="audit-id">{{ formatoFecha(r.auditoria!.verificado_en!)
+                }}</small> }</td>
+            <td>{{ r.filas_excel ?? '—' }}</td>
+            <td>{{ r.filas_procesadas ?? '—' }}</td>
+            <td>{{ r.nuevos ?? '—' }}</td>
+            <td>{{ r.modificados ?? '—' }}</td>
+            <td>{{ r.sin_cambios ?? '—' }}</td>
+            <td>{{ r.filas_rechazadas ?? '—' }}</td>
+            <td>{{ r.tickets_distintos ?? '—' }}</td>
+          </tr> }
+        </tbody>
+      </table>
+    </div>
+    } @else if (run.state === 'COMPLETADO' && run.mode === 'validar') { <p class="hint">Modo validación: no se
+      realizaron importaciones.</p> }
+    @if (resultado().descarga) { <p class="hint">Descarga: {{ formatoEstado(resultado().descarga!) }}</p> }
+    @for (r of resultado().reportes; track $index) { <p class="hint">{{ r.tipo }}: {{ formatoEstado(r.estado) }}{{
+      r.codigo !== undefined ? ' · Código ' + r.codigo : '' }}</p> }
+    @if (resultado().error) { <p class="error-text">Error informado: {{ resultado().error }}</p> }
+    @if (resultado().noReconocido) { <p class="hint">El formato del resultado no está reconocido por esta versión de la
+      interfaz.</p> }
+    @if (!run.result) { <p class="hint">No hay un resultado disponible para esta ejecución.</p> }
+  </section>
+  }
+  }
+
+  @if (pestana() === 'configuracion') {
+  <div class="workspace-grid">
+    <section class="panel config-panel">
+      <div class="panel-title">
+        <div>
+          <h2>Programación diaria</h2>
+          <p>Zona horaria: Lima (UTC−05:00)</p>
+        </div><button type="button" class="text-button" [disabled]="configCargando() || guardando()"
+          (click)="cargarConfig()">Recargar</button>
+      </div>
+      @if (borrador(); as draft) {
+      <label class="schedule-toggle">
+        <div><strong>Habilitar ejecución automática</strong><small>Una solicitud programada por día, cuando el worker
+            esté disponible.</small></div><input type="checkbox" #enabled [checked]="draft.enabled"
+          (change)="editarConfig({enabled: enabled.checked})" [disabled]="guardando() || configCargando()">
+      </label>
+      <div class="form-grid">
+        <label>Horario <input type="time" #hora [value]="draft.hour" (change)="editarConfig({hour: hora.value})"
+            [disabled]="guardando() || configCargando()"></label>
+        <label>Modo <select #modoCfg [value]="draft.mode" (change)="editarConfig({mode: $any(modoCfg.value)})"
+            [disabled]="guardando() || configCargando()">
+            <option value="validar">Validar</option>
+            <option value="importar">Importar</option>
+          </select></label>
+      </div>
+      <div class="notice info"><mat-icon>info</mat-icon>
+        <p>El motor actual extrae el día anterior completo: desde ayer a las 00:00 hasta hoy a las 00:00. Si habilitas
+          la programación después del horario, el worker puede encolar la ejecución de hoy.</p>
+      </div>
+      @if (draft.enabled && draft.mode === 'importar') { <label class="confirm"><input type="checkbox" #confirmCfg
+          [checked]="confirmarProgramacion()" (change)="confirmarProgramacion.set(confirmCfg.checked)"
+          [disabled]="guardando()">Confirmo la importación automática en SQL Server.</label> }
+      <button type="button" class="primary" [disabled]="!puedeGuardar()"
+        (click)="guardarConfig()"><mat-icon>save</mat-icon>{{ guardando() ? 'Guardando...' : 'Guardar configuración'
+        }}</button>
+      } @else { <p class="empty-state">{{ configCargando() ? 'Consultando configuración…' : 'No se ha recibido la
+        configuración.' }}</p> }
+      @if (configError()) { <p class="error-text" role="alert">{{ configError() }}</p> }
+      @if (mensajeConfig()) { <p class="success-text" role="status">{{ mensajeConfig() }}</p> }
+    </section>
+    <section class="panel config-panel">
+      <div class="panel-title">
+        <div>
+          <h2>Coherencia de caché</h2>
+          <p>Diagnóstico de solo lectura del backend.</p>
+        </div>
+        <div class="icon-tile"><mat-icon>storage</mat-icon></div>
+      </div>
+      @if (diagnostico(); as diag) {
+      <dl class="facts">
+        <div>
+          <dt>Caché habilitada</dt>
+          <dd>{{ diag.cache_habilitada ? 'Sí' : 'No' }}</dd>
+        </div>
+        <div>
+          <dt>Identidad configurada</dt>
+          <dd>{{ diag.identidad_configurada ? 'Sí' : 'No' }}</dd>
+        </div>
+        <div>
+          <dt>Marcadores pendientes</dt>
+          <dd>{{ diag.marcadores_pendientes }}</dd>
+        </div>
+      </dl>
+      @if (diag.marcadores_pendientes > 0 || !diag.identidad_configurada) { <div class="notice warning">
+        <mat-icon>warning_amber</mat-icon>
+        <p>El registro requiere revisión técnica. No se debe eliminar ningún marcador desde esta interfaz.</p>
+      </div> }
+      <p class="hint">Consulta: {{ formatoFecha(fechaDiagnostico()!) }}. Este diagnóstico no verifica la sesión
+        ServiceAide.</p>
+      } @else { <p class="hint">Consulta el estado del registro de coherencia sin modificar la base de datos.</p> }
+      @if (diagnosticoError()) { <p class="error-text" role="alert">{{ diagnosticoError() }}</p> }
+      <button class="secondary" type="button" [disabled]="diagnosticoCargando()"
+        (click)="consultarCache()"><mat-icon>refresh</mat-icon>{{ diagnosticoCargando() ? 'Consultando...' : 'Consultar
+        coherencia' }}</button>
+    </section>
+  </div>
+  }
+</div>
