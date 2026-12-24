@@ -1,17 +1,24 @@
-<dialog #modal class="visor" [class.ampliado]="ampliado()" (cancel)="cancelar($event)" aria-labelledby="remote-title">
+<dialog #modal class="visor" [class.ampliado]="ampliado()" (cancel)="cancelar($event)" (window:resize)="centrarVisor()"
+  aria-labelledby="remote-title">
   <header>
-    <div class="heading">
+    <div class="heading" (pointerdown)="iniciarArrastre($event)" (pointermove)="moverVisor($event)"
+      (pointerup)="finalizarArrastre($event)" (pointercancel)="finalizarArrastre($event)"
+      (lostpointercapture)="finalizarArrastre($event)" (dblclick)="centrarVisor()">
       <mat-icon aria-hidden="true">desktop_windows</mat-icon>
       <div>
         <h2 id="remote-title">Navegador de ServiceAide</h2>
-        <p>Chromium del servidor · {{ autenticacion ? 'Autenticación Microsoft y Authenticator' : 'Sesión existente' }}</p>
+        <p>Chromium del servidor · {{ autenticacion ? 'Autenticación Microsoft y Authenticator' : 'Sesión existente' }}
+        </p>
       </div>
     </div>
     <div class="acciones">
-      <button type="button" (click)="alternarPantalla()" [attr.aria-label]="ampliado() ? 'Restaurar tamaño' : 'Ampliar visor'" [title]="ampliado() ? 'Restaurar tamaño' : 'Ampliar visor'">
+      <button type="button" (click)="alternarPantalla()"
+        [attr.aria-label]="ampliado() ? 'Restaurar tamaño' : 'Ampliar visor'"
+        [title]="ampliado() ? 'Restaurar tamaño' : 'Ampliar visor'">
         <mat-icon>{{ ampliado() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
       </button>
-      <button type="button" (click)="cerrar()" aria-label="Cerrar visor" title="Cerrar visor" autofocus><mat-icon>close</mat-icon></button>
+      <button type="button" (click)="cerrar()" aria-label="Cerrar visor" title="Cerrar visor"
+        autofocus><mat-icon>close</mat-icon></button>
     </div>
   </header>
   <div class="estado" role="status" [class.ok]="fase() === 'conectado'">
@@ -20,17 +27,19 @@
   <div class="marco">
     <div #pantalla class="pantalla" (click)="enfocar()" [attr.aria-label]="'Pantalla remota de ServiceAide'"></div>
     @if (fase() !== 'conectado') {
-      <div class="espera">
-        <mat-icon aria-hidden="true">{{ fase() === 'error' || fase() === 'desconectado' ? 'desktop_access_disabled' : 'desktop_windows' }}</mat-icon>
-        <p>{{ mensaje() }}</p>
-        @if (fase() === 'error' || fase() === 'desconectado') {
-          <button type="button" class="primario" (click)="iniciar()">Reconectar visor</button>
-        }
-      </div>
+    <div class="espera">
+      <mat-icon aria-hidden="true">{{ fase() === 'error' || fase() === 'desconectado' ? 'desktop_access_disabled' :
+        'desktop_windows' }}</mat-icon>
+      <p>{{ mensaje() }}</p>
+      @if (fase() === 'error' || fase() === 'desconectado') {
+      <button type="button" class="primario" (click)="iniciar()">Reconectar visor</button>
+      }
+    </div>
     }
   </div>
   <footer>
-    <span>Introduce tus credenciales únicamente en la ventana oficial de Microsoft. Cerrar el visor no cierra la sesión de ServiceAide.</span>
+    <span>Introduce tus credenciales únicamente en la ventana oficial de Microsoft. Cerrar el visor no cierra la sesión
+      de ServiceAide.</span>
     <button type="button" (click)="cerrar()">Cerrar visor</button>
   </footer>
 </dialog>

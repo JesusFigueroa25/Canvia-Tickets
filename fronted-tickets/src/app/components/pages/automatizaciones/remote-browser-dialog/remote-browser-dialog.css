@@ -1,28 +1,225 @@
-:host { font-family:var(--canvia-font-family,Roboto,Arial,sans-serif); }
-.visor { box-sizing:border-box; width:min(1160px,95vw); max-width:95vw; height:min(820px,92dvh); max-height:92dvh; padding:0; border:1px solid var(--canvia-border-default,#E5E9EE); border-radius:var(--canvia-radius-lg,16px); background:var(--canvia-surface-card,#fff); color:var(--canvia-text-primary,#101828); box-shadow:0 24px 80px #10182844; overflow:hidden; }
-.visor[open] { display:flex; flex-direction:column; }
-.visor::backdrop { background:#10182890; }
-.visor.ampliado { width:98vw; max-width:98vw; height:97dvh; max-height:97dvh; }
-header,footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:14px 18px; gap:12px; flex:none; }
-header { border-bottom:1px solid var(--canvia-border-default,#E5E9EE); }
-.heading { display:flex; gap:12px; align-items:center; min-width:0; }
-.heading > mat-icon { color:var(--canvia-text-brand,#12633F); flex:none; }
-h2 { margin:0; font-size:18px; font-weight:650; }
-p { margin:4px 0 0; font-size:13px; color:var(--canvia-text-secondary,#475467); }
-.acciones { display:flex; gap:6px; margin-left:auto; }
-button { background:var(--canvia-surface-card,#fff); border:1px solid var(--canvia-border-default,#E5E9EE); border-radius:9px; color:inherit; min-height:40px; padding:8px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
-.acciones button { display:grid; place-items:center; padding:8px; }
-button:hover { border-color:var(--canvia-brand-green,#16835B); }
-button:focus-visible { outline:2px solid var(--canvia-focus,#12633F); outline-offset:2px; }
-.primario { background:var(--canvia-brand-green,#16835B); color:white; }
-.estado { display:flex; align-items:center; gap:8px; padding:9px 18px; font-size:13px; background:var(--canvia-surface-muted,#F2F4F7); }
-.punto { width:8px; height:8px; border-radius:100%; background:#D97706; flex:none; }
-.ok .punto { background:var(--canvia-brand-green,#16835B); }
-.marco { flex:1 1 auto; position:relative; min-height:0; margin:12px 16px 0; background:#18212b; border-radius:10px; overflow:hidden; }
-.pantalla { height:100%; width:100%; }
-.espera { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; gap:14px; color:#F1F5F9; background:#18212b; }
-.espera p { color:#F1F5F9; max-width:440px; }
-.espera mat-icon { width:40px; height:40px; font-size:40px; }
-footer { color:var(--canvia-text-secondary,#475467); font-size:12px; }
-footer span { flex:1; min-width:200px; }
-@media (max-width:600px) { .visor { width:98vw; max-width:98vw; height:94dvh; max-height:94dvh; } header,footer { padding:10px; } .marco { margin:6px; } h2 { font-size:15px; } }
+:host {
+    font-family: var(--canvia-font-family, Roboto, Arial, sans-serif);
+}
+
+.visor {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+
+    box-sizing: border-box;
+    width: min(1160px, 95vw);
+    max-width: 95vw;
+    height: min(820px, 92dvh);
+    max-height: 92dvh;
+    padding: 0;
+
+    border: 1px solid var(--canvia-border-default, #E5E9EE);
+    border-radius: var(--canvia-radius-lg, 16px);
+    background: var(--canvia-surface-card, #fff);
+    color: var(--canvia-text-primary, #101828);
+    box-shadow: 0 24px 80px #10182844;
+    overflow: hidden;
+}
+
+.visor[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.visor::backdrop {
+    background: #10182890;
+}
+
+.visor.ampliado {
+    width: 98vw;
+    max-width: 98vw;
+    height: 97dvh;
+    max-height: 97dvh;
+}
+
+header,
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    gap: 12px;
+    flex: none;
+}
+
+header {
+    border-bottom: 1px solid var(--canvia-border-default, #E5E9EE);
+}
+
+.heading {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+}
+
+.visor:not(.ampliado) .heading {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.visor:not(.ampliado) .heading:active {
+    cursor: grabbing;
+}
+
+.visor.ampliado .heading {
+    cursor: default;
+}
+
+.heading>mat-icon {
+    color: var(--canvia-text-brand, #12633F);
+    flex: none;
+}
+
+h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--canvia-text-secondary, #475467);
+}
+
+.acciones {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+button {
+    background: var(--canvia-surface-card, #fff);
+    border: 1px solid var(--canvia-border-default, #E5E9EE);
+    border-radius: 9px;
+    color: inherit;
+    min-height: 40px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.acciones button {
+    display: grid;
+    place-items: center;
+    padding: 8px;
+}
+
+button:hover {
+    border-color: var(--canvia-brand-green, #16835B);
+}
+
+button:focus-visible {
+    outline: 2px solid var(--canvia-focus, #12633F);
+    outline-offset: 2px;
+}
+
+.primario {
+    background: var(--canvia-brand-green, #16835B);
+    color: white;
+}
+
+.estado {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    background: var(--canvia-surface-muted, #F2F4F7);
+}
+
+.punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 100%;
+    background: #D97706;
+    flex: none;
+}
+
+.ok .punto {
+    background: var(--canvia-brand-green, #16835B);
+}
+
+.marco {
+    flex: 1 1 auto;
+    position: relative;
+    min-height: 0;
+    margin: 12px 16px 0;
+    background: #18212b;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.pantalla {
+    height: 100%;
+    width: 100%;
+}
+
+.espera {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 14px;
+    color: #F1F5F9;
+    background: #18212b;
+}
+
+.espera p {
+    color: #F1F5F9;
+    max-width: 440px;
+}
+
+.espera mat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 40px;
+}
+
+footer {
+    color: var(--canvia-text-secondary, #475467);
+    font-size: 12px;
+}
+
+footer span {
+    flex: 1;
+    min-width: 200px;
+}
+
+@media (max-width:600px) {
+    .visor {
+        width: 98vw;
+        max-width: 98vw;
+        height: 94dvh;
+        max-height: 94dvh;
+    }
+
+    header,
+    footer {
+        padding: 10px;
+    }
+
+    .marco {
+        margin: 6px;
+    }
+
+    h2 {
+        font-size: 15px;
+    }
+}
