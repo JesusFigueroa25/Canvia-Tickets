@@ -27,13 +27,67 @@ class SupervisorTests(unittest.TestCase):
         runtime.init()
 
     def test_disabled(self):
-        with patch.dict(os.environ, {"CANVIA_AUTOMATIONS_UI_SESSION_ACTIONS": "0"}):
-            self.assertFalse(supervisor.status()["arranque_disponible"])
-            with patch.object(supervisor, "_spawn") as spawn:
-                supervisor.start_background()
-                with self.assertRaises(PermissionError):
-                    supervisor.ensure_worker()
-                spawn.assert_not_called()
+        """AUTOSTART deshabilitado impide iniciar el worker."""
+        for ui_actions in ("0", "1"):
+            with self.subTest(ui_actions=ui_actions):
+                with patch.dict(os.environ, {
+                    "CANVIA_AUTOMATIONS_AUTOSTART": "0",
+                    "CANVIA_AUTOMATIONS_UI_SESSION_ACTIONS": ui_actions,
+                }):
+                    self.assertFalse(supervisor.enabled())
+                    self.assertFalse(
+                        supervisor.status()["arranque_disponible"]
+                    )
+
+                    with patch.object(
+                        supervisor, "_startup_started", False
+                    ), patch.object(
+                        supervisor, "Thread"
+                    ) as thread, patch.object(
+                        supervisor, "_spawn"
+                    ) as spawn:
+
+                        supervisor.start_background()
+
+                        with self.assertRaises(PermissionError):
+                            supervisor.ensure_worker()
+
+                        thread.assert_not_called()
+                        spawn.assert_not_called()
+
+    def test_autostart_independent_of_ui_actions(self):
+        """AUTOSTART funciona independientemente de Angular."""
+        for ui_actions in ("0", "1"):
+            with self.subTest(ui_actions=ui_actions):
+                with patch.dict(os.environ, {
+                    "CANVIA_AUTOMATIONS_AUTOSTART": "1",
+                    "CANVIA_AUTOMATIONS_UI_SESSION_ACTIONS": ui_actions,
+                }):
+                    self.assertTrue(supervisor.enabled())
+                    self.assertTrue(
+                        supervisor.status()["arranque_disponible"]
+                    )
+
+                    with patch.object(
+                        supervisor, "_startup_started", False
+                    ), patch.object(
+                        supervisor, "Thread"
+                    ) as thread:
+
+                        supervisor.start_background()
+
+                        thread.assert_called_once()
+                        thread.return_value.start.assert_called_once()
+
+    def test_autostart_disabled_by_default(self):
+        """Sin configuración explícita, el worker no arranca."""
+        with patch.dict(os.environ):
+            os.environ.pop("CANVIA_AUTOMATIONS_AUTOSTART", None)
+
+            self.assertFalse(supervisor.enabled())
+            self.assertFalse(
+                supervisor.status()["arranque_disponible"]
+            )
 
     def test_available_without_faking_active(self):
         s = supervisor.status()
