@@ -134,6 +134,7 @@ import { OcupabilityTicketExplorerDialog } from './components/charts/Ocupability
 import { ThemeToggle } from './components/theme-toggle/theme-toggle';
 
 import { Automatizaciones } from './components/pages/automatizaciones/automatizaciones';
+import { RemoteBrowserDialog } from './components/pages/automatizaciones/remote-browser-dialog/remote-browser-dialog';
 
 @NgModule({
   declarations: [
@@ -181,6 +182,7 @@ import { Automatizaciones } from './components/pages/automatizaciones/automatiza
     ImportacionCardComponent,
     ImportacionesComponent,
     Automatizaciones,
+    RemoteBrowserDialog,
     AiChat,
     AiChatSidebar,
     AiChatMessages,
@@ -286,5 +288,6 @@ import { Automatizaciones } from './components/pages/automatizaciones/automatiza
   bootstrap: [App],
 })
 export class AppModule {}
+
 
 

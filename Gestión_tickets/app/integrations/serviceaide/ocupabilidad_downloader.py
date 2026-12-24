@@ -1149,7 +1149,7 @@ def inspect_login_response(data, summary):
 from contextlib import contextmanager
 
 @contextmanager
-def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, iniciar_login=True, verificacion_rapida=False):
+def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, iniciar_login=True, verificacion_rapida=False, on_browser_state=None):
     from playwright.sync_api import sync_playwright, Error
     with sync_playwright() as playwright:
         configured = os.environ.get("CANVIA_SERVICEAIDE_PROFILE")
@@ -1285,8 +1285,13 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             context.on("request", observe_request)
             context.on("response", observe_response)
             context.on("requestfinished", observe_finished)
+        def notify_browser(phase):
+            if on_browser_state is not None:
+                on_browser_state(phase)
+
         def authenticate(autorizar_login=True, iniciar_solo=False):
             nonlocal authenticated_page, attempt
+            notify_browser("PREPARING")
             summary.clear()
             logout_evidence.clear()
             csrf.clear()
@@ -1338,6 +1343,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             attempt += 1
             sso_started = time.perf_counter()
             page.goto(SSO, wait_until="domcontentloaded", timeout=60000)
+            notify_browser("SSO")
             if iniciar_solo:
                 summary["estado"] = ("CONFLICTO_LICENCIA" if summary.get("codigo") == "ESDUSRLIC002"
                                      else "AUTENTICACION_REQUERIDA")
@@ -1368,6 +1374,9 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
 
         try:
             register_events()
+            notify_browser("PREPARING")
+            if on_browser_state is not None:
+                context.on("close", lambda: notify_browser("CLOSED"))
             def reautenticar(*, iniciar_solo=False):
                 if not permitir_login:
                     return {"estado": "AUTENTICACION_BLOQUEADA"}
@@ -1376,6 +1385,10 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
                 except (Error, RuntimeError, OSError) as exc:
                     summary["estado"] = getattr(exc, "estado", "NO_CONFIRMADA")
                     diagnostic("[SESION] Reautenticacion no confirmada: " + type(exc).__name__)
+                finally:
+                    if not iniciar_solo or summary.get("estado") != "AUTENTICACION_REQUERIDA":
+                        notify_browser("PREPARING")
+                        notify_browser("READY")
                 return dict(summary)
             # Limpiar solo cache HTTP antes de cualquier navegacion de autenticacion.
             startup_page = context.new_page()
@@ -1391,15 +1404,20 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
                 reautenticar()
             else:
                 authenticate(autorizar_login=False)
+                notify_browser("READY")
             if incluir_reautenticacion:
                 yield context, csrf, Error, summary, reautenticar, logout_evidence
             else:
                 yield context, csrf, Error, dict(summary)
         finally:
             try:
-                context.close()
-            except Error:
-                diagnostic("[CONTEXTO] Cierre no confirmado; navegador posiblemente cerrado")
+                notify_browser("CLOSED")
+            finally:
+                try:
+                    context.close()
+                except Error:
+                    diagnostic("[CONTEXTO] Cierre no confirmado; navegador posiblemente cerrado")
+
 
 
 def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir, *, hasta_inclusivo=False):
@@ -1436,4 +1454,5 @@ def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir, *, hast
     exitos = sum(i["estado"] == "DESCARGADO" for i in resultado["reportes"])
     resultado["estado"] = "COMPLETADO" if exitos == 2 else "PARCIAL" if exitos else resultado["reportes"][0]["estado"]
     return resultado
+
 

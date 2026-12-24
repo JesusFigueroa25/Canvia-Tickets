@@ -19,7 +19,8 @@ def main():
     group.add_argument("--solo-validar", action="store_true", help="Bloquea las importaciones aunque el entorno las permita.")
     args = p.parse_args()
     load_dotenv(Path(__file__).resolve().parent / ".env.cache.local")
-    from app.automations import store, engine, runtime, scheduled_auth, notifications
+    from app.automations import store, engine, runtime, scheduled_auth, notifications, remote_access
+    from uuid import uuid4
     from app.integrations.email.email_sender import load_email_environment
     load_email_environment(Path(__file__).resolve().parent)
     from app.automations.temporary_exports import recover_temporary_exports, temporary_exports
@@ -73,9 +74,22 @@ def main():
 
             def open_browser(iniciar_login=False):
                 nonlocal ctx, csrf, summary, reauth, evidence
+                options = {}
+                if remote_access.enabled() and os.getenv("CANVIA_AUTOMATIONS_MANAGED") == "1":
+                    generation = uuid4().hex
+                    def report_browser(phase):
+                        remote_access.browser_state(publisher.instance, generation, phase)
+                        # Al terminar MFA, revocar y esperar el cierre TCP antes de verificar.
+                        if phase == "PREPARING":
+                            # No cerrar el navegador autenticado por un timeout del visor.
+                            # El heartbeat sigue activo durante esta espera conservadora.
+                            while remote_access.blocked():
+                                remote_access.reap_abandoned()
+                                time.sleep(0.2)
+                    options["on_browser_state"] = report_browser
                 ctx, csrf, _, summary, reauth, evidence = browser.enter_context(
                     sesion_interactiva(incluir_reautenticacion=True, iniciar_login=iniciar_login,
-                                       verificacion_rapida=fast_verify))
+                                       verificacion_rapida=fast_verify, **options))
 
             def close_browser():
                 nonlocal ctx, csrf, summary, reauth, evidence, closed_state
@@ -259,7 +273,12 @@ def main():
                 return download(desde, hasta, output_dir, hasta_inclusivo=True)
 
             next_auth_poll = 0.0
+            next_remote_reap = 0.0
             while True:
+                if time.monotonic() >= next_remote_reap:
+                    next_remote_reap = time.monotonic() + 5
+                    if remote_access.blocked():
+                        remote_access.reap_abandoned()
                 pages = [page for page in ctx.pages if not page.is_closed()] if ctx is not None else []
                 if ctx is not None and not pages:
                     raise RuntimeError("Navegador cerrado; licencia remota desconocida")
@@ -303,7 +322,7 @@ def main():
                     else:
                         stopping.wait(1)
                     continue
-                if scheduled_enabled and cmd is None and time.monotonic() >= next_auth_poll:
+                if scheduled_enabled and cmd is None and time.monotonic() >= next_auth_poll and not remote_access.blocked():
                     next_auth_poll = time.monotonic() + scheduled_auth.POLL_SECONDS
                     try:
                         scheduled_auth.tick(
@@ -347,6 +366,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

@@ -141,6 +141,9 @@ def request(action):
     init()
     with store.db() as c:
         c.execute("BEGIN IMMEDIATE")
+        from .remote_access import lease_blocks
+        if lease_blocks(c):
+            raise CommandConflict("Cierra el visor remoto antes de otra accion")
         s = _status(c)
         if not s["acciones_habilitadas"] or s["actividad"]:
             raise CommandConflict("Worker no disponible o ocupado")
@@ -250,4 +253,5 @@ def exclusive_worker(lock_path=None):
         except OSError as exc:
             raise SystemExit("Ya existe un worker activo") from exc
         yield
+
 
