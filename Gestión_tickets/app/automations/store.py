@@ -35,8 +35,11 @@ def config():
 def configure(enabled,hour,mode):
     with db() as c: c.execute('UPDATE config SET enabled=?,hour=?,mode=? WHERE id=1',(enabled,hour,mode))
 def enqueue(desde,hasta,mode,key=None):
+    from .remote_access import lease_blocks
     with db() as c:
         c.execute('BEGIN IMMEDIATE')
+        if lease_blocks(c):
+            raise sqlite3.IntegrityError('Visor remoto activo')
         if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='automation_session_command_v1'").fetchone():
             if c.execute("SELECT 1 FROM automation_session_command_v1 WHERE state IN ('PENDIENTE','EN_CURSO')").fetchone():
                 raise sqlite3.IntegrityError("Accion de sesion activa")
@@ -44,8 +47,11 @@ def enqueue(desde,hasta,mode,key=None):
 def history():
     with db() as c: return [dict(r) for r in c.execute('SELECT * FROM runs ORDER BY id DESC LIMIT 100')]
 def claim():
+    from .remote_access import lease_blocks
     with db() as c:
         c.execute('BEGIN IMMEDIATE')
+        if lease_blocks(c):
+            return None
         if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='automation_session_command_v1'").fetchone():
             if c.execute("SELECT 1 FROM automation_session_command_v1 WHERE state IN ('PENDIENTE','EN_CURSO')").fetchone():
                 return None
@@ -153,5 +159,6 @@ def resume_scheduled_once(run_id):
             return False
         c.execute("UPDATE runs SET state='PENDIENTE',updated=? WHERE id=?", (now(), run_id))
         return True
+
 
 

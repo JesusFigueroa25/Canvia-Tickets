@@ -1,6 +1,7 @@
 import sqlite3
 from contextlib import asynccontextmanager
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.controllers.automatizaciones_remote_controller import protect_when_enabled
 from app.schemas.automatizaciones_schema import AccionSesion, Config, Run
 from app.automations.runtime import CommandConflict
 from app.services import automatizaciones_service as service
@@ -13,7 +14,7 @@ async def lifespan(_app):
     yield
 
 
-router = APIRouter(prefix='/automatizaciones', tags=['Automatizaciones'], lifespan=lifespan)
+router = APIRouter(prefix='/automatizaciones', tags=['Automatizaciones'], lifespan=lifespan, dependencies=[Depends(protect_when_enabled)])
 
 
 @router.get('/config')
@@ -70,4 +71,5 @@ def accion_sesion(body: AccionSesion):
         raise HTTPException(409, str(exc)) from exc
     except (OSError, RuntimeError, sqlite3.Error) as exc:
         raise HTTPException(503, "No se pudo registrar la accion") from exc
+
 

@@ -17,6 +17,7 @@ from app.controllers import (etl_test_controller,
                              change_consolidated_controller,
                              n1_cedsp_controller,
                              automatizaciones_controller,
+                             automatizaciones_remote_controller,
                              )
 from app.database.database import Base, engine
 from app.models.import_run_model import ImportRun
@@ -39,6 +40,7 @@ app.include_router(tickets_report_times_controller.router)
 app.include_router(change_consolidated_controller.router)
 app.include_router(n1_cedsp_controller.router)
 app.include_router(automatizaciones_controller.router)
+app.include_router(automatizaciones_remote_controller.router)
 
 @app.get("/")
 def root():
@@ -46,3 +48,4 @@ def root():
     return {
         "mensaje": "Canvia API funcionando"
     }
+

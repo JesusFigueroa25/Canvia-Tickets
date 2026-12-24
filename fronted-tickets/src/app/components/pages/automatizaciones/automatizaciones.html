@@ -86,6 +86,10 @@
     }
     @if (estadoError()) { <p class="error-text" role="alert">{{ estadoError() }}</p> }
     @if (errorSesion()) { <p class="error-text" role="alert">{{ errorSesion() }}</p> }
+    @if (errorRemoto()) { <p class="error-text" role="alert">Visor remoto: {{ errorRemoto() }}</p> }
+    @if (remoto()?.habilitado && visorBloquea()) {
+      <p class="hint">Las acciones de sesión e importación se habilitarán al liberarse el visor remoto.</p>
+    }
     @if (estadoWorker()?.acciones_habilitadas || estadoWorker()?.arranque_disponible) {
     <div class="connection-actions">
       <button type="button" class="secondary" (click)="solicitarSesion('verificar')"
@@ -94,6 +98,9 @@
         [disabled]="!puedeAccionSesion('login')"><mat-icon>login</mat-icon>Conectar / reautenticar</button>
       <button type="button" class="secondary" (click)="solicitarSesion('logout')"
         [disabled]="!puedeAccionSesion('logout')"><mat-icon>logout</mat-icon>Cerrar sesión</button>
+      @if (puedeVerNavegador()) {
+      <button type="button" class="secondary" (click)="verNavegador()"><mat-icon>desktop_windows</mat-icon>Ver navegador</button>
+      }
     </div>
     @if (confirmarCierre()) {
     <div class="notice warning" role="group" aria-label="Confirmar cierre de sesión">
@@ -433,5 +440,8 @@
         coherencia' }}</button>
     </section>
   </div>
+  }
+  @if (visor(); as modoVisor) {
+    <app-remote-browser-dialog [autenticacion]="modoVisor === 'login'" (cerrado)="cerrarVisor()"></app-remote-browser-dialog>
   }
 </div>

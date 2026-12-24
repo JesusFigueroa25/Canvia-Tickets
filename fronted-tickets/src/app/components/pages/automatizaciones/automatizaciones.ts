@@ -2,6 +2,9 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, exhaustMap, finalize, merge, timer, timeout } from 'rxjs';
+import { RemoteBrowserService } from '../../../services/remote-browser.service';
+import type { EstadoNavegador } from '../../../models/remote-browser';
+import { puedeAbrirVisor, visorOcupado } from './remote-browser.utils';
 import { AutomatizacionesService } from '../../../services/automatizaciones.service';
 import type { AccionSesion, EstadoWorker, CoherenciaCache, ConfiguracionAutomatizacion, EjecucionAutomatizacion, GuardarConfiguracion } from '../../../models/automatizaciones';
 import { comandoActivo, estadoConexion, estadoSql, diasRango, esActivo, etiquetaEstado, fechaApi, fechaCalendario, isoCalendario, fechaHoraLima, leerResultado, rangoInicial, requiereAtencion } from './automatizaciones.utils';
@@ -19,6 +22,14 @@ type Filtro = 'todos' | 'activos' | 'completados' | 'atencion';
 })
 export class Automatizaciones implements OnInit {
   private readonly service = inject(AutomatizacionesService);
+  private readonly remoteService = inject(RemoteBrowserService);
+  private readonly refrescarRemote = new Subject<void>();
+  readonly remoto = signal<EstadoNavegador | null>(null);
+  readonly errorRemoto = signal('');
+  readonly visor = signal<'login' | 'recuperar' | null>(null);
+  private autoVisorHasta = 0;
+  readonly puedeVerNavegador = computed(() => puedeAbrirVisor(this.remoto()) && !this.visor());
+  readonly visorBloquea = computed(() => this.visor() !== null || visorOcupado(this.remoto()));
   private readonly destroyRef = inject(DestroyRef);
   private readonly refrescar = new Subject<void>();
   private readonly refrescarEstado = new Subject<void>();
@@ -59,7 +70,7 @@ export class Automatizaciones implements OnInit {
   readonly confirmarCierre = signal(false);
   readonly errorSesion = signal('');
   readonly conexion = computed(() => estadoConexion(this.estadoWorker()));
-  readonly sesionOcupada = computed(() => Boolean(this.estadoWorker()?.actividad) || comandoActivo(this.estadoWorker()) || this.enviandoSesion() || this.pendienteSesion() !== null);
+  readonly sesionOcupada = computed(() => Boolean(this.estadoWorker()?.actividad) || comandoActivo(this.estadoWorker()) || this.enviandoSesion() || this.pendienteSesion() !== null || this.visorBloquea());
   readonly accesoDisponible = computed(() => this.estadoWorker()?.worker === 'ACTIVO' && ['ACCESO_VERIFICADO','VERIFICACION_VENCIDA'].includes(this.estadoWorker()?.sesion ?? ''));
   readonly sqlEstados = computed(() => new Map(this.historial().map(r => [r.id, estadoSql(r)])));
   readonly sqlEstado = (run: EjecucionAutomatizacion): string => this.sqlEstados().get(run.id) ?? estadoSql(run);
@@ -89,6 +100,32 @@ export class Automatizaciones implements OnInit {
 
   ngOnInit(): void {
     this.cargarConfig();
+    merge(timer(0, 3000), this.refrescarRemote).pipe(
+      exhaustMap(() => this.remoteService.estado().pipe(
+        timeout(8000),
+        catchError(e => {
+          // No alterar el flujo local si aún no se ha desplegado el endpoint.
+          if (this.remoto()?.habilitado || e?.status !== 404) this.errorRemoto.set(this.mensajeError(e));
+          if (this.remoto()?.habilitado) this.remoto.update(v => v ? { ...v, puede_abrir: false } : v);
+          return EMPTY;
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(value => {
+      this.remoto.set(value);
+      this.errorRemoto.set('');
+      if (!value.habilitado) {
+        this.autoVisorHasta = 0;
+        this.visor.set(null);
+      } else if (this.autoVisorHasta) {
+        if (Date.now() > this.autoVisorHasta || this.estadoWorker()?.sesion === 'ACCESO_VERIFICADO') {
+          this.autoVisorHasta = 0;
+        } else if (!this.visor()) {
+          this.autoVisorHasta = 0;
+          this.visor.set('login');
+        }
+      }
+    });
     merge(timer(0, 5000), this.refrescarEstado).pipe(
       exhaustMap(() => {
         this.estadoCargando.set(true);
@@ -105,6 +142,9 @@ export class Automatizaciones implements OnInit {
     ).subscribe(value => {
       this.estadoWorker.set(value);
       this.estadoError.set('');
+      if (this.visor() === 'login' && value.sesion === 'ACCESO_VERIFICADO') {
+        this.cerrarVisor();
+      }
       const pendiente = this.pendienteSesion();
       if (pendiente !== null) {
         if (value.comando?.id === pendiente || value.worker !== 'ACTIVO') this.pendienteSesion.set(null);
@@ -135,6 +175,20 @@ export class Automatizaciones implements OnInit {
 
   actualizarHistorial(): void { this.refrescar.next(); this.refrescarEstado.next(); }
 
+  verNavegador(): void {
+    if (!this.puedeVerNavegador()) return;
+    this.autoVisorHasta = 0;
+    const sesion = this.estadoWorker()?.sesion;
+    this.visor.set(sesion === 'AUTENTICANDO' || sesion === 'AUTENTICACION_REQUERIDA' ? 'login' : 'recuperar');
+  }
+
+  cerrarVisor(): void {
+    this.autoVisorHasta = 0;
+    this.visor.set(null);
+    this.refrescarRemote.next();
+    this.refrescarEstado.next();
+  }
+
   puedeAccionSesion(accion: AccionSesion): boolean {
     const s = this.estadoWorker();
     if (!s || this.sesionOcupada() || this.historialError() || !this.ultimaConsulta()) return false;
@@ -161,6 +215,14 @@ export class Automatizaciones implements OnInit {
       next: response => {
         this.pendienteSesionDesde = Date.now();
         this.pendienteSesion.set(response.id);
+        if (accion === 'login') {
+          if (this.remoto()?.habilitado) {
+            this.visor.set('login');
+          } else if (this.remoto() === null) {
+            this.autoVisorHasta = Date.now() + 90000;
+          }
+          this.refrescarRemote.next();
+        }
         this.refrescarEstado.next();
       },
       error: e => { this.errorSesion.set(this.mensajeError(e)); this.refrescarEstado.next(); },
@@ -231,3 +293,4 @@ export class Automatizaciones implements OnInit {
     return 'No se pudo completar la solicitud.';
   }
 }
+
