@@ -11,6 +11,7 @@ HEARTBEAT_SECONDS = 5
 STALE_SECONDS = 20
 VERIFICATION_SECONDS = 300
 COMMANDS = frozenset(("verificar", "login", "logout"))
+ACTIVE_COMMAND_STATES = frozenset(("PENDIENTE", "EN_CURSO"))
 
 
 class CommandConflict(Exception):
@@ -51,27 +52,77 @@ def init():
 
 
 def _status(c):
-    row = c.execute("SELECT * FROM automation_worker_v1 WHERE id=1").fetchone()
+    row = c.execute(
+        "SELECT * FROM automation_worker_v1 WHERE id=1"
+    ).fetchone()
+
     if row is None:
-        return dict(worker="NO_INICIADO", sesion="NO_VERIFICADA", heartbeat=None,
-                    ultima_verificacion=None, actividad=None, importacion_habilitada=False,
-                    acciones_habilitadas=False, comando=None)
+        return dict(
+            worker="NO_INICIADO",
+            sesion="NO_VERIFICADA",
+            heartbeat=None,
+            ultima_verificacion=None,
+            actividad=None,
+            importacion_habilitada=False,
+            acciones_habilitadas=False,
+            comando=None,
+            comando_activo=False,
+            ocupado=False,
+        )
+
     fresh = age(row["heartbeat"]) <= STALE_SECONDS
     alive = fresh and row["session"] != "DETENIDO"
+
     session = row["session"] if alive else "NO_VERIFICADA"
-    if session == "ACCESO_VERIFICADO" and age(row["verified"]) > VERIFICATION_SECONDS:
+
+    if (
+        session == "ACCESO_VERIFICADO"
+        and age(row["verified"]) > VERIFICATION_SECONDS
+    ):
         session = "VERIFICACION_VENCIDA"
-    command = c.execute("SELECT * FROM automation_session_command_v1 WHERE id=1").fetchone()
+
+    command = c.execute(
+        "SELECT * FROM automation_session_command_v1 WHERE id=1"
+    ).fetchone()
+
     public_command = None
+    command_active = False
+
     if command and command["instance"] == row["instance"]:
-        public_command = dict(id=command["request_id"], accion=command["action"],
-                              estado=command["state"] if alive or command["state"] not in ("PENDIENTE","EN_CURSO") else "REVISION_REQUERIDA",
-                              actualizado=command["updated"])
-    return dict(worker="ACTIVO" if alive else "NO_DISPONIBLE", sesion=session,
-                heartbeat=row["heartbeat"], ultima_verificacion=row["verified"],
-                actividad=row["busy"] if alive else None,
-                importacion_habilitada=bool(alive and row["allow_import"] and import_enabled()),
-                acciones_habilitadas=bool(alive and row["allow_actions"] and ui_enabled()), comando=public_command)
+        command_state = command["state"]
+
+        if not alive and command_state in ACTIVE_COMMAND_STATES:
+            command_state = "REVISION_REQUERIDA"
+
+        command_active = (
+            alive and command_state in ACTIVE_COMMAND_STATES
+        )
+
+        public_command = dict(
+            id=command["request_id"],
+            accion=command["action"],
+            estado=command_state,
+            actualizado=command["updated"],
+        )
+
+    activity = row["busy"] if alive else None
+
+    return dict(
+        worker="ACTIVO" if alive else "NO_DISPONIBLE",
+        sesion=session,
+        heartbeat=row["heartbeat"],
+        ultima_verificacion=row["verified"],
+        actividad=activity,
+        importacion_habilitada=bool(
+            alive and row["allow_import"] and import_enabled()
+        ),
+        acciones_habilitadas=bool(
+            alive and row["allow_actions"] and ui_enabled()
+        ),
+        comando=public_command,
+        comando_activo=command_active,
+        ocupado=bool(activity or command_active),
+    )
 
 
 def status():
@@ -93,7 +144,7 @@ def request(action):
         s = _status(c)
         if not s["acciones_habilitadas"] or s["actividad"]:
             raise CommandConflict("Worker no disponible o ocupado")
-        if s["comando"] and s["comando"]["estado"] in ("PENDIENTE", "EN_CURSO"):
+        if s["comando_activo"]:
             raise CommandConflict("Existe una accion de sesion activa")
         active = c.execute("SELECT state FROM runs WHERE state IN ('PENDIENTE','DESCARGANDO','VALIDANDO','IMPORTANDO','AUTENTICACION_REQUERIDA')").fetchone()
         if active and (action == "logout" or active["state"] not in ("PENDIENTE","AUTENTICACION_REQUERIDA")):

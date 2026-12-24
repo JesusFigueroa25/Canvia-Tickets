@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-from threading import Lock, Thread
+from threading import Event, Lock, Thread
 
 from . import runtime, store
 
@@ -16,12 +16,24 @@ log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[2]
 START_TIMEOUT = 12.0
 POLL_SECONDS = 0.2
+MONITOR_SECONDS = 10
+RESTART_WINDOW_SECONDS = 600
+RESTART_MAX_ATTEMPTS = 3
+RESTART_MIN_INTERVAL = 30
 _startup_lock = Lock()
 _startup_started = False
 
 
 def enabled():
-    return runtime.ui_enabled() and os.getenv("CANVIA_AUTOMATIONS_AUTOSTART", "1") == "1"
+    return os.getenv("CANVIA_AUTOMATIONS_AUTOSTART", "0") == "1"
+
+
+def continuous_enabled():
+    return enabled() and os.getenv("CANVIA_AUTOMATIONS_SUPERVISE", "0") == "1"
+
+
+class RestartLimited(runtime.CommandConflict):
+    pass
 
 
 def _spawn():
@@ -63,6 +75,10 @@ def ensure_worker():
                 try:
                     with runtime.exclusive_worker():
                         pass
+                    if continuous_enabled() and not store.reserve_worker_launch(
+                            time.time(), max_attempts=RESTART_MAX_ATTEMPTS,
+                            window_seconds=RESTART_WINDOW_SECONDS, min_interval=RESTART_MIN_INTERVAL):
+                        raise RestartLimited("Arranque temporalmente limitado por protección de reinicios.")
                     child = _spawn()
                 except SystemExit:
                     raise runtime.CommandConflict("Worker anterior ocupado o sin respuesta; no se iniciará otro.") from None
@@ -82,6 +98,25 @@ def ensure_worker():
     raise RuntimeError("El worker no confirmó su arranque.")
 
 
+def _supervise(stop):
+    """No mata procesos: con heartbeat vencido y lock activo, espera al operador."""
+    last_issue = None
+    while not stop.is_set() and continuous_enabled():
+        try:
+            ensure_worker()
+        except Exception as exc:
+            # Evitar llenar el log en un bloqueo persistente.
+            issue = type(exc).__name__
+            if issue != last_issue:
+                log.warning("Supervision del worker: %s", issue)
+            last_issue = issue
+        else:
+            if last_issue is not None:
+                log.info("Supervision del worker: operativo.")
+            last_issue = None
+        stop.wait(MONITOR_SECONDS)
+
+
 def start_background():
     global _startup_started
     if not enabled():
@@ -92,14 +127,24 @@ def start_background():
         _startup_started = True
 
     def start():
+        if continuous_enabled():
+            _supervise(Event())
+            return
         try:
             ensure_worker()
         except Exception as exc:
             log.warning("Arranque de automatizaciones no confirmado: %s", type(exc).__name__)
-    Thread(target=start, name="canvia-worker-startup", daemon=True).start()
+    try:
+        Thread(target=start, name="canvia-worker-startup", daemon=True).start()
+    except Exception:
+        with _startup_lock:
+            _startup_started = False
+        raise
 
 
 def status():
     state = runtime.status()
     state["arranque_disponible"] = enabled() and state["worker"] != "ACTIVO"
+    state["supervision_habilitada"] = continuous_enabled()
     return state
+

@@ -575,8 +575,8 @@ def wait_view_quiet(page, timeout=90000):
         page.remove_listener("requestfailed", finished)
 
 
-def parsear_rango(desde, hasta):
-    """Valida fechas estrictas DD-MM-AAAA y asigna medianoche a ambos limites."""
+def parsear_rango(desde, hasta, *, hasta_inclusivo=False):
+    """Manual: medianoche original. Programado: fin de día con precisión de segundos."""
     formato = r"\d{2}-\d{2}-\d{4}"
     if not re.fullmatch(formato, desde) or not re.fullmatch(formato, hasta):
         raise ValueError("Formato invalido. Usa DD-MM-AAAA.")
@@ -585,8 +585,10 @@ def parsear_rango(desde, hasta):
         fin = datetime.strptime(hasta, "%d-%m-%Y")
     except ValueError as exc:
         raise ValueError("La fecha indicada no existe.") from exc
-    if inicio >= fin:
+    if inicio > fin or (inicio == fin and not hasta_inclusivo):
         raise ValueError("La fecha desde debe ser anterior a la fecha hasta.")
+    if hasta_inclusivo:
+        fin = fin.replace(hour=23, minute=59, second=59)
     return [d.strftime("%d-%m-%Y %H:%M:%S") for d in (inicio, fin)]
 
 
@@ -1283,7 +1285,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             context.on("request", observe_request)
             context.on("response", observe_response)
             context.on("requestfinished", observe_finished)
-        def authenticate(autorizar_login=True):
+        def authenticate(autorizar_login=True, iniciar_solo=False):
             nonlocal authenticated_page, attempt
             summary.clear()
             logout_evidence.clear()
@@ -1302,24 +1304,33 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             result = wait_for_condition(context, lambda: login_state(context), 20)
             diagnostic(f"[PERF] Comprobacion perfil: {time.perf_counter()-profile_started:.3f}s")
             # La URL sola no acredita una sesion: comprobar informes sin modificar filtros.
+            expired_remote = False
             if result and result[0] == "OK":
                 try:
                     ok = verify_connection(context, result[1], csrf, Error, fast=verificacion_rapida)
                 except SessionAccessError as exc:
                     summary["estado"] = exc.estado
-                    return
+                    if iniciar_solo and exc.estado in ("AUTENTICACION_REQUERIDA", "SESION_EXPIRADA"):
+                        expired_remote = True
+                        ok = False
+                    else:
+                        return
                 if ok:
                     summary["estado"] = "REUTILIZADA"
                     diagnostic("[SESION] REUTILIZADA; catalogo confirmado" if verificacion_rapida else
                                "[SESION] REUTILIZADA; loadState y filtros confirmados")
                     return
-                summary["estado"] = "NO_CONFIRMADA"
-                diagnostic("[SESION] Acceso a informes no confirmado; no se reautentica automaticamente")
+                if not expired_remote:
+                    summary["estado"] = "NO_CONFIRMADA"
+                    diagnostic("[SESION] Acceso a informes no confirmado; no se reautentica automaticamente")
+                    return
+            if iniciar_solo and summary.get("codigo") == "ESDUSRLIC002":
+                summary["estado"] = "CONFLICTO_LICENCIA"
                 return
             if not permitir_login or not autorizar_login:
                 summary["estado"] = "AUTENTICACION_REQUERIDA" if result and result[0] == "LOGIN_LOCAL" else "NO_CONFIRMADA"
                 return
-            if not result or result[0] not in ("LOGIN_LOCAL", "LOGOUT"):
+            if not expired_remote and (not result or result[0] not in ("LOGIN_LOCAL", "LOGOUT")):
                 summary["estado"] = "NO_CONFIRMADA"
                 diagnostic("[SESION] Estado ambiguo; detener sin nuevo login")
                 return
@@ -1327,6 +1338,10 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             attempt += 1
             sso_started = time.perf_counter()
             page.goto(SSO, wait_until="domcontentloaded", timeout=60000)
+            if iniciar_solo:
+                summary["estado"] = ("CONFLICTO_LICENCIA" if summary.get("codigo") == "ESDUSRLIC002"
+                                     else "AUTENTICACION_REQUERIDA")
+                return
             result = wait_for_condition(context, lambda: login_state(context), AUTH_TIMEOUT)
             if result and result[0] == "LOGIN_LOCAL":
                 # Confirmar que no sea una transicion breve de la SPA.
@@ -1353,11 +1368,11 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
 
         try:
             register_events()
-            def reautenticar():
+            def reautenticar(*, iniciar_solo=False):
                 if not permitir_login:
                     return {"estado": "AUTENTICACION_BLOQUEADA"}
                 try:
-                    authenticate()
+                    authenticate(iniciar_solo=iniciar_solo)
                 except (Error, RuntimeError, OSError) as exc:
                     summary["estado"] = getattr(exc, "estado", "NO_CONFIRMADA")
                     diagnostic("[SESION] Reautenticacion no confirmada: " + type(exc).__name__)
@@ -1377,7 +1392,7 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
             else:
                 authenticate(autorizar_login=False)
             if incluir_reautenticacion:
-                yield context, csrf, Error, dict(summary), reautenticar, logout_evidence
+                yield context, csrf, Error, summary, reautenticar, logout_evidence
             else:
                 yield context, csrf, Error, dict(summary)
         finally:
@@ -1387,8 +1402,8 @@ def sesion_interactiva(*, permitir_login=True, incluir_reautenticacion=False, in
                 diagnostic("[CONTEXTO] Cierre no confirmado; navegador posiblemente cerrado")
 
 
-def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir):
-    rango = parsear_rango(desde, hasta)
+def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir, *, hasta_inclusivo=False):
+    rango = parsear_rango(desde, hasta, hasta_inclusivo=hasta_inclusivo)
     dias = (datetime.strptime(hasta, "%d-%m-%Y") - datetime.strptime(desde, "%d-%m-%Y")).days
     resultado = {"desde": rango[0], "hasta": rango[1], "dias": dias,
                  "advertencia": "Rango superior a 30 dias" if dias > 30 else None,
@@ -1421,8 +1436,4 @@ def descargar_ambos(context, csrf, error_type, desde, hasta, output_dir):
     exitos = sum(i["estado"] == "DESCARGADO" for i in resultado["reportes"])
     resultado["estado"] = "COMPLETADO" if exitos == 2 else "PARCIAL" if exitos else resultado["reportes"][0]["estado"]
     return resultado
-
-
-
-
 
