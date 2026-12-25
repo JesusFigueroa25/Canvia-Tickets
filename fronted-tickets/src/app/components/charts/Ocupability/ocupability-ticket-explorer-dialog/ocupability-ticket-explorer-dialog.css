@@ -526,13 +526,171 @@ tr:hover td {
 
 :host-context([data-canvia-theme="dark"]) .explorer-dialog .detail-button:not(:disabled) { color: #A8DCC2; }
 
-::ng-deep html[data-canvia-theme="dark"]:has(app-ocupability-ticket-explorer-dialog .canvia-material-dark mat-paginator mat-select[aria-expanded="true"]) .mat-mdc-paginator-panel {
-  --mat-select-panel-background-color: #1C2532;
-  --mat-option-label-text-color: #F1F5F9;
-  --mat-option-hover-state-layer-color: #253142;
-  --mat-option-focus-state-layer-color: #253142;
-  --mat-option-selected-state-label-text-color: #63B891;
-  --mat-option-selected-state-layer-color: #18352D;
-  color-scheme: dark;
-  background-color: #1C2532;
+
+/* PAGINACIÓN */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 17px 0 10px;
 }
+
+.pagination-info {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pagination-info strong {
+  color: var(--ink);
+}
+
+
+
+
+.page-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  padding: 0;
+  background: light-dark(#FFFFFF, #1C2532);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: light-dark(#475467, #94A3B8);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.page-button:hover:not(:disabled) {
+  border-color: var(--orange);
+  background: light-dark(#FFF4ED, #39291F);
+  color: light-dark(var(--orange), #FDBA74);
+}
+
+.page-button:disabled {
+  color: light-dark(#CDD5DF, #64748B);
+  background: light-dark(#F9FAFB, #253142);
+  cursor: default;
+}
+
+.page-indicator {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.oc-table-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 14px;
+}
+
+.oc-pagination {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.oc-pagination label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: light-dark(#475467, #94A3B8);
+  margin-right: 8px;
+}
+
+.oc-pagination select {
+  font: inherit;
+  padding: 6px 8px;
+  min-height: 32px;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
+  border-radius: 9px;
+  background: light-dark(#fff, #1C2532);
+}
+
+.oc-pagination .page-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.oc-pagination .page-button mat-icon {
+  font-size: 19px;
+  width: 19px;
+  height: 19px;
+}
+
+.oc-pagination .page-button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+
+.oc-pagination select:not(:disabled) {
+  color: light-dark(#12633F, #63B891);
+  border-color: light-dark(#A8DCC2, #40594F);
+}
+.oc-pagination .page-button:not(:disabled) {
+  border-radius: 10px;
+  background: light-dark(#F2FCF5, #18352D);
+  color: light-dark(#12633F, #63B891);
+  border-color: light-dark(#A8DCC2, #40594F);
+}
+.oc-pagination .page-button:hover:not(:disabled) {
+  background: light-dark(#D1FAE5, #314A3F);
+  border-color: light-dark(#16835B, #63B891);
+}
+.oc-pagination select:focus-visible, .oc-pagination button:focus-visible {
+  outline: 2px solid light-dark(#12633F, #63B891);
+  outline-offset: 2px;
+}
+
+
+/* Detalle: información del ticket a la izquierda y dos KPI a la derecha. */
+.detail-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+.detail-overview > :only-child { grid-column: 1 / -1; }
+.detail-overview .detail-description { margin: 0; }
+.detail-overview .detail-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  margin: 0;
+}
+.detail-overview .detail-summary .summary-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.detail-overview .detail-summary .summary-item small {
+  display: block;
+  color: light-dark(var(--green), #63B891);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .detail-overview { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .detail-overview .detail-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
+.interventions-modal .detail-overview .summary-item:last-child { grid-column: auto; }
+.interventions-modal .detail-overview { margin-bottom: 0; }

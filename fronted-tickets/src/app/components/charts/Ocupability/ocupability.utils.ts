@@ -17,3 +17,13 @@ export function segundosPeriodo(serie: TicketsReportTimesGraficoSerie | undefine
   return serie?.mensual.find(m => m.periodo === periodo)?.segundos ?? 0;
 }
 export const horas = (s: number): number => s / 3600;
+
+/** Solo presentación: segundos completos en HH:mm:ss; conserva el dato de origen. */
+export function duracionHHMMSS(segundos: number | null | undefined): string {
+  if (segundos == null || !Number.isFinite(segundos) || segundos < 0) return '—';
+  const total = Math.floor(segundos);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total % 3600 / 60);
+  const s = total % 60;
+  return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+}

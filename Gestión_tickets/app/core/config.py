@@ -55,5 +55,9 @@ class Settings:
     CANVIA_PHASE15_SHARED_CACHE = _cache_bool("CANVIA_PHASE15_SHARED_CACHE")
     CANVIA_CACHE_AUDIT_LOCAL_COHERENCE = _cache_bool("CANVIA_CACHE_AUDIT_LOCAL_COHERENCE")
     CANVIA_CACHE_MAX_INFLIGHT = _cache_int("CANVIA_CACHE_MAX_INFLIGHT", 4)
+    # Opt-in de detección de importaciones SQL de Ocupabilidad.
+    CANVIA_CACHE_SQL_DETECTION = _cache_bool("CANVIA_CACHE_SQL_DETECTION")
+    CANVIA_CACHE_SQL_CHECK_SECONDS = _cache_int("CANVIA_CACHE_SQL_CHECK_SECONDS", 2)
 
 settings = Settings()
+

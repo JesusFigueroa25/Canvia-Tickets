@@ -114,6 +114,15 @@ def coherent_cache_key(key):
         if any(dirty for source, epoch, dirty in rows if source in relevant):
             logger.info("[CANVIA CACHE] BYPASS | module=%s | reason=occupancy_writer", key.namespace)
             return None
+        from app.core.cache_sql_coherence import sql_versions
+        observed = sql_versions(key)
+        if observed is None:
+            logger.info("[CANVIA CACHE] BYPASS | module=%s | reason=sql_audit_unavailable", key.namespace)
+            return None
+        # Mantener occupancy_epoch como última versión: cache.py ya utiliza
+        # ese elemento para podar entradas y vuelos antiguos por namespace.
+        if observed:
+            selected = (*selected, ("sql_audit", observed))
         return replace(key, source_versions=(*key.source_versions, ("occupancy_epoch", selected)))
     except (OSError, sqlite3.Error, RuntimeError):
         logger.warning("[CANVIA CACHE] BYPASS | module=%s | reason=occupancy_coherence_unavailable", key.namespace)
@@ -160,14 +169,27 @@ def _finish(token):
     logger.info("[CANVIA CACHE] GENERACION_ACTUALIZADA | fuente=%s", row[0])
 
 
-def commit_with_cache_coherence(db, source):
-    """Publicar marcador *antes* de confirmar SQL Server.
+def commit_with_cache_coherence(db, source, *, changed=True):
+    """Publicar marcador *antes* de confirmar cambios en SQL Server.
 
-    Si no es posible registrar el marcador, no ejecutar commit. Si el commit
+    Los dos ETL de Ocupabilidad pueden informar changed=False tras
+    conciliar todo el lote: solo confirmar auditoría/staging sin invalidar.
+    Para escrituras de negocio, si no es posible registrar el marcador, no ejecutar commit. Si el commit
     lanza una excepción, no presumir rollback: mantener bypass hasta revisión.
     Si falla SQLite después de un commit SQL confirmado, no reportarlo como una
     importación SQL fallida ni borrar el marcador.
     """
+    if type(changed) is not bool:
+        raise ValueError("changed debe ser bool")
+    if not changed:
+        # Solo los ETL revisados clasifican el lote completo antes de este
+        # commit. No hay cambios de negocio que publicar. Validar registro
+        # sin alterar sus generaciones ni sus marcadores previos.
+        if source not in ("tickets_report_times", "tickets_manual_updates"):
+            raise ValueError("Commit sin cambios no habilitado para esta fuente")
+        _snapshot()
+        db.commit()
+        return
     token = _begin(source)
     try:
         db.commit()
@@ -215,4 +237,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

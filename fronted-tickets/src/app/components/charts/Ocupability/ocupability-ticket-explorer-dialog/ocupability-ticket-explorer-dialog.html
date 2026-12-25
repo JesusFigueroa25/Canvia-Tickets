@@ -96,10 +96,20 @@
     <ng-template #sinTickets>
       <div class="empty-state"><mat-icon>search_off</mat-icon> No hay tickets para los filtros seleccionados.</div>
     </ng-template>
-    <footer class="explorer-footer">
-      <mat-paginator class="canvia-material-dark canvia-tokens canvia-theme-surface" *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
-        [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" showFirstLastButtons
-        aria-label="Paginación de tickets"></mat-paginator>
+    <footer class="table-footer oc-table-footer" *ngIf="d.total > 0">
+      <span class="pagination-info">Mostrando <strong>{{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}</strong> de {{ d.total }}</span>
+      <div class="oc-pagination">
+        <label>Filas por página
+          <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
+            <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === d.tamano">{{ n }}</option>
+          </select>
+        </label>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+        <span class="page-indicator">{{ d.total ? d.pagina : 0 }} / {{ d.total_paginas }}</span>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas" (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas" (click)="irPagina(d.total_paginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+      </div>
     </footer>
   </ng-container>
 </section>
@@ -114,19 +124,21 @@
       <button type="button" class="icon-button" (click)="cerrarIntervenciones()"
         aria-label="Cerrar intervenciones"><mat-icon>close</mat-icon></button>
     </header>
-    <section class="ticket-info" *ngIf="informacionTicket as info">
-      <div class="meta"><span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span><span class="chip"
-          [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span><span class="chip"
-          [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></div>
-      <strong>{{ t.Proyecto }}</strong>
-      <p>{{ info.Descripcion || 'Sin descripción del ticket' }}</p>
-      <p>Grupo resolutor: {{ info.Grupo_Resolutor || '—' }}</p>
-    </section>
-    <div class="summary-grid detail-summary">
-      <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(t.acciones_total) }}</strong></div>
-      <div class="summary-item"><span>Segundos acumulados</span><strong>{{ numero(t.segundos_totales) }}</strong></div>
-      <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(t.horas_totales)
-          }}</strong><small>{{ duracion(t.segundos_totales) }}</small></div>
+    <div class="detail-overview">
+      <section class="ticket-info" *ngIf="informacionTicket as info">
+        <div class="meta"><span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span><span class="chip"
+            [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span><span class="chip"
+            [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></div>
+        <strong>{{ t.Proyecto }}</strong>
+        <p>{{ info.Descripcion || 'Sin descripción del ticket' }}</p>
+        <p>Grupo resolutor: {{ info.Grupo_Resolutor || '—' }}</p>
+      </section>
+      <div class="summary-grid detail-summary">
+        <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(t.acciones_total) }}</strong></div>
+        <div class="summary-item"><span>Tiempo Total</span><strong class="summary-hours">{{ horas(t.horas_totales) }}</strong>
+          <small>{{ duracionHHMMSS(t.segundos_totales) }}<ng-container *ngIf="duracionHHMMSS(t.segundos_totales) !== '—'"> horas</ng-container></small>
+        </div>
+      </div>
     </div>
     <div class="table-scroll intervention-scroll" tabindex="0" aria-label="Intervenciones efectivas">
       <table class="interventions-table">

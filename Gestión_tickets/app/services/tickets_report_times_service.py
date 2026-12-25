@@ -66,8 +66,9 @@ def importar(db: Session, archivo, nombre_archivo: str | None = None):
             sqlserver_status="SUCCESS",
         )
         auditoria_id = int(auditoria.Eir_ID)
-        commit_with_cache_coherence(db, "tickets_report_times")
-        invalidate_sources_safely_after_commit("tickets_report_times")
+        hay_cambios = bool(clasificacion["nuevos"] or clasificacion["modificados"])
+        commit_with_cache_coherence(db, "tickets_report_times", changed=hay_cambios)
+        invalidate_sources_safely_after_commit("tickets_report_times", changed=hay_cambios)
 
         logger.info(
             "Importación de tiempos completada: lote=%s nuevos=%d "
@@ -699,5 +700,6 @@ def obtener_drilldown_ocupabilidad(db, filtros, resolutor, dia, semana_desde,
                              segundos_totales=_ocup_segundos(segundos), horas_totales=_ocup_horas(segundos)),
                 items=list(items.values()), total=total, pagina=pagina, tamano=tamano,
                 total_paginas=(total + tamano - 1) // tamano)
+
 
 

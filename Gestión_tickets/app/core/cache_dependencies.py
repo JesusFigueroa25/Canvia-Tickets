@@ -38,13 +38,16 @@ def invalidate_sources_after_commit(*sources: str, cache: DashboardCache = dashb
     return namespaces
 
 
-def invalidate_sources_safely_after_commit(*sources: str, cache: DashboardCache = dashboard_cache):
+def invalidate_sources_safely_after_commit(*sources: str, cache: DashboardCache = dashboard_cache, changed: bool = True):
     """Un fallo de caché no debe reportar como fallida una importación confirmada.
     Si la invalidación falla, deshabilita el motor de este proceso (fail closed).
     """
+    if not changed:
+        return frozenset()
     try:
         return invalidate_sources_after_commit(*sources, cache=cache)
     except Exception:
         cache.enabled = False
         getLogger(__name__).exception("[CANVIA CACHE] INVALIDATION_ERROR | cache disabled")
         return None
+

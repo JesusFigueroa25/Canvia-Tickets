@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
+import { duracionHHMMSS } from '../ocupability.utils';
 import { Subscription } from 'rxjs';
 import { TicketsOcupabilidadFiltros, TicketsOcupabilidadDrilldownConsulta, TicketsOcupabilidadDrilldownOut, TicketsOcupabilidadDrilldownTicket, TicketsOcupabilidadDrilldownAccion } from '../../../../models/tickets-report-times';
 import { TicketsReportTimesService } from '../../../../services/tickets-report-times.service';
@@ -23,6 +24,7 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
   @ViewChild('visor') visor?: ElementRef<HTMLElement>;
   @ViewChild('modalIntervenciones') modalIntervenciones?: TemplateRef<unknown>;
   readonly tamanosPagina = [10, 25, 50, 100];
+  readonly duracionHHMMSS = duracionHHMMSS;
   readonly contexto: OcupabilityTicketExplorerDialogData;
   datos: TicketsOcupabilidadDrilldownOut | null = null;
   cargando = false;
@@ -101,6 +103,16 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
     this.busquedaAplicada = this.buscarTicket.trim(); this.pagina = 1; this.cargar();
   }
   limpiarBusqueda(): void { if (!this.cargando) { this.buscarTicket = ''; this.aplicarBusqueda(); } }
+  cambiarTamano(e: Event): void {
+    const d = this.datos;
+    if (!d) return;
+    this.cambiarPagina({ pageIndex: 0, pageSize: Number((e.target as HTMLSelectElement).value), length: d.total });
+  }
+  irPagina(pageIndex: number): void {
+    const d = this.datos;
+    if (!d || pageIndex < 0 || pageIndex >= d.total_paginas) return;
+    this.cambiarPagina({ pageIndex, pageSize: d.tamano, length: d.total });
+  }
   cambiarPagina(e: PageEvent): void {
     if (this.cargando || !this.tamanosPagina.includes(e.pageSize) || !Number.isInteger(e.pageIndex) || e.pageIndex < 0) return;
     this.pagina = e.pageSize !== this.tamano ? 1 : e.pageIndex + 1;
@@ -181,4 +193,3 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
   trackTicket(_i: number, t: TicketsOcupabilidadDrilldownTicket): string { return t.Ticket_ID; }
   trackAccion(_i: number, a: TicketsOcupabilidadDrilldownAccion): string { return `${a.Fuente}:${a.Evento_ID}`; }
 }
-
