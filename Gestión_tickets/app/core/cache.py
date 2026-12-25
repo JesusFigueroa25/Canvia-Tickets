@@ -75,7 +75,8 @@ class DashboardCache:
                  max_bytes: int = 134217728, max_bytes_per_module: int = 67108864,
                  max_inflight: int = 4, clock: Callable[[], float] = monotonic,
                  max_per_namespace: dict[str, int] | None = None,
-                 coherence_key: Callable[[CacheKey], CacheKey | None] | None = None):
+                 coherence_key: Callable[[CacheKey], CacheKey | None] | None = None,
+                 prepare_coherence: Callable[[CacheKey], None] | None = None):
         if min(ttl, max_per_module, max_entries, max_bytes, max_bytes_per_module, max_inflight) <= 0:
             raise ValueError('Los límites de caché deben ser positivos')
         self.enabled = enabled
@@ -90,6 +91,7 @@ class DashboardCache:
         self.max_bytes_per_module = min(max_bytes_per_module, max_bytes)
         self._clock = clock
         self._coherence_key = coherence_key
+        self._prepare_coherence = prepare_coherence
         self._lock = RLock()
         self._slots = BoundedSemaphore(max_inflight)
         self._local = local()
@@ -189,6 +191,9 @@ class DashboardCache:
                 self._record('BYPASS', key.namespace if key else '-')
             return loader()
         original_key = key
+        # Posible consulta SQL fuera del bloqueo del motor.
+        if self._prepare_coherence is not None:
+            self._prepare_coherence(original_key)
         with self._lock:
             if self._coherence_key is not None:
                 key = self._coherence_key(original_key)
@@ -257,6 +262,8 @@ class DashboardCache:
                         profile_logger.info("[PARALLEL PROFILE] ADMISSION | seconds=%.6f | weight_bytes=%s | queue_seconds=%.6f",
                                             monotonic() - profile_started,
                                             weight if stored is not _UNCACHED else -1, queue_seconds)
+                    if self._prepare_coherence is not None:
+                        self._prepare_coherence(original_key)
                     with self._lock:
                         self._expire()
                         if self._coherence_key is not None and not flight.obsolete:
@@ -316,9 +323,11 @@ class DashboardCache:
 
 
 from app.core.cache_coherence import coherent_cache_key
+from app.core.cache_sql_coherence import prepare_sql_coherence
 
 dashboard_cache = DashboardCache(
     coherence_key=coherent_cache_key,
+    prepare_coherence=prepare_sql_coherence,
     enabled=settings.CANVIA_CACHE_ENABLED,
     modules=settings.CANVIA_CACHE_MODULES,
     ttl=settings.CANVIA_CACHE_TTL_SECONDS,
@@ -344,6 +353,7 @@ dashboard_cache = DashboardCache(
         'requirement_categorization_audit': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
     },
 )
+
 
 
 

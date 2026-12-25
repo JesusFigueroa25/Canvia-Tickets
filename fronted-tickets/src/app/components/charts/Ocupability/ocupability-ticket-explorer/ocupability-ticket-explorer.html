@@ -1,7 +1,7 @@
 <section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
-      <div class="ticket-search-box">
+      <div class="search-control">
         <mat-icon aria-hidden="true">search</mat-icon>
         <input type="search" maxlength="20" placeholder="Buscar Ticket ID..." aria-label="Buscar Ticket ID"
           [value]="buscar" [disabled]="cargando" (input)="buscar=$any($event.target).value; errorBusqueda=''">
@@ -14,6 +14,19 @@
         <mat-icon>close</mat-icon>Limpiar
       </button>
     </form>
+    <div class="local-filters">
+      <div class="search-control">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input type="text" maxlength="300" placeholder="Buscar resolutor..." aria-label="Buscar resolutor en esta página"
+          [value]="buscarResolutor" (input)="buscarResolutorLocal($any($event.target).value)">
+      </div>
+      <label class="metric-control">Tipo de ticket
+        <select (change)="filtrarTipoLocal($any($event.target).value)" aria-label="Tipo de ticket en esta página">
+          <option value="" [selected]="!tipoTicket">Todos los tipos</option>
+          <option *ngFor="let tipo of tiposTicket" [value]="tipo" [selected]="tipo === tipoTicket">{{ tipo }}</option>
+        </select>
+      </label>
+    </div>
 
     <button type="button" class="table-expand-btn" (click)="pantallaCompletaSolicitada.emit()"
       [attr.aria-label]="pantallaCompletaActiva ? 'Salir de pantalla completa' : 'Ampliar explorador'"
@@ -37,8 +50,8 @@
   <div *ngIf="!cargando && error" class="error-message" role="alert">{{error}} <button type="button"
       class="clear-button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
-    <div class="table-container" *ngIf="d.items.length; else vacio" tabindex="0" aria-label="Listado de tickets únicos">
-      <table mat-table [dataSource]="d.items" class="tickets-table" aria-label="Tickets de ocupabilidad" [class.canvia-material-dark]="darkMode">
+    <div class="table-container" *ngIf="filas.length; else vacio" tabindex="0" aria-label="Listado de tickets únicos">
+      <table mat-table [dataSource]="filas" class="tickets-table" aria-label="Tickets de ocupabilidad" [class.canvia-material-dark]="darkMode">
         <ng-container *ngFor="let c of columnas" [matColumnDef]="c.clave" [sticky]="c.clave === 'Ticket_ID'">
           <th mat-header-cell *matHeaderCellDef [class.numeric]="c.decimales !== undefined">{{c.titulo}}</th>
           <td mat-cell *matCellDef="let fila" [class.ticket-cell]="c.clave === 'Ticket_ID'"
@@ -60,11 +73,24 @@
       </table>
     </div>
     <ng-template #vacio>
-      <div class="empty-state"><mat-icon>search_off</mat-icon>No se encontraron tickets con los filtros aplicados.</div>
+      <div class="empty-state"><mat-icon>search_off</mat-icon>{{ buscarResolutor || tipoTicket ? 'No hay coincidencias en esta página.' : 'No se encontraron tickets con los filtros aplicados.' }}</div>
     </ng-template>
-    <mat-paginator *ngIf="d.total > 0" [length]="d.total" [pageIndex]="d.pagina - 1" [pageSize]="d.tamano"
-      [pageSizeOptions]="tamanosPagina" [disabled]="cargando" (page)="cambiarPagina($event)" showFirstLastButtons
-      aria-label="Paginación de tickets" [class.canvia-material-dark]="darkMode"></mat-paginator>
+    <footer class="table-footer oc-table-footer" *ngIf="d.total > 0">
+      <span class="pagination-info">{{ buscarResolutor || tipoTicket ? 'Página actual:' : 'Mostrando' }} <strong>{{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}</strong> de {{ d.total }}</span>
+      <span class="local-count" *ngIf="buscarResolutor || tipoTicket" aria-live="polite">{{ filas.length }} coincidencias en esta página</span>
+      <div class="oc-pagination">
+        <label>Filas por página
+          <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
+            <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === d.tamano">{{ n }}</option>
+          </select>
+        </label>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+        <span class="page-indicator">{{ d.total ? d.pagina : 0 }} / {{ totalPaginas }}</span>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas" (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas" (click)="irPagina(totalPaginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+      </div>
+    </footer>
   </ng-container>
 </section>
 
@@ -87,30 +113,26 @@
     </div>
   </header>
   <ng-container *ngIf="ticketSeleccionado">
-    <div class="detail-description" *ngIf="ticketActual as t">
-      <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin
-          especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
-      <strong>{{t.Proyecto || 'Sin especificar'}}</strong>
-      <p>{{t.Descripcion || 'Sin descripción'}}</p>
-      <p><strong>Grupo resolutor:</strong> {{ t.Grupo_Resolutor || 'Sin especificar' }}</p>
-      <p><strong>Categorización:</strong> {{ categorizacion(t) }}</p>
+    <div class="detail-overview">
+      <div class="detail-description" *ngIf="ticketActual as t">
+        <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin
+            especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
+        <strong>{{t.Proyecto || 'Sin especificar'}}</strong>
+        <p>{{t.Descripcion || 'Sin descripción'}}</p>
+        <p><strong>Grupo resolutor:</strong> {{ t.Grupo_Resolutor || 'Sin especificar' }}</p>
+        <p><strong>Categorización:</strong> {{ categorizacion(t) }}</p>
+      </div>
+      <div class="summary-grid detail-summary" *ngIf="!cargandoDetalle && !errorDetalle && detalleActual as a">
+        <div class="summary-item"><span>Intervenciones</span><strong>{{numero(a.resumen.intervenciones,0)}}</strong></div>
+        <div class="summary-item"><span>Tiempo Total</span><strong>{{numero(a.resumen.horas_totales)}} h</strong>
+          <small>{{duracionHHMMSS(a.resumen.segundos_totales)}}<ng-container *ngIf="duracionHHMMSS(a.resumen.segundos_totales) !== '—'"> horas</ng-container></small>
+        </div>
+      </div>
     </div>
     <div *ngIf="cargandoDetalle" class="loading-message" role="status">Cargando intervenciones...</div>
     <div *ngIf="!cargandoDetalle && errorDetalle" class="error-message" role="alert">{{errorDetalle}} <button
         type="button" class="clear-button" (click)="reintentarDetalle.emit()">Reintentar</button></div>
     <ng-container *ngIf="!cargandoDetalle && !errorDetalle && detalleActual as a">
-      <div class="summary-grid detail-summary">
-        <div class="summary-item"><span>Intervenciones</span><strong>{{numero(a.resumen.intervenciones,0)}}</strong>
-        </div>
-        <div class="summary-item"><span>Resolutores</span><strong>{{numero(a.resumen.resolutores_distintos,0)}}</strong>
-        </div>
-        <div class="summary-item"><span>Segundos
-            acumulados</span><strong>{{numero(a.resumen.segundos_totales)}}</strong></div>
-        <div class="summary-item"><span>Minutos acumulados</span><strong>{{numero(a.resumen.minutos_totales)}}</strong>
-        </div>
-        <div class="summary-item"><span>Horas acumuladas</span><strong>{{numero(a.resumen.horas_totales)}} h</strong>
-        </div>
-      </div>
       <div class="table-container detail-scroll" *ngIf="a.items.length; else sinAcciones" tabindex="0"
         aria-label="Intervenciones del ticket">
         <table class="detail-table">

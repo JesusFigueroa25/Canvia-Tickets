@@ -150,8 +150,9 @@ def importar(
         )
 
         auditoria_id = int(import_run.Eir_ID)
-        commit_with_cache_coherence(db, "tickets_manual_updates")
-        invalidate_sources_safely_after_commit("tickets_manual_updates")
+        hay_cambios = bool(nuevos or modificados)
+        commit_with_cache_coherence(db, "tickets_manual_updates", changed=hay_cambios)
+        invalidate_sources_safely_after_commit("tickets_manual_updates", changed=hay_cambios)
 
         logger.info(
             "Tickets manuales importados: "
@@ -733,6 +734,7 @@ def obtener_duracion_paralelos_resolutores(
         'pagina': pagina,
         'tamano': tamano,
     }
+
 
 
 

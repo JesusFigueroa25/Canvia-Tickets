@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
+import { normalizar, duracionHHMMSS } from '../ocupability.utils';
 import { TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
   TicketsOcupabilidadTicketItem, TicketsOcupabilidadIntervencionesOut,
   TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos } from '../../../../models/tickets-report-times';
@@ -43,6 +44,11 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   @ViewChild('modal', { static: true }) private modal?: ElementRef<HTMLDialogElement>;
 
   buscar = '';
+  buscarResolutor = '';
+  tipoTicket = '';
+  filas: TicketsOcupabilidadTicketItem[] = [];
+  tiposTicket: string[] = [];
+  readonly duracionHHMMSS = duracionHHMMSS;
   errorBusqueda = '';
   detalleExpandido = false;
   readonly tamanosPagina = [10, 25, 50, 100];
@@ -75,6 +81,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['consulta']) { this.buscar = this.consulta.buscar_ticket; this.errorBusqueda = ''; }
+    if (changes['datos']) this.actualizarFilasLocales();
     if (changes['ticketSeleccionado']) {
       this.detalleExpandido = false;
       this.sincronizarModal();
@@ -136,6 +143,42 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   valorIntervencion(fila: TicketsOcupabilidadIntervencion, c: Columna<TicketsOcupabilidadIntervencion>): string {
     return c.clave === 'Segundos_Calculo' ? this.formatearDuracion(fila.Segundos_Calculo) : this.valor(fila, c);
   }
+  // Filtros de presentación sobre la página recibida; no emiten una consulta HTTP.
+  actualizarFilasLocales(): void {
+    const items = this.datos?.items ?? [];
+    const tipos = new Set(items.map(t => t.Ticket_type?.trim() || 'Sin especificar'));
+    if (this.tipoTicket) tipos.add(this.tipoTicket);
+    this.tiposTicket = [...tipos].sort((a, b) => a.localeCompare(b, 'es'));
+    const buscar = normalizar(this.buscarResolutor);
+    this.filas = items.filter(t => {
+      const nombre = t.Nombre_Resolutor?.trim() || 'Sin especificar';
+      const visible = t.Total_Resolutores > 1 ? `Varios resolutores (${t.Total_Resolutores})` : nombre;
+      return (!buscar || normalizar(nombre).includes(buscar) || normalizar(visible).includes(buscar))
+        && (!this.tipoTicket || (t.Ticket_type?.trim() || 'Sin especificar') === this.tipoTicket);
+    });
+  }
+  buscarResolutorLocal(valor: string): void {
+    this.buscarResolutor = valor;
+    this.actualizarFilasLocales();
+  }
+  filtrarTipoLocal(valor: string): void {
+    this.tipoTicket = valor;
+    this.actualizarFilasLocales();
+  }
+  cambiarTamano(e: Event): void {
+    const d = this.datos;
+    if (!d) return;
+    this.cambiarPagina({ pageIndex: 0, pageSize: Number((e.target as HTMLSelectElement).value), length: d.total });
+  }
+  get totalPaginas(): number {
+    const d = this.datos;
+    return d && d.tamano > 0 ? Math.ceil(d.total / d.tamano) : 0;
+  }
+  irPagina(pageIndex: number): void {
+    const d = this.datos;
+    if (!d || pageIndex < 0 || pageIndex >= this.totalPaginas) return;
+    this.cambiarPagina({ pageIndex, pageSize: d.tamano, length: d.total });
+  }
   buscarAplicar(): void {
     if (this.cargando) return;
     const buscar_ticket = this.buscar.trim();
@@ -155,6 +198,3 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   cancelarModal(e: Event): void { e.preventDefault(); this.cerrarDetalle.emit(); }
   trackIntervencion(_i: number, fila: TicketsOcupabilidadIntervencion): number { return fila.Report_Time_ID; }
 }
-
-
-
