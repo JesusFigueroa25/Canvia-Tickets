@@ -1,4 +1,5 @@
-<section class="timeline-card" aria-label="Gráfico de simultaneidad" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
+<section class="timeline-card" aria-label="Gráfico de simultaneidad" [class.canvia-shared-theme]="darkMode"
+  [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <p class="empty" *ngIf="!episodios.length">No existen intervalos de coincidencia válidos para generar el gráfico.</p>
   <ng-container *ngIf="episodios.length">
     <div class="toolbar">
@@ -18,8 +19,36 @@
       <div><span>Tiempo en el máximo simultáneo</span><strong>{{ tiempo(duracionMaxima) }}</strong></div>
     </div>
     <div class="legend">
-      <span><i class="base"></i>Ticket seleccionado</span><span><i class="related"></i>Tickets relacionados</span>
-      <span><i class="overlap"></i>Coincidencias verificadas</span><span><i class="peak"></i>Máxima simultaneidad</span>
+
+      <ng-container *ngIf="!modoCelda">
+
+        <span>
+          <i class="base"></i>
+          Ticket seleccionado
+        </span>
+
+        <span>
+          <i class="related"></i>
+          Tickets relacionados
+        </span>
+
+      </ng-container>
+
+      <span *ngIf="modoCelda">
+        <i class="related"></i>
+        Tickets de la celda
+      </span>
+
+      <span>
+        <i class="overlap"></i>
+        Coincidencias verificadas
+      </span>
+
+      <span>
+        <i class="peak"></i>
+        Máxima simultaneidad
+      </span>
+
     </div>
 
     <p class="note warning" *ngIf="incompleto || faltantes.length">Algunas evidencias originales no están disponibles o
@@ -27,10 +56,10 @@
     <div class="scroll" tabindex="0" aria-label="Línea de tiempo desplazable">
       <div class="plot" [style.height.px]="altoGrafico">
         <canvas baseChart [data]="chartData" [options]="chartOptions" [plugins]="chartPlugins" [type]="'bar'" role="img"
-          aria-label="Intervalos originales por ticket padre y coincidencias verificadas"></canvas>
+          aria-label="Intervalos originales por ticket y coincidencias verificadas"></canvas>
       </div>
     </div>
-  
+
 
   </ng-container>
 </section>

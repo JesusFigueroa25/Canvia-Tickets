@@ -6,7 +6,7 @@
   <header class="table-header">
     <div class="table-title">
       <h3>Resumen Mensual de Tickets en Paralelo por Proyecto</h3>
-      <p>Tickets padre propios distintos por proyecto y mes, con coincidencias del mismo resolutor en atención directa o mediante tareas propias.</p>
+      <p>Tickets distintos por proyecto y mes, con coincidencias del mismo resolutor incluidas las tareas independientes.</p>
     </div>
     <div class="table-actions">
       <label class="metric-control"><span>Tipo de ticket</span>
@@ -14,7 +14,7 @@
           aria-label="Tipo de ticket de la tabla">
           <option value="">Todos los tipos</option>
           <option value="Incident">Incidentes</option>
-          <option value="Service Request">Requerimientos</option>
+          <option value="Service Request">Requerimientos</option><option value="Task Ticket">Tareas</option>
         </select>
       </label>
        <!--  
@@ -114,10 +114,7 @@
       </div>
     </footer>
   </ng-container>
-  <div class="methodology-note">El proyecto corresponde al ticket padre. Cada padre propio cuenta una vez por proyecto y mes; su resolutor de
-    atención debe coincidir con el responsable del consolidado. La suma visible suma las celdas de esta página; un padre puede repetirse entre meses.
+  <div class="methodology-note">El proyecto procede de los metadatos de Report Times. Se cuentan tickets por resolutor, proyecto y mes. La suma visible suma las celdas de esta página; un ticket puede repetirse entre meses.
     No equivale al KPI global. El ALP no agrupa proyectos con nombres diferentes.</div>
   <p *ngIf="errorPantallaCompleta" class="table-status error-status" role="alert">{{ errorPantallaCompleta }}</p>
 </article>
-
-

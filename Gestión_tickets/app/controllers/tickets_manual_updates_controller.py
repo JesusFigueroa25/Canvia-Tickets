@@ -14,7 +14,9 @@ from app.schemas.tickets_manual_updates_schema import (
     TicketsParallelKPIOut, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
     TicketsParallelTicketsOut, TicketsParallelDetailOut, TicketsParallelProjectItem,
     TicketsParallelResolverPage, TicketsParallelProjectPage, TicketsManualUpdatesImportOut,
-    TicketsParallelResolverDurationPage
+    TicketsParallelResolverDurationPage,
+    TicketsParallelReportOut, TicketsParallelDrilldownOut, TicketsParallelDetailContextOut,
+    VistaReporteParalelo, OrdenReporteParalelo, DireccionReporteParalelo, OrdenDrilldownParalelo,
 )
 
 logger = logging.getLogger(__name__)
@@ -110,7 +112,10 @@ def _filtros_paralelos(
     proyectos: list[str] | None = Query(default=None),
     todos_proyectos: bool = False,
     ticket_type: TipoTicketParalelo | None = None,
+    incluir_tareas: bool = True,
 ) -> TicketsParallelFilters:
+    if ticket_type == "Task Ticket" and not incluir_tareas:
+        raise HTTPException(status_code=422, detail="El tipo Tarea es incompatible con incluir_tareas=false.")
     if desde and hasta and desde > hasta:
         raise HTTPException(status_code=422, detail="La fecha Desde no puede superar Hasta.")
     if hasta == date.max or desde == date.max:
@@ -126,7 +131,7 @@ def _filtros_paralelos(
     return TicketsParallelFilters(desde=desde, hasta=hasta, grupo_resolutor=grupo,
                                   prioridad=opcion(prioridad), motivo=opcion(motivo),
                                   proyectos=list(dict.fromkeys(p.strip() for p in (proyectos or []))),
-                                  todos_proyectos=todos_proyectos, ticket_type=ticket_type)
+                                  todos_proyectos=todos_proyectos, ticket_type=ticket_type, incluir_tareas=incluir_tareas)
 
 
 def _consulta(func, *args):
@@ -234,17 +239,21 @@ def obtener_paralelos_tickets(
     )
 
 
-@router.get("/paralelos-tickets/{ticket_id}/detalle", response_model=TicketsParallelDetailOut)
+@router.get("/paralelos-tickets/{ticket_id}/detalle", response_model=TicketsParallelDetailContextOut,
+            response_model_exclude_unset=True)
 def obtener_detalle_paralelos(
     ticket_id: str,
     resolutor: str = Query(..., min_length=1, max_length=300),
     tipo_ticket: TipoTicketParalelo = Query(...),
+    periodo_desde: date | None = None,
+    periodo_hasta: date | None = None,
     filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
     db: Session = Depends(get_sqlserver_db),
 ):
     if not ticket_id.strip() or len(ticket_id) > 20 or not resolutor.strip():
         raise HTTPException(status_code=422, detail="Identidad del ticket o resolutor inválida.")
-    detalle = _consulta(tickets_manual_updates_service.obtener_detalle_paralelos, db, filtros, ticket_id, tipo_ticket, resolutor)
+    detalle = _consulta(tickets_manual_updates_service.obtener_detalle_paralelos, db, filtros,
+                        ticket_id, tipo_ticket, resolutor, periodo_desde, periodo_hasta)
     if detalle is None:
         raise HTTPException(status_code=404, detail="Ticket sin coincidencias para el resolutor y filtros seleccionados.")
     return detalle
@@ -264,7 +273,7 @@ def obtener_duracion_paralelos_resolutores(
     filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
     db: Session = Depends(get_sqlserver_db),
 ):
-    """Resumen temporal de coincidencias de tickets propios, solo vigentes."""
+    """Resumen temporal de coincidencias de tickets independientes, solo vigentes."""
     if (duracion_min_segundos is not None
             and duracion_max_segundos is not None
             and duracion_min_segundos > duracion_max_segundos):
@@ -287,3 +296,43 @@ def obtener_paralelos_proyectos(
 ):
     return _consulta(tickets_manual_updates_service.obtener_paralelos_proyectos, db, filtros, pagina, tamano)
 
+
+
+
+
+@router.get("/paralelos-resolutores-reporte", response_model=TicketsParallelReportOut)
+def obtener_reporte_paralelos_resolutores(
+    vista: VistaReporteParalelo = "mensual",
+    semana: date | None = Query(default=None, description="Lunes de la semana visible; por defecto la última del rango."),
+    resolutor_busqueda: str | None = Query(default=None, max_length=300),
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    orden: OrdenReporteParalelo = "tickets",
+    direccion: DireccionReporteParalelo = "desc",
+    filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
+    db: Session = Depends(get_sqlserver_db),
+):
+    """Matriz semanal (lunes-domingo) o mensual, con totales antes de paginar."""
+    return _consulta(tickets_manual_updates_service.obtener_reporte_paralelos_resolutores,
+                     db, filtros, vista, semana, resolutor_busqueda, pagina, tamano, orden, direccion)
+
+
+@router.get("/paralelos-resolutores-drilldown", response_model=TicketsParallelDrilldownOut)
+def obtener_drilldown_paralelos_resolutores(
+    usuario_id: int = Query(..., gt=0),
+    periodo_desde: date = Query(..., description="Inicio inclusivo de la celda o total visible."),
+    periodo_hasta: date = Query(..., description="Fin inclusivo de la celda o total visible."),
+    pagina: int = Query(default=1, ge=1),
+    tamano: int = Query(default=25, ge=1, le=100),
+    ticket_busqueda: str | None = Query(default=None, max_length=20),
+    orden: OrdenDrilldownParalelo = "tiempo",
+    filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
+    db: Session = Depends(get_sqlserver_db),
+):
+    """Tickets distintos del especialista y del periodo, dentro del rango global."""
+    resultado = _consulta(tickets_manual_updates_service.obtener_drilldown_paralelos_resolutores,
+                          db, filtros, usuario_id, periodo_desde, periodo_hasta,
+                          pagina, tamano, ticket_busqueda, orden)
+    if resultado is None:
+        raise HTTPException(status_code=404, detail="Resolutor no vigente o inexistente.")
+    return resultado

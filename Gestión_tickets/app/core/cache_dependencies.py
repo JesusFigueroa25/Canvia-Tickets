@@ -8,6 +8,7 @@ SOURCE_DEPENDENCIES = MappingProxyType({
         'change_consolidated',
         'requirement_ocupabilidad',
         'tickets_manual_updates',
+        'tickets_parallel_v2',
         'tickets_ocupabilidad',
         'tickets_report_times',
         'n1_cedsp'
@@ -50,4 +51,3 @@ def invalidate_sources_safely_after_commit(*sources: str, cache: DashboardCache 
         cache.enabled = False
         getLogger(__name__).exception("[CANVIA CACHE] INVALIDATION_ERROR | cache disabled")
         return None
-

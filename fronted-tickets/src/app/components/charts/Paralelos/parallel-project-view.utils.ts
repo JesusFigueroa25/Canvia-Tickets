@@ -48,7 +48,7 @@ export function construirFilasProyectos(datos: readonly TicketsParallelProjectIt
     if (!meses.has(item.periodo) || (elegidos.size && !elegidos.has(item.proyecto))) continue;
     const alp = catalogo.get(item.proyecto) ?? null;
     if (!normalizarProyecto(`${item.proyecto} ${alp ?? ''}`).includes(termino)) continue;
-    const valor = tipo === 'Incident' ? item.incidentes_paralelos : tipo === 'Service Request' ? item.requerimientos_paralelos : item.total_paralelos;
+    const valor = tipo === 'Incident' ? item.incidentes_paralelos : tipo === 'Service Request' ? item.requerimientos_paralelos : tipo === 'Task Ticket' ? item.tareas_paralelas : item.total_paralelos;
     if (!(valor > 0)) continue;
     let fila = mapa.get(item.proyecto);
     if (!fila) { fila = { nombre: item.proyecto, alp, mensual: Object.create(null) as Record<string, number>, total: 0 }; mapa.set(item.proyecto, fila); }

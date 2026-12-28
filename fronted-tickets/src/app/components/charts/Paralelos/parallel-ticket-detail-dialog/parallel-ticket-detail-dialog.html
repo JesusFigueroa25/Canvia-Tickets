@@ -37,7 +37,6 @@
         <div class="ticket-profile-badges">
           <span class="ticket-profile-kind">{{ nombreTipo(t.ticket_type) }}</span>
           <span [attr.data-canvia-priority]="t.prioridad || null">{{ t.prioridad || 'Sin prioridad' }}</span>
-          <span class="ticket-profile-origin">{{ t.origen_atencion || 'Origen no determinado' }}</span>
         </div>
         <h4 class="ticket-profile-project">{{ t.proyecto || 'Proyecto no disponible' }}</h4>
         <p class="ticket-profile-description-text">{{ t.descripcion || 'Descripción no disponible' }}</p>
@@ -50,6 +49,7 @@
             <span>Motivo:</span>
             <strong>{{ t.motivo || 'No disponible' }}</strong>
           </div>
+          <div class="ticket-profile-meta-line"><span>Fuente:</span><strong>{{ t.fuente_metadatos || 'Report Times' }}</strong></div>
         </div>
       </div>
 
@@ -75,10 +75,7 @@
         </div>
       </div>
     </section>
-    <div *ngIf="cargando" class="status" role="status">
-      <span class="spinner" aria-hidden="true"></span>
-      Consultando coincidencias y evidencias...
-    </div>
+  
     <div *ngIf="!cargando && error" class="status error" role="alert">
       <span>{{ error }}</span>
       <button type="button" class="outline-btn" (click)="solicitarReintento()">Reintentar</button>
@@ -110,13 +107,12 @@
       <div class="section-heading relation-heading">
         <div class="section-heading-title">
           <span class="section-accent" aria-hidden="true"></span>
-          <h3>Coincidencias entre tickets propios</h3>
+          <h3>Cruces entre tickets distintos</h3>
         </div>
         <span class="relations-count">{{ respuesta.coincidencias.length }} intervalos</span>
       </div>
       <p class="section-description">
-        Cada fila representa un intervalo de coincidencia entre tickets padre propios del mismo resolutor.
-        Los tickets origen identifican las atenciones directas o las tareas que intervinieron en el cruce.
+        Cada fila representa un cruce entre dos tickets distintos del mismo resolutor. Las tareas son tickets independientes.
       </p>
 
       <div class="status empty" *ngIf="respuesta.coincidencias.length === 0">
@@ -134,11 +130,8 @@
               <th scope="col">Proyecto / ALP</th>
               <th scope="col">Prioridad</th>
               <th scope="col">Resolutor</th>
-              <th scope="col">Origen seleccionado</th>
-              <th scope="col">Origen relacionado</th>
               <th scope="col">Inicio paralelo</th>
               <th scope="col">Fin paralelo</th>
-              <th scope="col">Evidencias</th>
             </tr>
           </thead>
           <tbody>
@@ -157,52 +150,10 @@
                     {{ c.prioridad_relacionada || '—' }}
                   </span></td>
                 <td class="wrap-cell green">{{ c.resolutor }}</td>
-                <td class="origin-list-cell">
-                  <div class="origin-entry" *ngFor="let o of origenesPorCoincidencia[i]?.seleccionado">
-                    <span class="ticket-id">{{ o.ticket }}</span><small>{{ o.tipo }}</small>
-                  </div>
-                  <span *ngIf="!origenesPorCoincidencia[i]?.seleccionado?.length">Sin evidencia</span>
-                </td>
-                <td class="origin-list-cell">
-                  <div class="origin-entry" *ngFor="let o of origenesPorCoincidencia[i]?.relacionado">
-                    <span class="ticket-id">{{ o.ticket }}</span><small>{{ o.tipo }}</small>
-                  </div>
-                  <span *ngIf="!origenesPorCoincidencia[i]?.relacionado?.length">Sin evidencia</span>
-                </td>
                 <td class="date-cell">{{ formatearFecha(c.inicio_paralelo) }}</td>
                 <td class="date-cell">{{ formatearFecha(c.fin_paralelo) }}</td>
-                <td>
-                  <button type="button" class="outline-btn evidence-action" [attr.aria-expanded]="expandidos.has(i)"
-                    [attr.aria-controls]="'parallel-evidence-' + i" (click)="alternarEvidencia(i)">
-                    {{ expandidos.has(i) ? 'Ocultar' : 'Ver' }} ({{ c.evidencia.length }})
-                  </button>
-                </td>
               </tr>
-              <tr class="evidence-row" *ngIf="expandidos.has(i)">
-                <td colspan="11">
-                  <div class="evidence-panel" [id]="'parallel-evidence-' + i">
-                    <h4>Evidencias de la coincidencia</h4>
-                    <div class="evidence-list">
-                      <div class="evidence-item" *ngFor="let e of c.evidencia; trackBy: identificarEvidencia">
-                        <div class="evidence-heading">
-                          <span class="role" [class.role-base]="e.rol === 'Seleccionado'">{{ e.rol }}</span>
-                          <strong>{{ e.ticket_origen }}</strong>
-                          <span class="evidence-type">{{ e.tipo_origen }}</span>
-                        </div>
-                        <div class="evidence-dates">
-                          {{ formatearFecha(e.inicio_original) }} — {{ formatearFecha(e.fin_original) }}
-                        </div>
-                        <div class="evidence-foot">
-                          Report Time #{{ e.report_time_id }}
-                          <span *ngIf="e.estado_origen"> · {{ e.estado_origen }}</span>
-                          <span *ngIf="e.motivo_origen"> · {{ e.motivo_origen }}</span>
-                        </div>
-                      </div>
-                      <div *ngIf="!c.evidencia.length" class="origin-empty">Sin evidencias registradas.</div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
+             
             </ng-container>
           </tbody>
         </table>

@@ -4,7 +4,7 @@
       <span class="title-accent" aria-hidden="true"></span>
       <div>
         <h3>Duración de Paralelismo por Resolutor</h3>
-        <p>Tickets propios con periodos de simultaneidad registrados. Solo especialistas vigentes.</p>
+        <p>Tickets distintos con periodos de simultaneidad registrados. Incluye tareas independientes según los filtros.</p>
       </div>
     </div>
     <div class="duration-controls">
@@ -72,10 +72,10 @@
             <th scope="col" [attr.aria-sort]="ariaOrden('tickets_distintos')">
               <button type="button" (click)="ordenar('tickets_distintos')">Tickets distintos <span>{{ indicadorOrden('tickets_distintos') }}</span></button>
             </th>
-            <th scope="col" [attr.aria-sort]="ariaOrden('coincidencias')">
-              <button type="button" (click)="ordenar('coincidencias')">Coincidencias <span>{{ indicadorOrden('coincidencias') }}</span></button>
+            <th scope="col" [attr.aria-sort]="ariaOrden('coincidencias')" title="Cruces individuales entre pares de tickets (sin duplicar A–B y B–A)">
+              <button type="button" (click)="ordenar('coincidencias')">Cruces <span>{{ indicadorOrden('coincidencias') }}</span></button>
             </th>
-            <th scope="col" [attr.aria-sort]="ariaOrden('periodos_unicos')">
+            <th scope="col" [attr.aria-sort]="ariaOrden('periodos_unicos')" title="Intervalos continuos donde coinciden dos o más tickets">
               <button type="button" (click)="ordenar('periodos_unicos')">Periodos únicos <span>{{ indicadorOrden('periodos_unicos') }}</span></button>
             </th>
             <th scope="col" [attr.aria-sort]="ariaOrden('segundos_minimo')">
@@ -130,4 +130,3 @@
   </ng-container>
  
 </article>
-

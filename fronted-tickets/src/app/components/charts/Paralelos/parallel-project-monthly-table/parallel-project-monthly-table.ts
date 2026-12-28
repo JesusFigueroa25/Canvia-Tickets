@@ -62,7 +62,7 @@ export class ParallelProjectMonthlyTable implements OnChanges {
   }
   cambiarTipo(evento: Event): void {
     const valor = (evento.target as HTMLSelectElement).value;
-    if (valor === '' || valor === 'Incident' || valor === 'Service Request') { this.tipo = valor; this.reconstruir(); }
+    if (valor === '' || valor === 'Incident' || valor === 'Service Request' || valor === 'Task Ticket') { this.tipo = valor; this.reconstruir(); }
   }
   seleccionarProyecto(nombre: string, evento: Event): void {
     const marcados = new Set(this.proyectosSeleccionados);
@@ -106,4 +106,3 @@ export class ParallelProjectMonthlyTable implements OnChanges {
     this.cdr.markForCheck();
   }
 }
-

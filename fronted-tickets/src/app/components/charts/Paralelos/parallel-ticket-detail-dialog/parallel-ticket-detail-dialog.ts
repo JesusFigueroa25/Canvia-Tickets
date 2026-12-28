@@ -1,7 +1,6 @@
 import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
-import { TicketsParallelTicketItem, TicketsParallelDetailOut, TicketsParallelEvidenceItem } from '../../../../models/tickets-manual-updates';
+import { TicketsParallelTicketItem, TicketsParallelDetailContextOut, TicketsParallelEvidenceItem } from '../../../../models/tickets-manual-updates';
 import { fechaParalela, tipoParalelo, duracionParalela } from '../parallel-ticket-view.utils';
-import { responsableParalelo, origenesCruce, type OrigenCruceParalelo } from '../parallel-ticket-traceability.utils';
 
 @Component({
   selector: 'app-parallel-ticket-detail-dialog',
@@ -12,7 +11,7 @@ import { responsableParalelo, origenesCruce, type OrigenCruceParalelo } from '..
 export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnDestroy {
   @Input() darkMode = false;
   @Input() ticket!: TicketsParallelTicketItem;
-  @Input() datos: TicketsParallelDetailOut | null = null;
+  @Input() datos: TicketsParallelDetailContextOut | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Output() cerrar = new EventEmitter<void>();
@@ -20,8 +19,6 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   @ViewChild('dialogo') dialogo?: ElementRef<HTMLDialogElement>;
   readonly formatearFecha = fechaParalela;
   readonly nombreTipo = tipoParalelo;
-  readonly nombreResponsable = responsableParalelo;
-  origenesPorCoincidencia: { seleccionado: OrigenCruceParalelo[]; relacionado: OrigenCruceParalelo[] }[] = [];
   readonly formatearDuracion = duracionParalela;
   readonly identificarEvidencia = (_: number, e: TicketsParallelEvidenceItem) => JSON.stringify([e.rol, e.report_time_id]);
   expandidos = new Set<number>();
@@ -34,10 +31,6 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     if (changes['datos'] || changes['ticket']) {
       this.expandidos.clear();
       this.mostrarLineaTiempo = false;
-      this.origenesPorCoincidencia = (this.datos?.coincidencias ?? []).map(c => ({
-        seleccionado: origenesCruce(c.evidencia, 'Seleccionado'),
-        relacionado: origenesCruce(c.evidencia, 'Relacionado'),
-      }));
     }
   }
   ngAfterViewInit(): void {
@@ -75,4 +68,3 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
     this.pantallaCompleta = !this.pantallaCompleta;
   }
 }
-

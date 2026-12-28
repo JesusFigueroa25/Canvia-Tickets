@@ -525,3 +525,5 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cv-gre
 :host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
   color: #F1F5F9;
 }
+
+.acciones-table{min-width:1400px}.acciones-table td{white-space:nowrap}.acciones-table td:last-child{white-space:normal;min-width:180px}
