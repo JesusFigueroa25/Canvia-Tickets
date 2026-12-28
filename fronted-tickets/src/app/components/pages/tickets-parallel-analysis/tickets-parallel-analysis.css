@@ -1318,3 +1318,40 @@ button.canvia-hero-action:disabled { box-shadow: none; }
 :host-context([data-canvia-theme="dark"]) .canvia-dark-page-ready :is(.apply-button, .oc-report-download, .download-report-button):not(:disabled) {
   color: #101828 !important;
 }
+
+.parallel-png-offscreen{position:fixed;left:-100000px;top:0;pointer-events:none;width:max-content;z-index:-1}.parallel-png-capture{width:max-content;background:#f7f9fb}
+
+
+.canvia-hero-nav > button.canvia-hero-action.parallel-download {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #FF620F;
+  border-radius: 12px;
+  background: #FF620F;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.canvia-hero-nav > button.canvia-hero-action.parallel-download:not(:disabled) {
+  background: #FF620F !important;
+  border-color: #FF620F !important;
+  color: #fff !important;
+}
+.canvia-hero-nav > button.canvia-hero-action.parallel-download:not(:disabled):hover {
+  background: #E65300 !important;
+  border-color: #E65300 !important;
+}
+.canvia-hero-nav > button.parallel-download:disabled {
+  cursor: default;
+  background: light-dark(#E4E7EC, #354152);
+  color: light-dark(#667085, #ADB8C7);
+  border-color: light-dark(#D0D5DD, #475467);
+}
+.parallel-download mat-icon { width: 18px; height: 18px; font-size: 18px; line-height: 18px; }
+.parallel-download-error { grid-column: 1 / -1; margin: 0; color: light-dark(#B42318, #FDA4AF); font-size: 13px; }

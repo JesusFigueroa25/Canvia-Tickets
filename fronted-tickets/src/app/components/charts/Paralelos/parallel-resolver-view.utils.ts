@@ -34,7 +34,7 @@ export function construirFilasResolutores(datos: readonly TicketsParallelResolve
   const mapa = new Map<string, FilaResolutorParalelo>();
   for (const item of datos) {
     if (!meses.has(item.periodo) || !normalizarBusqueda(item.resolutor).includes(termino)) continue;
-    const valor = tipo === 'Incident' ? item.incidentes_paralelos : tipo === 'Service Request' ? item.requerimientos_paralelos : item.total_paralelos;
+    const valor = tipo === 'Incident' ? item.incidentes_paralelos : tipo === 'Service Request' ? item.requerimientos_paralelos : tipo === 'Task Ticket' ? item.tareas_paralelas : item.total_paralelos;
     if (!(valor > 0)) continue;
     let fila = mapa.get(item.resolutor);
     if (!fila) {

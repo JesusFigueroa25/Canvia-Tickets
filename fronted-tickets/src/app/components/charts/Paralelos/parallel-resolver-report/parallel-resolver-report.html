@@ -1,0 +1,101 @@
+<section class="report-document" *ngIf="datos as d" [style.width.px]="ancho">
+
+  <header class="report-header">
+    <div class="hero-icon" aria-hidden="true">
+      <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3.5">
+        <circle cx="40" cy="40" r="30" />
+        <path d="M40 20v21l14 8" stroke-linecap="round" />
+        <circle cx="40" cy="40" r="3" fill="#FF620F" stroke="none" />
+      </svg>
+    </div>
+
+    <div class="hero-copy">
+      <h1>Reporte de Tickets Paralelos</h1>
+      <p>{{ tituloPeriodo }}</p>
+    </div>
+
+    <svg class="header-decoration" viewBox="0 0 300 180" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M150-20C15 40 208 95 75 200H300V-20Z" fill="#163D63" />
+      <path d="M205-20C65 45 254 102 125 200H300V-20Z" fill="#22557E" />
+      <path d="M252-20C126 56 302 115 192 200H300V-20Z" fill="#FF620F" />
+      <path d="M280-20C181 55 334 120 242 200H300V-20Z" fill="#EF8B33" />
+    </svg>
+
+    <span class="brand">CANVIA</span>
+  </header>
+
+  <div class="report-meta" *ngIf="filtrosVisibles.length">
+    <span *ngFor="let filtro of filtrosVisibles">{{ filtro }}</span>
+  </div>
+
+  <article class="report-panel">
+    <table>
+      <colgroup>
+        <col [style.width.px]="anchoNombre">
+        <col *ngFor="let p of d.periodos; let i = index" [style.width.px]="anchosPeriodos[i]">
+        <col [style.width.px]="anchoTotal">
+      </colgroup>
+
+      <thead>
+        <tr>
+          <th scope="col">Resolutor</th>
+          <th scope="col" *ngFor="let p of d.periodos">{{ periodo(p) }}</th>
+          <th scope="col">Total</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngIf="!d.items.length">
+          <td class="sin-datos" [attr.colspan]="d.periodos.length + 2">
+            No hay resolutores incluidos en el reporte para los filtros seleccionados.
+          </td>
+        </tr>
+
+        <tr *ngFor="let r of d.items">
+          <th scope="row">{{ r.resolutor }}</th>
+
+          <ng-container *ngFor="let p of d.periodos">
+            <td *ngIf="metrica(r.celdas, p) as m; else sinDatos"
+              [ngClass]="claseCelda(m.segundos_totales)">
+              {{ horas(m.segundos_totales) }}
+            </td>
+
+            <ng-template #sinDatos>
+              <td class="sin-datos">—</td>
+            </ng-template>
+          </ng-container>
+
+          <td class="row-total" [class.sin-datos]="!tiempoValido(r.total.segundos_totales)">
+            {{ horas(r.total.segundos_totales) }}
+          </td>
+        </tr>
+      </tbody>
+
+      <tfoot>
+        <tr>
+          <th scope="row">TOTAL FILTRADO</th>
+
+          <ng-container *ngFor="let p of d.periodos">
+            <td *ngIf="metrica(d.totales_periodos, p) as m; else sinDatosTotal"
+              [class.sin-datos]="!tiempoValido(m.segundos_totales)">
+              {{ horas(m.segundos_totales) }}
+            </td>
+
+            <ng-template #sinDatosTotal>
+              <td class="sin-datos">—</td>
+            </ng-template>
+          </ng-container>
+
+          <td [class.sin-datos]="!tiempoValido(d.total_general.segundos_totales)">
+            {{ horas(d.total_general.segundos_totales) }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </article>
+
+  <footer>
+    CANVIA · Reporte de Tickets Paralelos · Generado: {{ fechaGeneracion }}
+  </footer>
+
+</section>

@@ -4,11 +4,12 @@ No consulta la tabla de usuarios, no depende del frontend y nunca utiliza
 comparacion difusa de personas. Se relee en cada consulta para que cambios
 controlados del JSON no dependan de la vigencia de la cache SQL.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 from pathlib import Path
-from typing import Final
+from typing import Final, Mapping
+from types import MappingProxyType
 
 from app.services.tickets_parallel_engine import ownership_name_key
 
@@ -24,6 +25,12 @@ _CAMPOS_USUARIO = frozenset({
 
 
 @dataclass(frozen=True, slots=True)
+class IdentidadResolutor:
+    usuario_id: int
+    nombre_catalogo: str
+
+
+@dataclass(frozen=True, slots=True)
 class CatalogoVigentes:
     claves_activas: frozenset[str]
     total_usuarios: int
@@ -31,6 +38,14 @@ class CatalogoVigentes:
     total_inactivos: int
     version: int
     huella: str
+
+    identidades_activas: Mapping[str, IdentidadResolutor] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+
+    def identificar(self, resolutor: str | None) -> IdentidadResolutor | None:
+        """Identidad activa exacta; no usar nombres parciales como identidad."""
+        return self.identidades_activas.get(ownership_name_key(resolutor))
 
     def esta_vigente(self, resolutor: str | None) -> bool:
         clave = ownership_name_key(resolutor)
@@ -65,6 +80,7 @@ def cargar_catalogo_vigentes(archivo: Path | None = None) -> CatalogoVigentes:
     ids = set()
     propietarios: dict[str, int] = {}
     activos: set[str] = set()
+    identidades: dict[str, IdentidadResolutor] = {}
     n_activos = 0
     n_inactivos = 0
 
@@ -101,6 +117,9 @@ def cargar_catalogo_vigentes(archivo: Path | None = None) -> CatalogoVigentes:
         if estado == "A":
             n_activos += 1
             activos.update(claves_usuario)
+            identidad = IdentidadResolutor(identificador, nombre.strip())
+            for clave in claves_usuario:
+                identidades[clave] = identidad
         else:
             n_inactivos += 1
 
@@ -113,4 +132,6 @@ def cargar_catalogo_vigentes(archivo: Path | None = None) -> CatalogoVigentes:
         total_inactivos=n_inactivos,
         version=datos["version"],
         huella=sha256(contenido).hexdigest()[:12],
+        identidades_activas=MappingProxyType(identidades),
     )
+

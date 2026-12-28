@@ -102,6 +102,8 @@ import { IncidentProjectReport } from './components/charts/Consolidated/incident
 import { IncidentProjectMonthlyReport } from './components/charts/Consolidated/incident-project-monthly-report/incident-project-monthly-report';
 import { IncidentRecurringAlertsReport } from './components/charts/Consolidated/incident-recurring-alerts-report/incident-recurring-alerts-report';
 import { TicketsParallelAnalysis } from './components/pages/tickets-parallel-analysis/tickets-parallel-analysis';
+import { ParallelResolverTicketExplorerDialog } from './components/charts/Paralelos/parallel-resolver-ticket-explorer-dialog/parallel-resolver-ticket-explorer-dialog';
+import { ParallelResolverReport } from './components/charts/Paralelos/parallel-resolver-report/parallel-resolver-report';
 import { ParallelResolverMonthlyTable } from './components/charts/Paralelos/parallel-resolver-monthly-table/parallel-resolver-monthly-table';
 import { ParallelTicketDetailDialog } from './components/charts/Paralelos/parallel-ticket-detail-dialog/parallel-ticket-detail-dialog';
 import { ParallelResolverRankingChart } from './components/charts/Paralelos/parallel-resolver-ranking-chart/parallel-resolver-ranking-chart';
@@ -135,6 +137,7 @@ import { ThemeToggle } from './components/theme-toggle/theme-toggle';
 
 import { Automatizaciones } from './components/pages/automatizaciones/automatizaciones';
 import { RemoteBrowserDialog } from './components/pages/automatizaciones/remote-browser-dialog/remote-browser-dialog';
+import { FormsModule } from '@angular/forms';
 
 @NgModule({
   declarations: [
@@ -234,6 +237,8 @@ import { RemoteBrowserDialog } from './components/pages/automatizaciones/remote-
     IncidentRecurringAlertsReport,
     TicketsParallelAnalysis,
     ParallelResolverMonthlyTable,
+    ParallelResolverTicketExplorerDialog,
+    ParallelResolverReport,
     ParallelTicketDetailDialog,
     ParallelResolverRankingChart,
     ParallelResolverDurationTable,
@@ -268,6 +273,7 @@ import { RemoteBrowserDialog } from './components/pages/automatizaciones/remote-
     BrowserModule,
     HttpClientModule,
     ReactiveFormsModule,
+    FormsModule,
     RouterModule,
     BaseChartDirective,
     CommonModule,
@@ -287,7 +293,4 @@ import { RemoteBrowserDialog } from './components/pages/automatizaciones/remote-
   ],
   bootstrap: [App],
 })
-export class AppModule {}
-
-
-
+export class AppModule { }

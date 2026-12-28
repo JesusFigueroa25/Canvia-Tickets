@@ -135,7 +135,7 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   cambiarTipo(evento: Event): void {
     if (this.controlesDeshabilitados) return;
     const valor = (evento.target as HTMLSelectElement).value;
-    if (valor !== '' && valor !== 'Incident' && valor !== 'Service Request') return;
+    if (valor !== '' && valor !== 'Incident' && valor !== 'Service Request' && valor !== 'Task Ticket') return;
     const tipo: TipoTicketParalelo | null = valor === '' ? null : valor;
     if (tipo !== this.tipo) this.tipoChange.emit(tipo);
   }
@@ -178,7 +178,3 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
     }
   }
 }
-
-
-
-

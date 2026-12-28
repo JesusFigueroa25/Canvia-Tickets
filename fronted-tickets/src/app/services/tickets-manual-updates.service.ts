@@ -14,7 +14,12 @@ import {
     TicketsParallelProjectItem,
     TicketsParallelProjectPage,
     TicketsParallelTicketsOut,
-    TicketsParallelDetailOut
+    TicketsParallelContextPeriod,
+    TicketsParallelDetailContextOut,
+    TicketsParallelReportOut,
+    TicketsParallelReportQuery,
+    TicketsParallelDrilldownOut,
+    TicketsParallelDrilldownQuery
 } from '../models/tickets-manual-updates';
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +54,10 @@ export class TicketsManualUpdatesService {
             params = params.set('ticket_type', filtros.ticket_type);
         }
         params = params.set('todos_proyectos', String(filtros.todos_proyectos ?? false));
+        // Conservar false explícito. Si se omite, FastAPI aplica true.
+        if (filtros.incluir_tareas !== undefined) {
+            params = params.set('incluir_tareas', String(filtros.incluir_tareas));
+        }
 
         const proyectos = [...new Set(
             (filtros.proyectos ?? []).map(proyecto => proyecto.trim()).filter(Boolean)
@@ -167,19 +176,68 @@ export class TicketsManualUpdatesService {
         );
     }
 
-    /** La identidad del detalle es ticket + tipo + resolutor. */
+    /** La API identifica el ticket/atención por Ticket_ID, tipo y resolutor canónico.
+     * El periodo opcional recupera también las acciones originales de una celda.
+     */
     obtenerDetalleTicketParalelo(
         ticketId: string,
         tipoTicket: TipoTicketParalelo,
         resolutor: string,
-        filtros: TicketsParallelDashboardFilters = {}
-    ): Observable<TicketsParallelDetailOut> {
-        const params = this.construirParametros(filtros)
+        filtros: TicketsParallelDashboardFilters = {},
+        periodo?: TicketsParallelContextPeriod
+    ): Observable<TicketsParallelDetailContextOut> {
+        let params = this.construirParametros(filtros)
             .set('tipo_ticket', tipoTicket)
             .set('resolutor', resolutor);
-        return this.http.get<TicketsParallelDetailOut>(
+        if (periodo) {
+            params = params.set('periodo_desde', periodo.periodo_desde)
+                .set('periodo_hasta', periodo.periodo_hasta);
+        }
+        return this.http.get<TicketsParallelDetailContextOut>(
             `${this.apiUrl}/paralelos-tickets/${encodeURIComponent(ticketId)}/detalle`,
             { params }
+        );
+    }
+
+
+    /** Reporte V2. Los totales de la respuesta son independientes de la página. */
+    obtenerReporteParalelosResolutores(
+        filtros: TicketsParallelDashboardFilters = {},
+        opciones: TicketsParallelReportQuery = {}
+    ): Observable<TicketsParallelReportOut> {
+        const vista = opciones.vista ?? 'mensual';
+        let params = this.construirPaginacion(this.construirParametros(filtros),
+            opciones.pagina ?? 1, opciones.tamano ?? 25)
+            .set('vista', vista)
+            .set('orden', opciones.orden ?? 'tickets')
+            .set('direccion', opciones.direccion ?? 'desc');
+        if (vista === 'semanal' && opciones.semana) {
+            params = params.set('semana', opciones.semana);
+        }
+        if (opciones.resolutor_busqueda?.trim()) {
+            params = params.set('resolutor_busqueda', opciones.resolutor_busqueda.trim());
+        }
+        return this.http.get<TicketsParallelReportOut>(
+            `${this.apiUrl}/paralelos-resolutores-reporte`, { params }
+        );
+    }
+
+    /** Mantener filtros del reporte original y recortar únicamente el periodo de la celda. */
+    obtenerDrilldownParalelosResolutores(
+        filtros: TicketsParallelDashboardFilters,
+        opciones: TicketsParallelDrilldownQuery
+    ): Observable<TicketsParallelDrilldownOut> {
+        let params = this.construirPaginacion(this.construirParametros(filtros),
+            opciones.pagina ?? 1, opciones.tamano ?? 25)
+            .set('usuario_id', String(opciones.usuario_id))
+            .set('periodo_desde', opciones.periodo_desde)
+            .set('periodo_hasta', opciones.periodo_hasta)
+            .set('orden', opciones.orden ?? 'tiempo');
+        if (opciones.ticket_busqueda?.trim()) {
+            params = params.set('ticket_busqueda', opciones.ticket_busqueda.trim());
+        }
+        return this.http.get<TicketsParallelDrilldownOut>(
+            `${this.apiUrl}/paralelos-resolutores-drilldown`, { params }
         );
     }
 
@@ -201,4 +259,3 @@ export class TicketsManualUpdatesService {
         return this.http.get<TicketsParallelProjectPage>(`${this.apiUrl}/paralelos-proyectos`, { params });
     }
 }
-

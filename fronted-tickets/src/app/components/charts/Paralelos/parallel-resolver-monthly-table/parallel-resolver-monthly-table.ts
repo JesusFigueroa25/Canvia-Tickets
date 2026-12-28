@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, HostListener, Input, OnChanges, SimpleChanges } from '@angular/core';
-import { TicketsParallelResolverItem } from '../../../../models/tickets-manual-updates';
-import { construirFilasResolutores, FilaResolutorParalelo, nombreMesParalelo, ordenarFilasResolutores, periodosResolutores, TipoLocalParalelo } from '../parallel-resolver-view.utils';
+import { Component, Input, Output, EventEmitter, ElementRef, ViewChild, HostListener } from '@angular/core';
+import { TicketsParallelReportPeriod, TicketsParallelReportRow, VistaReporteParalelo } from '../../../../models/tickets-manual-updates';
+import { etiquetaPeriodo, fechaCorta, horasUnicas, metricaCelda, VistaMatrizParalela, OpcionesVistaMatrizParalela } from '../parallel-resolver-report/parallel-resolver-report.utils';
 
 @Component({
   selector: 'app-parallel-resolver-monthly-table',
@@ -8,89 +8,110 @@ import { construirFilasResolutores, FilaResolutorParalelo, nombreMesParalelo, or
   templateUrl: './parallel-resolver-monthly-table.html',
   styleUrl: './parallel-resolver-monthly-table.css'
 })
-export class ParallelResolverMonthlyTable implements OnChanges {
+export class ParallelResolverMonthlyTable {
+  @Input() datos: VistaMatrizParalela | null = null;
+  @Input() opciones: OpcionesVistaMatrizParalela = {};
   @Input() darkMode = false;
-  @Input() datos: readonly TicketsParallelResolverItem[] = [];
-  @Input() desde: string | null = null;
-  @Input() hasta: string | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
+  @Output() opcionesChange = new EventEmitter<OpcionesVistaMatrizParalela>();
+  @Output() celda = new EventEmitter<{ usuarioId: number; periodo: TicketsParallelReportPeriod }>();
+  @Output() total = new EventEmitter<number>();
+  @Output() reintentar = new EventEmitter<void>();
+  @ViewChild('contenedor') contenedor?: ElementRef<HTMLElement>;
 
-  tipo: TipoLocalParalelo = '';
-  busqueda = '';
-  periodos: string[] = [];
-  filasVisibles: FilaResolutorParalelo[] = [];
-  private filasFiltradas: FilaResolutorParalelo[] = [];
-  columnaOrden = 'total';
-  ordenDescendente = true;
-  readonly tamanosPagina = [10, 25, 50, 100];
-  paginaActual = 1;
-  tamanoActual = 10;
-  totalesMes: Record<string, number> = {};
-  totalVisible = 0;
+  readonly etiquetaPeriodo = etiquetaPeriodo;
+  readonly fechaCorta = fechaCorta;
+  readonly horas = horasUnicas;
+  readonly metrica = metricaCelda;
+  readonly tamanos = [5, 10, 25, 50, 100];
   expandido = false;
-  errorPantallaCompleta: string | null = null;
-  private elementoExpandido?: HTMLElement;
-  constructor(private cdr: ChangeDetectorRef) {}
+  errorPantalla = '';
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['datos'] || changes['desde'] || changes['hasta']) {
-      this.periodos = periodosResolutores(this.datos, this.desde, this.hasta);
-      if (this.columnaOrden !== 'nombre' && this.columnaOrden !== 'total' && !this.periodos.includes(this.columnaOrden)) {
-        this.columnaOrden = 'total'; this.ordenDescendente = true;
-      }
-      this.reconstruir();
+  get semanaSeleccionada(): string | null { return this.datos?.semana ?? this.opciones.semana ?? null; }
+  get busqueda(): string { return this.opciones.resolutor_busqueda ?? ''; }
+  get pagina(): number { return this.datos?.pagina ?? this.opciones.pagina ?? 1; }
+  get tamano(): number { return this.datos?.tamano ?? this.opciones.tamano ?? 25; }
+  get paginas(): number { return Math.max(1, Math.ceil((this.datos?.total ?? 0) / this.tamano)); }
+  get inicio(): number { return this.datos?.total ? (this.pagina - 1) * this.tamano + 1 : 0; }
+  get fin(): number { return this.inicio ? this.inicio + (this.datos?.items.length ?? 0) - 1 : 0; }
+
+  cambiarVista(vista: VistaReporteParalelo): void {
+    if (!this.cargando && vista !== this.opciones.vista) this.opcionesChange.emit({ vista, semana: null });
+  }
+
+  cambiarSemana(semana: string): void {
+    if (!this.cargando && semana !== this.semanaSeleccionada && this.datos?.semanas.some(s => s.lunes === semana)) {
+      this.opcionesChange.emit({ semana });
     }
   }
-  private reconstruir(): void {
-    this.filasFiltradas = ordenarFilasResolutores(construirFilasResolutores(this.datos, this.periodos, this.tipo, this.busqueda), this.columnaOrden, this.ordenDescendente);
-    this.paginaActual = 1;
-    this.actualizarPagina();
+
+  buscar(valor: string): void {
+    if (!this.cargando && valor !== this.busqueda) this.opcionesChange.emit({ resolutor_busqueda: valor });
   }
-  private actualizarPagina(): void {
-    const inicio = (this.paginaActual - 1) * this.tamanoActual;
-    this.filasVisibles = this.filasFiltradas.slice(inicio, inicio + this.tamanoActual);
-    this.totalesMes = Object.fromEntries(this.periodos.map(p => [p, this.filasVisibles.reduce((s, f) => s + (f.mensual[p] ?? 0), 0)]));
-    this.totalVisible = this.filasVisibles.reduce((s, f) => s + f.total, 0);
+
+  limpiar(): void { this.buscar(''); }
+
+  get columnaOrden(): string {
+    return this.opciones.periodoOrden || (this.opciones.orden === 'resolutor' ? 'nombre' : 'total');
   }
-  cambiarTipo(evento: Event): void {
-    const valor = (evento.target as HTMLSelectElement).value;
-    if (valor === '' || valor === 'Incident' || valor === 'Service Request') { this.tipo = valor; this.reconstruir(); }
+
+  get ascendente(): boolean { return this.opciones.direccion === 'asc'; }
+
+  iconoOrden(columna: string): string {
+    return this.columnaOrden !== columna ? '↕' : this.ascendente ? '↑' : '↓';
   }
-  buscar(evento: Event): void { this.busqueda = (evento.target as HTMLInputElement).value; this.reconstruir(); }
-  limpiarBusqueda(): void { this.busqueda = ''; this.reconstruir(); }
+
+  estadoOrden(columna: string): 'none' | 'ascending' | 'descending' {
+    return this.columnaOrden !== columna ? 'none' : this.ascendente ? 'ascending' : 'descending';
+  }
+
   ordenar(columna: string): void {
-    if (columna === this.columnaOrden) this.ordenDescendente = !this.ordenDescendente;
-    else { this.columnaOrden = columna; this.ordenDescendente = columna !== 'nombre'; }
-    this.reconstruir();
+    if (this.cargando || !this.datos || this.error) return;
+    const esPeriodo = columna !== 'nombre' && columna !== 'total';
+    if (esPeriodo && !this.datos.periodos.some(p => p.en_rango && p.periodo === columna)) return;
+
+    const ascendente = this.columnaOrden === columna ? !this.ascendente : columna === 'nombre';
+    this.opcionesChange.emit({
+      orden: columna === 'nombre' ? 'resolutor' : 'segundos',
+      periodoOrden: esPeriodo ? columna : null,
+      direccion: ascendente ? 'asc' : 'desc',
+      pagina: 1
+    });
   }
-  indicadorOrden(columna: string): string { return columna !== this.columnaOrden ? '↕' : this.ordenDescendente ? '↓' : '↑'; }
-  ariaOrden(columna: string): 'none' | 'ascending' | 'descending' { return columna !== this.columnaOrden ? 'none' : this.ordenDescendente ? 'descending' : 'ascending'; }
-  get totalRegistros(): number { return this.filasFiltradas.length; }
-  get totalPaginas(): number { return Math.ceil(this.totalRegistros / this.tamanoActual); }
-  get primerRegistro(): number { return this.totalRegistros ? (this.paginaActual - 1) * this.tamanoActual + 1 : 0; }
-  get ultimoRegistro(): number { return Math.min(this.paginaActual * this.tamanoActual, this.totalRegistros); }
+
+  intensidad(fila: TicketsParallelReportRow, periodo: TicketsParallelReportPeriod): number {
+    if (!periodo.en_rango || fila.total.segundos_totales <= 0) return 0;
+    const segundos = metricaCelda(fila.celdas, periodo)?.segundos_totales ?? 0;
+    return Math.min(1, Math.max(0, segundos / fila.total.segundos_totales));
+  }
+
+  etiqueta(periodo: TicketsParallelReportPeriod): string {
+    const texto = etiquetaPeriodo(periodo);
+    return periodo.dia_semana ? texto.toLocaleLowerCase('es-PE').replace(' ', ', ') : texto;
+  }
+
   cambiarPagina(pagina: number): void {
-    if (this.cargando || pagina < 1 || pagina > this.totalPaginas) return;
-    this.paginaActual = pagina; this.actualizarPagina();
+    if (!this.cargando && pagina >= 1 && pagina <= this.paginas) this.opcionesChange.emit({ pagina });
   }
-  cambiarTamanoPagina(evento: Event): void {
-    const tamano = Number((evento.target as HTMLSelectElement).value);
-    if (!this.tamanosPagina.includes(tamano)) return;
-    this.tamanoActual = tamano; this.paginaActual = 1; this.actualizarPagina();
+
+  cambiarTamano(tamano: string): void {
+    if (!this.cargando && this.tamanos.includes(Number(tamano))) this.opcionesChange.emit({ tamano: Number(tamano) });
   }
-  formatearNumero(valor: number): string { return valor.toLocaleString('es-PE'); }
-  formatearPeriodo(periodo: string): string { return nombreMesParalelo(periodo, true); }
-  identificarFila(_i: number, fila: FilaResolutorParalelo): string { return fila.nombre; }
-  identificarPeriodo(_i: number, periodo: string): string { return periodo; }
-  async alternarPantallaCompleta(elemento: HTMLElement): Promise<void> {
-    this.elementoExpandido = elemento; this.errorPantallaCompleta = null;
-    try { if (document.fullscreenElement === elemento) await document.exitFullscreen(); else await elemento.requestFullscreen(); }
-    catch { this.errorPantallaCompleta = 'No se pudo activar la pantalla completa.'; this.cdr.markForCheck(); }
+
+  @HostListener('document:fullscreenchange')
+  sincronizarPantalla(): void {
+    this.expandido = document.fullscreenElement === this.contenedor?.nativeElement;
   }
-  @HostListener('document:fullscreenchange') actualizarPantallaCompleta(): void {
-    this.expandido = !!this.elementoExpandido && document.fullscreenElement === this.elementoExpandido;
-    this.cdr.markForCheck();
+
+  async pantallaCompleta(): Promise<void> {
+    try {
+      this.errorPantalla = '';
+      if (this.expandido) await document.exitFullscreen();
+      else await this.contenedor?.nativeElement.requestFullscreen();
+    } catch {
+      this.errorPantalla = 'No se pudo activar la pantalla completa.';
+    }
   }
 }
 

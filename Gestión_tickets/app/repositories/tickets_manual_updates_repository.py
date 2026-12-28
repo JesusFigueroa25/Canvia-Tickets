@@ -272,6 +272,7 @@ _INTERVALOS_VALIDOS = """
     Ticket_type IN (N'Incident', N'Service Request', N'Task Ticket')
     AND Action_End_Date > Action_Start_Date
     AND NULLIF(LTRIM(RTRIM(Nombre_Resolutor)), N'') IS NOT NULL
+    AND NULLIF(LTRIM(RTRIM(Ticket_ID)), '') IS NOT NULL
 """
 
 
@@ -502,7 +503,9 @@ def obtener_evidencias_por_ids(
                 Action_End_Date AS Fin_Original,
                 Descripcion AS Descripcion_Origen,
                 Estado AS Estado_Origen,
-                Motivo AS Motivo_Origen
+                Motivo AS Motivo_Origen,
+                Proyecto AS Proyecto_Origen,
+                Prioridad AS Prioridad_Origen
 
             FROM dbo.tickets_report_times
 
@@ -539,4 +542,5 @@ def obtener_evidencias_por_ids(
     )
 
     return resultado
+
 

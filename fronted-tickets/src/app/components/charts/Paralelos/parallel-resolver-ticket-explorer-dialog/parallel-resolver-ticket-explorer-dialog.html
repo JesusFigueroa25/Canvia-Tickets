@@ -1,0 +1,362 @@
+<dialog #dialogo class="explorer-dialog" [class.dark]="darkMode" [class.expanded]="expandido"
+  aria-labelledby="resolver-drill-title" (cancel)="cerrarModal($event)" (close)="cerrarModal()">
+  <header class="explorer-header">
+    <div class="heading">
+      <div class="eyebrow"><mat-icon aria-hidden="true">table_view</mat-icon> TICKETS PARALELOS POR RESOLUTOR</div>
+      <h2 id="resolver-drill-title">Tickets en paralelo del resolutor</h2>
+      <p>Tickets con coincidencias de atención en la celda seleccionada.</p>
+    </div>
+    <div class="header-buttons">
+      <button type="button" class="icon-button" [attr.aria-label]="expandido ? 'Restaurar tamaño' : 'Pantalla completa'"
+        [attr.title]="expandido ? 'Restaurar tamaño' : 'Pantalla completa'" [attr.aria-pressed]="expandido"
+        (click)="expandido = !expandido"><mat-icon>{{ expandido ? 'fullscreen_exit' : 'fullscreen'
+          }}</mat-icon></button>
+      <button type="button" class="icon-button" aria-label="Cerrar explorador" title="Cerrar" (click)="cerrarModal()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <main class="explorer-body" [attr.aria-busy]="cargando">
+    <div class="filter-bar">
+      <div class="fixed-context">
+        <span>Resolutor</span>
+        <strong>{{ datos?.resolutor || nombreResolutor }}</strong>
+      </div>
+      <div class="fixed-context">
+        <span>Periodo seleccionado</span>
+        <strong>{{ fechaCorta(consulta.periodo_desde) }}<ng-container
+            *ngIf="consulta.periodo_desde !== consulta.periodo_hasta"> – {{ fechaCorta(consulta.periodo_hasta)
+            }}</ng-container></strong>
+      </div>
+      <div class="ticket-search">
+        <label for="parallel-drill-search">Ticket ID</label>
+        <div class="search-field">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input #buscarTicket id="parallel-drill-search" type="text" autocomplete="off"
+            placeholder="Buscar Ticket ID..." [value]="busqueda" [disabled]="cargando || !!error || !datos"
+            (input)="cambiarBusqueda(buscarTicket.value)">
+          <button *ngIf="busqueda" type="button" class="clear-button" aria-label="Limpiar búsqueda"
+            title="Limpiar búsqueda" [disabled]="cargando"
+            (click)="limpiarBusqueda()"><mat-icon>close</mat-icon></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-grid" *ngIf="datos as r">
+      <div class="summary-item"><span>Tickets distintos de la celda</span><strong>{{ r.metricas.tickets_paralelos
+          }}</strong></div>
+      <div class="summary-item"><span>Tiempo único de la celda</span><strong>{{ horas(r.metricas.segundos_totales)
+          }}</strong></div>
+      <div class="summary-item"><span>Coincidencias de la celda</span><strong>{{ r.metricas.coincidencias }}</strong>
+      </div>
+    </div>
+
+    <p *ngIf="cargando" class="state" role="status">Cargando todos los tickets de la celda…</p>
+    <div *ngIf="!cargando && error" class="state error" role="alert">
+      {{ error }} <button type="button" class="detail-button" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+
+    <ng-container *ngIf="!cargando && !error && datos">
+      <div class="timeline-actions">
+
+        <div class="timeline-description">
+          <strong>Línea de tiempo de tickets paralelos</strong>
+
+          <span>
+            Visualiza las intervenciones y coincidencias
+            de todos los tickets de la celda.
+          </span>
+        </div>
+
+        <button type="button" class="timeline-button" [attr.aria-expanded]="mostrarLineaTiempo"
+          (click)="alternarLineaTiempo()">
+
+          <mat-icon>
+            {{ mostrarLineaTiempo ? 'expand_less' : 'timeline' }}
+          </mat-icon>
+
+          {{
+          mostrarLineaTiempo
+          ? 'Ocultar línea de tiempo'
+          : 'Ver línea de tiempo'
+          }}
+
+        </button>
+
+      </div>
+
+      <section *ngIf="mostrarLineaTiempo" class="cell-timeline-section" [attr.aria-busy]="cargandoLineaTiempo">
+
+        <div *ngIf="cargandoLineaTiempo" class="state" role="status">
+
+          <mat-icon>hourglass_top</mat-icon>
+
+          Recuperando las intervenciones originales
+          de todos los tickets de la celda...
+
+        </div>
+
+        <div *ngIf="!cargandoLineaTiempo && errorLineaTiempo" class="state error" role="alert">
+
+          {{ errorLineaTiempo }}
+
+          <button type="button" class="detail-button" (click)="cargarLineaTiempo()">
+
+            Reintentar
+
+          </button>
+
+        </div>
+
+        <ng-container *ngIf="!cargandoLineaTiempo && !errorLineaTiempo">
+
+          <app-parallel-ticket-timeline-chart *ngIf="datosLineaTiempo as evidencia" [datosCelda]="evidencia"
+            [darkMode]="darkMode">
+
+          </app-parallel-ticket-timeline-chart>
+
+        </ng-container>
+
+      </section>
+      <div class="table-scroll" tabindex="0" aria-label="Tickets de la celda">
+        <table class="ticket-table">
+          <thead>
+            <tr>
+              <th *ngFor="let columna of columnas" scope="col" [class.numeric]="columna.numerica"
+                [attr.aria-sort]="estadoOrden(columna.clave)">
+                <button type="button" class="sort-button" (click)="ordenar(columna.clave)">
+                  {{ columna.titulo }} <span class="sort-icon" [class.active]="columnaOrden === columna.clave"
+                    aria-hidden="true">{{ iconoOrden(columna.clave) }}</span>
+                </button>
+              </th>
+              <th scope="col">Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of filas; trackBy: identificarTicket">
+              <td class="ticket-id">{{ t.ticket_id }}</td>
+              <td>{{ tipo(t.ticket_type) }}</td>
+              <td class="project">{{ t.proyecto || '—' }}<small *ngIf="t.alp">ALP: {{ t.alp }}</small></td>
+              <td><span class="chip" *ngIf="t.prioridad; else sinPrioridad" [attr.data-canvia-priority]="t.prioridad">{{
+                  t.prioridad }}</span><ng-template #sinPrioridad>—</ng-template></td>
+              <td>{{ fecha(t.primera_coincidencia) }}</td>
+              <td>{{ fecha(t.ultima_coincidencia) }}</td>
+              <td class="time-cell numeric">{{ horas(t.segundos_coincidencia_total) }}</td>
+              <td class="numeric">{{ t.otros_tickets_paralelos }}</td>
+              <td class="numeric">{{ t.maximo_tickets_simultaneos }}</td>
+              <td class="numeric">{{ t.coincidencias }}</td>
+              <td class="numeric">{{ t.acciones_originales }}</td>
+              <td><button type="button" class="detail-button" (click)="abrirDetalle(t)" aria-haspopup="dialog"><mat-icon
+                    aria-hidden="true">visibility</mat-icon> Ver detalle</button></td>
+            </tr>
+            <tr *ngIf="!filas.length">
+              <td colspan="12" class="empty-state">Sin tickets para esta búsqueda.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="explorer-footer">
+        <span aria-live="polite">Mostrando <strong>{{ inicio }} – {{ fin }}</strong> de <strong>{{ total
+            }}</strong></span>
+        <span class="metrics-note">Las métricas superiores corresponden a la celda completa.</span>
+        <div class="pagination">
+          <label for="parallel-drill-page-size">Filas por página</label>
+          <select #size id="parallel-drill-page-size" (change)="cambiarTamano(size.value)">
+            <option *ngFor="let n of tamanos" [value]="n" [selected]="n === tamano">{{ n }}</option>
+          </select>
+          <button type="button" class="page-button" [disabled]="pagina <= 1" (click)="cambiarPagina(1)"
+            aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+          <button type="button" class="page-button" [disabled]="pagina <= 1" (click)="cambiarPagina(pagina - 1)"
+            aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+          <span class="page-indicator">{{ pagina }} / {{ paginas }}</span>
+          <button type="button" class="page-button" [disabled]="pagina >= paginas" (click)="cambiarPagina(pagina + 1)"
+            aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+          <button type="button" class="page-button" [disabled]="pagina >= paginas" (click)="cambiarPagina(paginas)"
+            aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+        </div>
+      </footer>
+    </ng-container>
+  </main>
+</dialog>
+
+
+<ng-template #detalleTicket let-t>
+  <div class="detail-profile">
+    <div class="detail-badges">
+      <span class="chip">{{ tipo(t.ticket_type) }}</span>
+      <span class="chip" [attr.data-canvia-priority]="t.prioridad">
+        {{ t.prioridad || 'Sin prioridad' }}
+      </span>
+    </div>
+
+    <h3>{{ t.proyecto || 'Proyecto no disponible' }}</h3>
+
+    <p class="detail-description">
+      {{ t.descripcion || 'Descripción no disponible' }}
+    </p>
+
+    <dl class="detail-meta">
+      <div>
+        <dt>Resolutor</dt>
+        <dd>{{ t.resolutor }}</dd>
+      </div>
+
+      <div>
+        <dt>ALP</dt>
+        <dd>{{ t.alp || 'No disponible' }}</dd>
+      </div>
+
+      <div>
+        <dt>Estado</dt>
+        <dd>{{ t.estado || 'No disponible' }}</dd>
+      </div>
+
+      <div>
+        <dt>Motivo</dt>
+        <dd>{{ t.motivo || 'No disponible' }}</dd>
+      </div>
+
+      <div>
+        <dt>Fuente</dt>
+        <dd>{{ t.fuente_metadatos || 'No disponible' }}</dd>
+      </div>
+    </dl>
+  </div>
+
+  <section class="detail-actions-section" aria-label="Acciones originales del ticket"
+    [attr.aria-busy]="cargandoAcciones">
+
+    <header class="detail-actions-header">
+      <div class="detail-actions-heading">
+        <h3>
+          <mat-icon aria-hidden="true">history</mat-icon>
+          Acciones originales
+        </h3>
+
+        <p>Intervalos originales registrados en Report Times, sin recortes.</p>
+      </div>
+
+      <span class="actions-count" *ngIf="!cargandoAcciones && !errorAcciones">
+
+        {{ accionesOriginales.length }}
+        {{ accionesOriginales.length === 1 ? 'acción' : 'acciones' }}
+
+      </span>
+    </header>
+
+    <div *ngIf="cargandoAcciones" class="detail-actions-state" role="status">
+
+      <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+      Recuperando las acciones originales...
+
+    </div>
+
+    <div *ngIf="!cargandoAcciones && errorAcciones" class="detail-actions-state error" role="alert">
+
+      <span>{{ errorAcciones }}</span>
+
+      <button type="button" class="detail-button" (click)="cargarAccionesOriginales()">
+
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Reintentar
+
+      </button>
+    </div>
+
+    <ng-container *ngIf="!cargandoAcciones && !errorAcciones">
+
+      <div class="detail-actions-state" *ngIf="!accionesOriginales.length">
+
+        No existen acciones originales disponibles
+        para el contexto seleccionado.
+
+      </div>
+
+      <div class="detail-actions-scroll" *ngIf="accionesOriginales.length" tabindex="0"
+        aria-label="Tabla de intervenciones originales">
+
+        <table class="detail-actions-table">
+
+          <thead>
+            <tr>
+              <th scope="col">Report Time ID</th>
+              <th scope="col">Inicio de acción original</th>
+              <th scope="col">Fin de acción original</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let a of accionesOriginales">
+
+              <td class="action-id">
+                {{ a.report_time_id ?? '—' }}
+              </td>
+
+              <td>
+                {{ fecha(a.inicio_original) }}
+              </td>
+
+              <td>
+                {{ fecha(a.fin_original) }}
+              </td>
+
+            </tr>
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </ng-container>
+
+  </section>
+
+  <div class="detail-metrics" aria-label="Indicadores del ticket en la celda">
+
+    <div class="summary-item">
+      <span>Tiempo único de coincidencia</span>
+      <strong>{{ duracion(t.segundos_coincidencia_total) }}</strong>
+      <small>Sin duplicar intervalos</small>
+    </div>
+
+    <div class="summary-item">
+      <span>Coincidencias</span>
+      <strong>{{ t.coincidencias }}</strong>
+      <small>Cruces registrados</small>
+    </div>
+
+    <div class="summary-item detail-date">
+      <span>Primera coincidencia</span>
+      <strong>{{ fecha(t.primera_coincidencia) }}</strong>
+    </div>
+
+    <div class="summary-item detail-date">
+      <span>Última coincidencia</span>
+      <strong>{{ fecha(t.ultima_coincidencia) }}</strong>
+    </div>
+
+  </div>
+
+</ng-template>
+
+<dialog #dialogoDetalle class="explorer-dialog ticket-detail-dialog" [class.dark]="darkMode"
+  aria-labelledby="resolver-ticket-detail-title" (cancel)="cerrarDetalle($event)" (close)="detalleCerrado()">
+  <header class="explorer-header">
+    <div class="heading">
+      <div class="eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET</div>
+      <h2 id="resolver-ticket-detail-title">{{ ticketSeleccionado?.ticket_id || 'Detalle del ticket' }}</h2>
+      <p>Periodo de la celda: {{ fechaCorta(consulta.periodo_desde) }}<ng-container
+          *ngIf="consulta.periodo_desde !== consulta.periodo_hasta"> – {{ fechaCorta(consulta.periodo_hasta)
+          }}</ng-container></p>
+    </div>
+    <button type="button" class="icon-button" aria-label="Cerrar detalle" title="Cerrar detalle"
+      (click)="cerrarDetalle()" autofocus>
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <ng-container *ngIf="ticketSeleccionado as ticket">
+    <ng-container *ngTemplateOutlet="detalleTicket; context: { $implicit: ticket }"></ng-container>
+  </ng-container>
+</dialog>

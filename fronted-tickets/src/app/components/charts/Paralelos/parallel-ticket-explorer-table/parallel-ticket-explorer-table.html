@@ -22,6 +22,7 @@
         <option value="">Todos los tipos</option>
         <option value="Incident">Incidentes</option>
         <option value="Service Request">Requerimientos</option>
+        <option value="Task Ticket">Tareas</option>
 
       </select>
 
@@ -105,7 +106,7 @@
         !cargando && !error && datos">
 
         {{ totalRegistros | number:'1.0-0' }}
-        registros de tickets propios encontrados
+        registros de tickets en paralelo encontrados
 
       </span>
 
@@ -123,7 +124,7 @@
 
       <span>
         <strong>{{ totalRegistros | number:'1.0-0' }}</strong>
-        registros de tickets propios
+        registros de tickets en paralelo
       </span>
 
     </div>
@@ -146,7 +147,6 @@
           <th scope="col" class="detail-column">Detalle</th>
           <th scope="col">Tipo</th>
           <th scope="col" class="resolver-column">Resolutor</th>
-          <th scope="col" class="origin-column">Origen de atención</th>
           <th scope="col" class="project-column">Proyecto / ALP</th>
           <th scope="col">Prioridad</th>
           <th scope="col">Primera coincidencia</th>
@@ -162,7 +162,7 @@
 
         <tr *ngFor="let fila of filas; trackBy: identificarFila">
 
-          <!-- TICKET PADRE -->
+          <!-- TICKET -->
           <td>
             <span class="ticket-badge">
               {{ fila.ticket_id }}
@@ -195,30 +195,6 @@
               {{ fila.resolutor }}
 
             </span>
-
-          </td>
-
-          <!-- ORIGEN DE ATENCIÓN -->
-          <td class="origin-cell">
-
-            <span class="origin-label" [class.origin-task]="fila.origen_atencion === 'Mediante tareas'"
-              [class.origin-mixed]="fila.origen_atencion === 'Mixta'">
-
-              {{ fila.origen_atencion || 'No determinado' }}
-
-            </span>
-
-            <small *ngIf="fila.cantidad_tareas_paralelas != null &&
-                fila.cantidad_tareas_paralelas > 0">
-
-              {{ fila.cantidad_tareas_paralelas }}
-              {{
-              fila.cantidad_tareas_paralelas === 1
-              ? 'tarea distinta'
-              : 'tareas distintas'
-              }}
-
-            </small>
 
           </td>
 
@@ -286,7 +262,7 @@
         <!-- ESTADO SIN RESULTADOS -->
         <tr *ngIf="!cargando && !error && filas.length === 0">
 
-          <td colspan="13" class="empty-cell">
+          <td colspan="12" class="empty-cell">
 
             <div class="empty-content">
 

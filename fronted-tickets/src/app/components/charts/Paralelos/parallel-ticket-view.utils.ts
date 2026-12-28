@@ -9,7 +9,7 @@ export function fechaParalela(valor: string | null | undefined): string {
   return `${d}/${m}/${y} ${h}:${min}${s ? ':' + s : ''}`;
 }
 export function tipoParalelo(tipo: TipoTicketParalelo): string {
-  return tipo === 'Incident' ? 'Incidente' : 'Requerimiento';
+  return tipo === 'Incident' ? 'Incidente' : tipo === 'Service Request' ? 'Requerimiento' : tipo === 'Task Ticket' ? 'Tarea' : tipo;
 }
 export function duracionParalela(segundos: number): string {
   if (!Number.isFinite(segundos) || segundos < 0) return '—';
