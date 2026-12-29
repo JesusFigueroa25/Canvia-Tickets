@@ -283,11 +283,30 @@
         {{ reporte.total_rango.horas_simultaneidad | number:'1.2-4' }} horas de simultaneidad.
       </p>
     </header>
-    <app-parallel-resolver-monthly-table [darkMode]="darkMode" [datos]="datosReporte" [opciones]="opcionesReporte"
+    <!-- Skeleton del reporte por resolutor: se mantiene montado el hijo y su contenido proyectado. -->
+    <div class="canvia-extension-slot canvia-extension-host"
+      [attr.aria-busy]="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)">
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
+           *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)" aria-hidden="true">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table">
+            <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div>
+      <span *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)" class="canvia-extension-sr" role="status">Actualizando reporte de tickets en paralelo por resolutor...</span>
+      <app-parallel-resolver-monthly-table [darkMode]="darkMode" [datos]="datosReporte" [opciones]="opcionesReporte"
       [cargando]="estados.reporte.cargando || (cargandoFiltros && !filtrosActuales.desde)"
       [error]="estados.reporte.error" (opcionesChange)="cambiarOpcionesReporte($event)"
       (celda)="abrirCeldaReporte($event.usuarioId,$event.periodo)" (total)="abrirTotalReporte($event)"
-      (reintentar)="reintentarReporte()">
+      (reintentar)="reintentarReporte()"
+      [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)"
+      [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)) ? '' : null">
       <p *ngIf="errorAperturaDrilldown" role="alert">{{ errorAperturaDrilldown }}</p>
       <app-parallel-resolver-ticket-explorer-dialog *ngIf="consultaDrilldown as consulta" [consulta]="consulta"
         [nombreResolutor]="resolutorDrilldown" [datos]="datosDrilldown" [darkMode]="darkMode"
@@ -300,13 +319,31 @@
             [filtros]="filtrosReportePng" [generado]="generadoReportePng"></app-parallel-resolver-report></div>
       </div>
     </app-parallel-resolver-monthly-table>
+    </div>
 
     <!-- Duración de simultaneidad por resolutor: sin filtro visible de vigencia. -->
-    <div class="canvia-extension-slot canvia-extension-host">
+    <div class="canvia-extension-slot canvia-extension-host"
+      [attr.aria-busy]="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)">
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
+           *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)" aria-hidden="true">
+        <div aria-hidden="true">
+          <div class="canvia-skeleton canvia-skeleton--table">
+            <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+          </div>
+        </div>
+      </div>
+      <span *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)" class="canvia-extension-sr" role="status">Actualizando duración de simultaneidad por resolutor...</span>
       <app-parallel-resolver-duration-table [darkMode]="darkMode" [datos]="datosDuraciones"
         [cargando]="estados.duraciones.cargando" [error]="estados.duraciones.error"
         [minimoSegundos]="duracionMinSegundos" [maximoSegundos]="duracionMaxSegundos"
-        (rangoChange)="cambiarRangoDuraciones($event)" (reintentar)="reintentarDuraciones()">
+        (rangoChange)="cambiarRangoDuraciones($event)" (reintentar)="reintentarDuraciones()"
+        [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)"
+        [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)) ? '' : null">
       </app-parallel-resolver-duration-table>
     </div>
   </section>
@@ -416,3 +453,4 @@
       (click)="reintentarDashboard()">Reintentar</button>
   </section>
 </div>
+
