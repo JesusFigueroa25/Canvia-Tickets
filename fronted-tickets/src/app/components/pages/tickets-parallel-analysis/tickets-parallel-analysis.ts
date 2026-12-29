@@ -114,9 +114,9 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   private version = 0;
   private destruido = false;
   private readonly colores = [
-    '#16835B',
-    '#63B891',
-    '#3269A4'
+    '#DC2626', // Incidentes
+    '#2563EB', // Requerimientos
+    '#16835B'  // Tareas
   ];
 
   private readonly etiquetas = [
