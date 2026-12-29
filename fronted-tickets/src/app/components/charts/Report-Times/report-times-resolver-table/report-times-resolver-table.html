@@ -1,4 +1,5 @@
-<article class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
+<article class="table-card canvia-table-v3" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode"
+  [class.canvia-theme-surface]="darkMode">
 
   <header class="table-header">
     <div class="table-title">
@@ -72,8 +73,9 @@
     </span>
   </div>
 
-  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción del total de cada fila (no cumplimiento).</span></div>
-<div class="table-wrapper" tabindex="0" aria-label="Matriz mensual de tiempos por resolutor">
+  <div class="canvia-matrix-legend"><span class="canvia-scale" aria-hidden="true"></span><span>Intensidad: proporción
+      del total de cada fila (no cumplimiento).</span></div>
+  <div class="table-wrapper" tabindex="0" aria-label="Matriz mensual de tiempos por resolutor">
     <table class="pivot-table">
 
       <thead>
@@ -84,8 +86,6 @@
               <span>{{ indicadorOrden('nombre') }}</span>
             </button>
           </th>
-
-          <th scope="col" class="detail-column">Tickets</th>
 
           <th *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column" scope="col">
             <button type="button" class="sort-button numeric-sort" (click)="ordenar(periodo)">
@@ -111,15 +111,6 @@
             </span>
           </td>
 
-          <td class="detail-column">
-            <button type="button" class="detail-button" [disabled]="cargando || !!error"
-              [attr.aria-label]="'Ver intervenciones de ' + fila.nombre"
-              (click)="abrirDetalleResolutor(fila.nombre)">
-              <mat-icon aria-hidden="true">visibility</mat-icon>
-              Tickets
-            </button>
-          </td>
-
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column"
             [class.zero-value]="obtenerValor(fila, periodo) === 0">
             <span class="canvia-volume-cell"
@@ -143,7 +134,7 @@
         </tr>
 
         <tr *ngIf="!cargando && !error && filasVisibles.length === 0">
-          <td class="empty-cell" [attr.colspan]="periodos.length + 3">
+          <td class="empty-cell" [attr.colspan]="periodos.length + 2">
             <strong>Sin resultados</strong>
             <span>
               No hay resolutores para la búsqueda o filtros actuales.
@@ -155,8 +146,6 @@
       <tfoot *ngIf="filasVisibles.length > 0">
         <tr class="totals-row">
           <td class="name-column">TOTAL VISIBLE</td>
-
-          <td class="detail-column"></td>
 
           <td *ngFor="let periodo of periodos; trackBy: identificarPeriodo" class="number-column">
             {{ formatearValor(totalMes(periodo), totalMesSegundos(periodo)) }}
@@ -198,6 +187,3 @@
   </div>
 
 </article>
-
-
-
