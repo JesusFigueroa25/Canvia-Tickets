@@ -1,9 +1,11 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { normalizar, duracionHHMMSS } from '../ocupability.utils';
-import { TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
+import {
+  TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
   TicketsOcupabilidadTicketItem, TicketsOcupabilidadIntervencionesOut,
-  TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos } from '../../../../models/tickets-report-times';
+  TicketsOcupabilidadIntervencion, TicketsOcupabilidadTicketMetadatos
+} from '../../../../models/tickets-report-times';
 
 interface Columna<T> { clave: keyof T; titulo: string; fecha?: boolean; decimales?: number; larga?: boolean; }
 type ColumnaTicket = Columna<TicketsOcupabilidadTicketItem> | Columna<{ Categorizacion: string }>;
@@ -53,19 +55,15 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   detalleExpandido = false;
   readonly tamanosPagina = [10, 25, 50, 100];
   readonly columnas: ColumnaTicket[] = [
-    ...METADATOS.slice(0, 4),
+    { clave: 'Ticket_ID', titulo: 'Ticket ID' },
+    { clave: 'Ticket_type', titulo: 'Tipo de ticket' },
+    { clave: 'Fecha_Creacion', titulo: 'Fecha de creación', fecha: true },
+    { clave: 'Proyecto', titulo: 'Proyecto' },
     { clave: 'Nombre_Resolutor', titulo: 'Resolutor' },
-    ...METADATOS.slice(4, 7),
-    { clave: 'Total_Intervenciones', titulo: 'Intervenciones', decimales: 0 },
-    { clave: 'Total_Resolutores', titulo: 'Resolutores', decimales: 0 },
-    // { clave: 'Horas_Totales', titulo: 'Horas acumuladas', decimales: 2 },
-    // { clave: 'Minutos_Totales', titulo: 'Minutos acumulados', decimales: 2 },
-    // { clave: 'Segundos_Totales', titulo: 'Segundos acumulados', decimales: 2 },
-    METADATOS[7],
-    { clave: 'Categorizacion', titulo: 'Categorización', larga: true },
-    ...METADATOS.slice(8),
-    { clave: 'Primera_Accion', titulo: 'Primera acción', fecha: true },
-    { clave: 'Ultimo_Inicio', titulo: 'Último inicio', fecha: true }
+    { clave: 'Prioridad', titulo: 'Prioridad' },
+    { clave: 'Estado', titulo: 'Estado' },
+    { clave: 'Descripcion', titulo: 'Descripción', larga: true },
+    { clave: 'Horas_Totales', titulo: 'Tiempo total (h)', decimales: 2 }
   ];
   readonly columnasDetalle: Columna<TicketsOcupabilidadIntervencion>[] = [
     { clave: 'Report_Time_ID', titulo: 'ID intervención' },
@@ -73,9 +71,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
     { clave: 'Action_Start_Date', titulo: 'Inicio de acción', fecha: true },
     { clave: 'Action_End_Date', titulo: 'Fin de acción', fecha: true },
     { clave: 'Segundos_Calculo', titulo: 'Tiempo' },
-    ...METADATOS.filter(c => c.clave !== 'Grupo_Resolutor'),
-    // { clave: 'Resolutor_Apellido', titulo: 'Apellidos del resolutor' },
-    // { clave: 'Resolutor_Nombre', titulo: 'Nombres del resolutor' }
+    { clave: 'Motivo', titulo: 'Motivo', larga: true }
   ];
   readonly columnasMostradas = [...this.columnas.map(c => c.clave), 'acciones'];
 
@@ -113,6 +109,9 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
       if (m) return `${m[3]}/${m[2]}/${m[1]} ${m[4]}`;
     }
     return s;
+  }
+  fechaCreacionTicket(fila: TicketsOcupabilidadTicketItem): string {
+    return this.valor(fila, { clave: 'Fecha_Creacion', titulo: 'Fecha de creación', fecha: true });
   }
   categorizacion(fila: TicketsOcupabilidadTicketMetadatos): string {
     return [fila.Categorizacion_Nivel_1, fila.Categorizacion_Nivel_2, fila.Categorizacion_Nivel_3]

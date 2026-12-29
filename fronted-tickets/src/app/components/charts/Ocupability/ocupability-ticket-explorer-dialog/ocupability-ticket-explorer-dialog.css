@@ -694,3 +694,160 @@ tr:hover td {
 
 .interventions-modal .detail-overview .summary-item:last-child { grid-column: auto; }
 .interventions-modal .detail-overview { margin-bottom: 0; }
+
+/* Modal de acciones efectivas: ficha, dos KPI y tabla compacta.
+   Todos los estilos están acotados al modal anidado. */
+.interventions-modal .detail-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 4px;
+}
+.interventions-modal .detail-context span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.interventions-modal .detail-context mat-icon,
+.interventions-modal .detail-note mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.interventions-modal .detail-overview {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.interventions-modal .ticket-info {
+  min-width: 0;
+  margin: 0;
+}
+.interventions-modal .detail-project {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0;
+  color: var(--ink);
+}
+.interventions-modal .detail-profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  margin: 12px 0 0;
+}
+.interventions-modal .detail-profile div { min-width: 0; }
+.interventions-modal .detail-profile dt { font-size: 11px; color: var(--muted); }
+.interventions-modal .detail-profile dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.interventions-modal .detail-summary .summary-item {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+}
+.interventions-modal .detail-summary .detail-metric-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.interventions-modal .detail-metric-label mat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: light-dark(var(--green), #83D8B4);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.interventions-modal .detail-summary .summary-item strong {
+  font-size: 25px;
+  line-height: 1.2;
+  margin: 0;
+}
+.interventions-modal .detail-overview .detail-summary .summary-item small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.interventions-modal .detail-metric-time { background: var(--soft); }
+.interventions-modal .detail-history { min-width: 0; }
+.interventions-modal .detail-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.interventions-modal .detail-history-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0;
+}
+.interventions-modal .detail-history-heading mat-icon {
+  color: light-dark(var(--green), #83D8B4);
+  font-size: 19px;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.interventions-modal .detail-history-heading > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: light-dark(var(--green), #83D8B4);
+  background: var(--soft);
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.interventions-modal .interventions-table {
+  width: 100%;
+  min-width: 740px;
+}
+.interventions-modal .interventions-table td {
+  vertical-align: middle;
+}
+.interventions-modal .interventions-table .event-date {
+  white-space: normal;
+  min-width: 105px;
+  max-width: 160px;
+}
+.interventions-modal .interventions-table td:first-child {
+  color: light-dark(var(--green), #83D8B4);
+  font-weight: 600;
+}
+.interventions-modal .interventions-table tbody tr:last-child td { border-bottom: 0; }
+.interventions-modal .origin-chip.origin-auto {
+  background: light-dark(#E7F3ED, #18352D);
+  color: light-dark(#12633F, #83D8B4);
+}
+.interventions-modal .origin-chip.origin-regularizada {
+  background: light-dark(#FFF1E7, #39291F);
+  color: light-dark(#9A3412, #FDBA74);
+}
+.interventions-modal .origin-chip.origin-autonoma {
+  background: light-dark(#EFF6FF, #243853);
+  color: light-dark(#1D4ED8, #93C5FD);
+}
+.interventions-modal .detail-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .interventions-modal .detail-profile { grid-template-columns: minmax(0, 1fr); }
+  .interventions-modal .detail-summary .summary-item strong { font-size: 22px; }
+}

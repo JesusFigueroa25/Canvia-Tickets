@@ -1,4 +1,5 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode"
+  [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
       <div class="search-control">
@@ -17,8 +18,9 @@
     <div class="local-filters">
       <div class="search-control">
         <mat-icon aria-hidden="true">search</mat-icon>
-        <input type="text" maxlength="300" placeholder="Buscar resolutor..." aria-label="Buscar resolutor en esta página"
-          [value]="buscarResolutor" (input)="buscarResolutorLocal($any($event.target).value)">
+        <input type="text" maxlength="300" placeholder="Buscar resolutor..."
+          aria-label="Buscar resolutor en esta página" [value]="buscarResolutor"
+          (input)="buscarResolutorLocal($any($event.target).value)">
       </div>
       <label class="metric-control">Tipo de ticket
         <select (change)="filtrarTipoLocal($any($event.target).value)" aria-label="Tipo de ticket en esta página">
@@ -34,7 +36,7 @@
       <mat-icon>{{ pantallaCompletaActiva ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
     </button>
   </header>
- 
+
   <p class="search-error" *ngIf="errorBusqueda" role="alert">{{errorBusqueda}}</p>
   <div class="active-filter" *ngIf="consulta.buscar_ticket">
     <mat-icon>filter_alt</mat-icon><span>Buscando solo en el explorador:
@@ -51,7 +53,8 @@
       class="clear-button" (click)="reintentar.emit()">Reintentar</button></div>
   <ng-container *ngIf="!cargando && !error && datos as d">
     <div class="table-container" *ngIf="filas.length; else vacio" tabindex="0" aria-label="Listado de tickets únicos">
-      <table mat-table [dataSource]="filas" class="tickets-table" aria-label="Tickets de ocupabilidad" [class.canvia-material-dark]="darkMode">
+      <table mat-table [dataSource]="filas" class="tickets-table" aria-label="Tickets de ocupabilidad"
+        [class.canvia-material-dark]="darkMode">
         <ng-container *ngFor="let c of columnas" [matColumnDef]="c.clave" [sticky]="c.clave === 'Ticket_ID'">
           <th mat-header-cell *matHeaderCellDef [class.numeric]="c.decimales !== undefined">{{c.titulo}}</th>
           <td mat-cell *matCellDef="let fila" [class.ticket-cell]="c.clave === 'Ticket_ID'"
@@ -65,7 +68,7 @@
         <ng-container matColumnDef="acciones" [stickyEnd]="true">
           <th mat-header-cell *matHeaderCellDef>Detalle</th>
           <td mat-cell *matCellDef="let fila"><button type="button" class="detail-button" (click)="abrirDetalle(fila)"
-              [attr.aria-label]="'Ver intervenciones de ' + fila.Ticket_ID"><mat-icon>visibility</mat-icon>Ver
+              [attr.aria-label]="'Ver acciones de ' + fila.Ticket_ID"><mat-icon>visibility</mat-icon>Ver
               detalle</button></td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columnasMostradas; sticky: true"></tr>
@@ -73,22 +76,30 @@
       </table>
     </div>
     <ng-template #vacio>
-      <div class="empty-state"><mat-icon>search_off</mat-icon>{{ buscarResolutor || tipoTicket ? 'No hay coincidencias en esta página.' : 'No se encontraron tickets con los filtros aplicados.' }}</div>
+      <div class="empty-state"><mat-icon>search_off</mat-icon>{{ buscarResolutor || tipoTicket ? 'No hay coincidencias
+        en esta página.' : 'No se encontraron tickets con los filtros aplicados.' }}</div>
     </ng-template>
     <footer class="table-footer oc-table-footer" *ngIf="d.total > 0">
-      <span class="pagination-info">{{ buscarResolutor || tipoTicket ? 'Página actual:' : 'Mostrando' }} <strong>{{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}</strong> de {{ d.total }}</span>
-      <span class="local-count" *ngIf="buscarResolutor || tipoTicket" aria-live="polite">{{ filas.length }} coincidencias en esta página</span>
+      <span class="pagination-info">{{ buscarResolutor || tipoTicket ? 'Página actual:' : 'Mostrando' }} <strong>{{
+          d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano +
+          d.items.length : 0 }}</strong> de {{ d.total }}</span>
+      <span class="local-count" *ngIf="buscarResolutor || tipoTicket" aria-live="polite">{{ filas.length }}
+        coincidencias en esta página</span>
       <div class="oc-pagination">
         <label>Filas por página
           <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
             <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === d.tamano">{{ n }}</option>
           </select>
         </label>
-        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)"
+          aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1"
+          (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
         <span class="page-indicator">{{ d.total ? d.pagina : 0 }} / {{ totalPaginas }}</span>
-        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas" (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas" (click)="irPagina(totalPaginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas"
+          (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= totalPaginas"
+          (click)="irPagina(totalPaginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
       </div>
     </footer>
   </ng-container>
@@ -96,10 +107,13 @@
 
 <!-- Diálogo nativo: permanece en el mismo componente, incluso en pantalla completa. -->
 <dialog #modal class="ticket-modal" [class.ticket-modal--expanded]="detalleExpandido"
-  aria-labelledby="oc-ticket-detail-title" (cancel)="cancelarModal($event)" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
+  aria-labelledby="oc-ticket-detail-title" (cancel)="cancelarModal($event)" [class.canvia-shared-theme]="darkMode"
+  [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="detail-header">
     <div>
-      <h3 id="oc-ticket-detail-title">Detalle de intervenciones — {{ticketSeleccionado}}</h3>
+      <span class="detail-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DE ACCIONES DEL
+        TICKET</span>
+      <h3 id="oc-ticket-detail-title">{{ticketSeleccionado}}</h3>
       <p>Acciones originales que cumplen los filtros globales aplicados.</p>
     </div>
     <div class="detail-header-actions">
@@ -115,51 +129,84 @@
   <ng-container *ngIf="ticketSeleccionado">
     <div class="detail-overview">
       <div class="detail-description" *ngIf="ticketActual as t">
-        <div class="detail-meta"><span>{{t.Ticket_type || '—'}}</span><span>{{t.Prioridad || 'Sin
-            especificar'}}</span><span>{{t.Estado || '—'}}</span></div>
-        <strong>{{t.Proyecto || 'Sin especificar'}}</strong>
-        <p>{{t.Descripcion || 'Sin descripción'}}</p>
-        <p><strong>Grupo resolutor:</strong> {{ t.Grupo_Resolutor || 'Sin especificar' }}</p>
-        <p><strong>Categorización:</strong> {{ categorizacion(t) }}</p>
+        <div class="detail-meta">
+          <span>{{t.Ticket_type || '—'}}</span>
+          <span [attr.data-canvia-priority]="t.Prioridad || null">{{t.Prioridad || 'Sin prioridad'}}</span>
+          <span [attr.data-canvia-state]="t.Estado || null">{{t.Estado || '—'}}</span>
+        </div>
+        <h4 class="detail-project">{{t.Proyecto || 'Sin especificar'}}</h4>
+        <p class="detail-ticket-description">{{t.Descripcion || 'Sin descripción'}}</p>
+        <dl class="detail-profile-meta">
+          <div>
+            <dt>Fecha de creación</dt>
+            <dd>{{fechaCreacionTicket(t)}}</dd>
+          </div>
+          <div>
+            <dt>Autor de creación</dt>
+            <dd>{{t.Autor_created || 'Sin especificar'}}</dd>
+          </div>
+          <div>
+            <dt>Grupo resolutor</dt>
+            <dd>{{t.Grupo_Resolutor || 'Sin especificar'}}</dd>
+          </div>
+          <div>
+            <dt>Categorización</dt>
+            <dd>{{categorizacion(t)}}</dd>
+          </div>
+        </dl>
       </div>
       <div class="summary-grid detail-summary" *ngIf="!cargandoDetalle && !errorDetalle && detalleActual as a">
-        <div class="summary-item"><span>Intervenciones</span><strong>{{numero(a.resumen.intervenciones,0)}}</strong></div>
-        <div class="summary-item"><span>Tiempo Total</span><strong>{{numero(a.resumen.horas_totales)}} h</strong>
-          <small>{{duracionHHMMSS(a.resumen.segundos_totales)}}<ng-container *ngIf="duracionHHMMSS(a.resumen.segundos_totales) !== '—'"> horas</ng-container></small>
+        <div class="summary-item">
+          <span class="detail-metric-label"><mat-icon aria-hidden="true">layers</mat-icon>Acciones</span>
+          <strong>{{numero(a.resumen.intervenciones,0)}}</strong>
+        </div>
+        <div class="summary-item detail-metric-time">
+          <span class="detail-metric-label"><mat-icon aria-hidden="true">schedule</mat-icon> Tiempo total</span>
+          <strong>{{duracionHHMMSS(a.resumen.segundos_totales)}}</strong>
+          <small>{{numero(a.resumen.horas_totales)}}<ng-container *ngIf="numero(a.resumen.horas_totales) !== '—'"> h
+              acumuladas</ng-container></small>
         </div>
       </div>
     </div>
-    <div *ngIf="cargandoDetalle" class="loading-message" role="status">Cargando intervenciones...</div>
+    <div *ngIf="cargandoDetalle" class="loading-message" role="status">Cargando acciones...</div>
     <div *ngIf="!cargandoDetalle && errorDetalle" class="error-message" role="alert">{{errorDetalle}} <button
         type="button" class="clear-button" (click)="reintentarDetalle.emit()">Reintentar</button></div>
     <ng-container *ngIf="!cargandoDetalle && !errorDetalle && detalleActual as a">
-      <div class="table-container detail-scroll" *ngIf="a.items.length; else sinAcciones" tabindex="0"
-        aria-label="Intervenciones del ticket">
-        <table class="detail-table">
-          <thead>
-            <tr>
-              <th *ngFor="let c of columnasDetalle" scope="col"
-                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'">{{c.titulo}}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let fila of a.items; trackBy: trackIntervencion">
-              <td *ngFor="let c of columnasDetalle"
-                [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'"
-                [class.long-text-cell]="c.larga"><span class="cell-content"
-                  [title]="c.clave === 'Segundos_Calculo' ? fila.Segundos_Calculo + ' segundos de cálculo' : valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ng-template #sinAcciones>
-        <div class="empty-state">No hay intervenciones para los filtros actuales.</div>
-      </ng-template>
-      <p class="table-help">El tiempo de cada intervención y los totales se basan en Segundos_Calculo. El formato de
-        Tiempo no modifica
-        los valores originales. Desplázate horizontalmente para consultar las columnas disponibles.</p>
+      <section class="detail-history" aria-labelledby="oc-history-title">
+        <div class="detail-history-heading">
+          <h4 id="oc-history-title"><mat-icon aria-hidden="true">history</mat-icon> Historial de Acciones</h4>
+          <span>{{numero(a.resumen.intervenciones,0)}} acciones</span>
+        </div>
+        <div class="table-container detail-scroll" *ngIf="a.items.length; else sinAcciones" tabindex="0"
+          aria-label="Acciones del ticket">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th *ngFor="let c of columnasDetalle" scope="col"
+                  [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'">{{c.titulo}}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let fila of a.items; trackBy: trackIntervencion">
+                <td *ngFor="let c of columnasDetalle"
+                  [class.numeric]="c.decimales !== undefined || c.clave === 'Segundos_Calculo'"
+                  [class.long-text-cell]="c.larga"><span class="cell-content"
+                    [title]="c.clave === 'Segundos_Calculo' ? fila.Segundos_Calculo + ' segundos de cálculo' : valorIntervencion(fila,c)">{{valorIntervencion(fila,c)}}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #sinAcciones>
+          <div class="empty-state">No hay acciones para los filtros actuales.</div>
+        </ng-template>
+      </section>
+      <p class="table-help detail-note">
+        <mat-icon aria-hidden="true">info_outline</mat-icon>
+        <span>Los tiempos se basan en Segundos_Calculo. La ficha muestra los metadatos representativos del ticket; estos
+          pueden variar entre acciones.</span>
+      </p>
     </ng-container>
   </ng-container>
 </dialog>

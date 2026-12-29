@@ -29,7 +29,7 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   private relacionadoSub?: Subscription;
   private focoRelacionado: HTMLElement | null = null;
 
-  constructor(private ticketsService: TicketsManualUpdatesService, private cdr: ChangeDetectorRef) {}
+  constructor(private ticketsService: TicketsManualUpdatesService, private cdr: ChangeDetectorRef) { }
 
   readonly formatearFecha = fechaParalela;
   readonly nombreTipo = tipoParalelo;
@@ -82,7 +82,7 @@ export class ParallelTicketDetailDialog implements AfterViewInit, OnChanges, OnD
   abrirRelacionado(cruce: TicketsParallelDetailItem): void {
     const dialogo = this.dialogoRelacionado?.nativeElement;
     if (this.finalizado || this.cargando || this.error || !dialogo || dialogo.open ||
-        !this.datos?.coincidencias.includes(cruce)) return;
+      !this.datos?.coincidencias.includes(cruce)) return;
     this.focoRelacionado = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.cruceSeleccionado = cruce;
     dialogo.showModal();
