@@ -1459,6 +1459,7 @@ tbody td {
 :host {
   color-scheme: light;
 }
+
 :host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
   color-scheme: dark;
 }
@@ -1467,4 +1468,45 @@ tbody td {
   color: #F1F5F9;
 }
 
-:host-context([data-canvia-theme="dark"]) .canvia-shared-theme .search-button:not(:disabled) { color: #101828; }
+:host-context([data-canvia-theme="dark"]) .canvia-shared-theme .search-button:not(:disabled) {
+  color: #101828;
+}
+
+
+.table-header .explorer-filter-end {
+  order: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.table-header .explorer-filter-end .type-control {
+  order: 0;
+  margin-left: 0;
+  flex: 0 1 190px;
+}
+
+.explorer-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  color: light-dark(#12633F, #83D8B4);
+  background: light-dark(#F2FCF5, #18352D);
+  border-color: light-dark(#A8DCC2, #40594F);
+}
+
+.explorer-clear mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .table-header .explorer-filter-end {
+    margin-left: 0;
+  }
+}

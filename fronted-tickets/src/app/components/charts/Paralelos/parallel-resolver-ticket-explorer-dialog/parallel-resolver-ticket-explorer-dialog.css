@@ -1085,3 +1085,37 @@ tbody tr:hover td {
   color: var(--green);
   font-size: 10px;
 }
+
+
+.explorer-dialog.timeline-fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  gap: 0;
+  overflow: hidden;
+}
+.explorer-dialog.timeline-fullscreen > .explorer-header {
+  display: none;
+}
+.explorer-dialog.timeline-fullscreen .explorer-body {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.explorer-dialog.timeline-fullscreen .explorer-body > :not(.cell-timeline-section) {
+  display: none;
+}
+.explorer-dialog.timeline-fullscreen .cell-timeline-section,
+.explorer-dialog.timeline-fullscreen .cell-timeline-section app-parallel-ticket-timeline-chart {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+}

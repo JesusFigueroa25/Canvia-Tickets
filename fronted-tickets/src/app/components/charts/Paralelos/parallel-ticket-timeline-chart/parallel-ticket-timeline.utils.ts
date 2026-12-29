@@ -190,6 +190,22 @@ export function episodiosCelda(
 }
 
 
+
+// Agrupa únicamente para visualizar toda la celda. Conserva los cruces
+// originales y sus huecos; tramosCelda calcula su unión sin rellenarlos.
+export function agruparEpisodiosCelda(
+  episodios: readonly EpisodioCelda[]
+): EpisodioCelda | undefined {
+  if (!episodios.length) return undefined;
+
+  // episodiosCelda entrega episodios ordenados y disjuntos.
+  return {
+    inicio: episodios[0].inicio,
+    fin: episodios[episodios.length - 1].fin,
+    cruces: episodios.flatMap(ep => ep.cruces)
+  };
+}
+
 export function tramosCelda(
   ep: EpisodioCelda
 ): Tramo[] {
@@ -346,4 +362,67 @@ export function barrasCelda(
       a.ticket.localeCompare(b.ticket) ||
       a.inicio - b.inicio
   );
+}
+
+
+// Tiempo de coincidencia verificado por intervención original, en ms.
+export function tiempoSimultaneoPorAccion(
+  ep: Episodio,
+  ticketBase: string | null
+): Map<string, number> {
+
+  const intervalos = new Map<string, Intervalo[]>();
+
+  for (const cruce of ep.cruces) {
+
+    const origen = (cruce as CruceCelda).ticketOrigen ?? ticketBase;
+
+    for (const e of cruce.detalle.evidencia ?? []) {
+
+      if (e.rol !== 'Seleccionado' && e.rol !== 'Relacionado') continue;
+
+      const esperado = e.rol === 'Seleccionado'
+        ? origen
+        : cruce.detalle.ticket_relacionado;
+
+      if (!esperado || e.ticket_origen !== esperado) continue;
+
+      const r = intervalo(e.inicio_original, e.fin_original);
+      if (!r) continue;
+
+      const inicio = Math.max(r.inicio, cruce.inicio);
+      const fin = Math.min(r.fin, cruce.fin);
+      if (fin <= inicio) continue;
+
+      const clave = JSON.stringify([e.ticket_origen, e.report_time_id]);
+      const lista = intervalos.get(clave) ?? [];
+      lista.push({ inicio, fin });
+      intervalos.set(clave, lista);
+    }
+  }
+
+  const resultado = new Map<string, number>();
+
+  for (const [clave, lista] of intervalos) {
+    lista.sort((a, b) => a.inicio - b.inicio || a.fin - b.fin);
+
+    let inicio = lista[0].inicio;
+    let fin = lista[0].fin;
+    let total = 0;
+
+    for (let i = 1; i < lista.length; i++) {
+      const r = lista[i];
+      if (r.inicio <= fin) {
+        fin = Math.max(fin, r.fin);
+      } else {
+        total += fin - inicio;
+        inicio = r.inicio;
+        fin = r.fin;
+      }
+    }
+
+    resultado.set(clave, total + fin - inicio);
+  }
+
+  return resultado;
 }

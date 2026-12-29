@@ -33,6 +33,7 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   @Input() busquedaTicket = '';
   @Input() buscandoTicket = false;
   @Output() busquedaTicketChange = new EventEmitter<string>();
+  @Output() limpiarFiltros = new EventEmitter<void>();
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['busquedaResolutor']) {
@@ -76,32 +77,16 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   }
 
   buscarResolutor(evento: Event): void {
+    if (this.busquedaTicketDeshabilitada) return;
     this.busquedaResolutorPendiente =
-      (evento.target as HTMLInputElement).value;
+      (evento.target as HTMLInputElement).value.slice(0, 300);
+    this.busquedaResolutorChange.emit(this.busquedaResolutorPendiente);
   }
 
   limpiarBusquedaResolutor(): void {
-    if (this.controlesDeshabilitados) {
-      return;
-    }
-
+    if (this.busquedaTicketDeshabilitada) return;
     this.busquedaResolutorPendiente = '';
-
-    // Restablecer la tabla si existe un filtro aplicado.
-    if (this.busquedaResolutor !== '') {
-      this.busquedaResolutorChange.emit('');
-    }
-  }
-
-  confirmarBusquedaResolutor(): void {
-    if (this.controlesDeshabilitados) {
-      return;
-    }
-    const valor = this.busquedaResolutorPendiente.trim();
-    if (valor === this.busquedaResolutor) {
-      return;
-    }
-    this.busquedaResolutorChange.emit(valor);
+    this.busquedaResolutorChange.emit('');
   }
 
   get totalRegistros(): number { return this.datos?.total ?? 0; }

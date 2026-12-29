@@ -1,53 +1,56 @@
 <section class="timeline-card" aria-label="Gráfico de simultaneidad" [class.canvia-shared-theme]="darkMode"
+  [class.timeline-fullscreen]="modoCelda && pantallaCompleta"
   [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-chart-theme]="darkMode">
   <p class="empty" *ngIf="!episodios.length">No existen intervalos de coincidencia válidos para generar el gráfico.</p>
   <ng-container *ngIf="episodios.length">
     <div class="toolbar">
       <label>Tickets en coincidencia
         <select [value]="indice" (change)="cambiarEpisodio($event)">
-          <option *ngFor="let ep of episodios; let i = index" [value]="i" [selected]="i === indice"
-            [attr.title]="fecha(ep.inicio) + ' — ' + fecha(ep.fin)">{{ etiquetaEpisodio(ep, i) }}
+
+          <option [value]="-1" [selected]="todosPeriodos">
+            Todos los periodos
           </option>
+
+          <option *ngFor="let ep of episodios; let i = index" [value]="i" [selected]="i === indice"
+            [attr.title]="fecha(ep.inicio) + ' — ' + fecha(ep.fin)">
+            {{ etiquetaEpisodio(ep, i) }}
+          </option>
+
         </select>
       </label>
-      <button type="button" (click)="cambiarVista()" [attr.aria-pressed]="completo">{{ completo ? 'Centrar en
-        coincidencia' : 'Ver intervalos completos' }}</button>
+      <div class="timeline-toolbar-buttons">
+        <button type="button" (click)="cambiarVista()" [attr.aria-pressed]="completo">
+          {{ completo ? 'Centrar en coincidencia' : 'Ver intervalos completos' }}
+        </button>
+        <button *ngIf="modoCelda" type="button" class="timeline-fullscreen-button"
+          [attr.aria-label]="pantallaCompleta ? 'Restaurar línea de tiempo' : 'Pantalla completa'"
+          [attr.title]="pantallaCompleta ? 'Restaurar línea de tiempo' : 'Pantalla completa'"
+          [attr.aria-pressed]="pantallaCompleta"
+          (click)="pantallaCompletaChange.emit(!pantallaCompleta)">
+          <mat-icon aria-hidden="true">{{ pantallaCompleta ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        </button>
+      </div>
     </div>
     <div class="metrics">
-      <div><span>Tickets en este periodo</span><strong>{{ cantidadTickets }}</strong></div>
-      <div><span>Tiempo con coincidencia</span><strong>{{ tiempo(duracion) }}</strong></div>
+      <div><span>{{ todosPeriodos ? 'Tickets en todos los periodos' : 'Tickets en este periodo' }}</span><strong>{{
+          cantidadTickets }}</strong></div>
+      <div><span>Tiempo único de simultaneidad</span><strong>{{ tiempo(duracion) }}</strong></div>
       <div class="period-metric" *ngIf="episodioActual as ep">
-        <span>Rango de coincidencia</span>
+        <span>{{ todosPeriodos ? 'Rango de coincidencias' : 'Rango de coincidencia' }}</span>
         <strong>{{ fecha(ep.inicio) }}</strong>
         <strong>{{ fecha(ep.fin) }}</strong>
       </div>
     </div>
     <div class="legend">
-
-      <ng-container *ngIf="!modoCelda">
-
-        <span>
-          <i class="base"></i>
-          Ticket seleccionado
-        </span>
-
-        <span>
-          <i class="related"></i>
-          Tickets relacionados
-        </span>
-
-      </ng-container>
-
-      <span *ngIf="modoCelda">
-        <i class="related"></i>
-        Tickets de la celda
+      <span *ngFor="let item of leyendaTickets">
+        <i [style.background-color]="item.color" aria-hidden="true"></i>
+        {{ item.etiqueta }}
       </span>
 
       <span>
-        <i class="overlap"></i>
+        <i class="overlap" aria-hidden="true"></i>
         Coincidencias verificadas
       </span>
-
     </div>
 
     <p class="note warning" *ngIf="incompleto || faltantes.length">Algunas evidencias originales no están disponibles o
