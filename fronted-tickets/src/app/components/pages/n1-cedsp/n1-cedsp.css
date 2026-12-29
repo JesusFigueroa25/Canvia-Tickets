@@ -536,3 +536,134 @@ button:focus-visible {
 :host-context([data-canvia-theme="dark"]) .apply-button:not(:disabled) {
   color: #101828 !important;
 }
+
+/* ================================================================
+   CANVIA — N1 CEDSP | Skeletons de filtros, KPIs y paneles
+   Reutiliza la animación global canvia-skeleton, sin tocar hijos.
+   ================================================================ */
+
+/* Anuncios de carga para lectores de pantalla, no elementos visuales. */
+.n1-skeleton-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Filtros: preservar el formGroup y todos sus mat-select/datepickers montados. */
+.n1-cedsp-page .canvia-filter-form .filter-field {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+}
+
+.n1-cedsp-page .canvia-filter-form .filter-field > label { grid-area: 1 / 1; }
+.n1-cedsp-page .canvia-filter-form .filter-field > mat-form-field { grid-area: 2 / 1; }
+
+.n1-cedsp-page .canvia-filter-form.n1-filter-loading .filter-field > mat-form-field,
+.n1-cedsp-page .canvia-filter-form.n1-filter-loading .filter-actions > button {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.n1-cedsp-page .n1-filter-placeholder {
+  display: block;
+  min-width: 0;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(100deg,
+    light-dark(#E5E9EE, #354152) 25%,
+    light-dark(#F7F9FB, #253142) 50%,
+    light-dark(#E5E9EE, #354152) 75%);
+  background-size: 200% 100%;
+  animation: n1-skeleton-shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.n1-cedsp-page .canvia-filter-form .filter-field > .n1-filter-placeholder {
+  grid-area: 2 / 1;
+  align-self: start;
+}
+
+.n1-cedsp-page .canvia-filter-form .filter-actions { position: relative; }
+.n1-cedsp-page .n1-filter-actions-placeholder {
+  position: absolute;
+  inset: 24px 0 auto;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.n1-cedsp-page .n1-filter-actions-placeholder > .n1-filter-placeholder { flex: 1 1 78px; }
+
+/* KPI: cinco placeholders en la misma grilla responsive de las tarjetas. */
+.n1-cedsp-page .n1-skeleton-kpi {
+  min-width: 0;
+  min-height: 112px;
+}
+
+/* Paneles: overlay individual según su consulta real; los hijos no se destruyen. */
+.n1-cedsp-page .n1-skeleton-host.n1-skeleton-loading {
+  position: relative;
+  min-height: 360px;
+}
+.n1-cedsp-page .n1-skeleton-host.n1-skeleton-table.n1-skeleton-loading {
+  min-height: 320px;
+}
+
+.n1-cedsp-page .n1-skeleton-host > .n1-skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--n1-border);
+  border-radius: 16px;
+  background: var(--n1-card);
+  pointer-events: none;
+}
+
+.n1-cedsp-page .n1-skeleton-overlay > .canvia-skeleton {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+.n1-cedsp-page .n1-skeleton-host.n1-skeleton-loading > .n1-expand-btn,
+.n1-cedsp-page .n1-skeleton-host > .n1-skeleton-pending {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* El skeleton no se impone sobre los paneles ni modifica su scroll en fullscreen. */
+.n1-cedsp-page .n1-skeleton-host:fullscreen.n1-skeleton-loading {
+  min-height: 0;
+}
+.n1-cedsp-page .n1-skeleton-host:fullscreen > .n1-skeleton-overlay {
+  inset: 12px;
+}
+
+@keyframes n1-skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (max-width: 600px) {
+  .n1-cedsp-page .n1-filter-actions-placeholder { top: 0; }
+  .n1-cedsp-page .n1-skeleton-host > .n1-skeleton-overlay { padding: 14px; }
+  .n1-cedsp-page .n1-skeleton-host.n1-skeleton-loading { min-height: 300px; }
+  .n1-cedsp-page .n1-skeleton-host.n1-skeleton-table.n1-skeleton-loading { min-height: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n1-cedsp-page .n1-filter-placeholder {
+    animation: none;
+    background: light-dark(#E5E9EE, #354152);
+  }
+}

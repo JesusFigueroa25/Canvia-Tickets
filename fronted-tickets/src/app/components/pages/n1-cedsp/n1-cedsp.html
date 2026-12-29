@@ -17,12 +17,12 @@
   </header>
 
   <section class="filters-card canvia-filter-card" aria-label="Filtros globales" [attr.aria-busy]="cargandoFiltros">
-    <div class="status-line" *ngIf="cargandoFiltros" role="status"><span class="spinner"></span> Cargando catálogo y
-      fechas disponibles...</div>
+    <p class="n1-skeleton-sr" *ngIf="cargandoFiltros" role="status">Cargando catálogo y fechas disponibles...</p>
     <div *ngIf="errorFiltros" class="error-line" role="alert">
       {{ errorFiltros }} <button type="button" mat-button (click)="inicializar()">Reintentar</button>
     </div>
-    <form [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()" class="filters-form canvia-filter-form">
+    <form [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()" class="filters-form canvia-filter-form"
+      [class.n1-filter-loading]="cargandoFiltros" [attr.inert]="cargandoFiltros ? '' : null">
       <div class="filter-field">
         <label for="n1-desde">Desde</label>
         <mat-form-field appearance="outline"
@@ -33,6 +33,7 @@
           <mat-datepicker #pickerDesde
             panelClass="canvia-datepicker-panel canvia-material-dark canvia-tokens canvia-theme-surface"></mat-datepicker>
         </mat-form-field>
+          <span *ngIf="cargandoFiltros" class="n1-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field">
         <label for="n1-hasta">Hasta</label>
@@ -44,6 +45,7 @@
           <mat-datepicker #pickerHasta
             panelClass="canvia-datepicker-panel canvia-material-dark canvia-tokens canvia-theme-surface"></mat-datepicker>
         </mat-form-field>
+          <span *ngIf="cargandoFiltros" class="n1-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field">
         <label id="n1-torres-label">Grupo Resolutor</label>
@@ -58,6 +60,7 @@
               }}</mat-option>
           </mat-select>
         </mat-form-field>
+          <span *ngIf="cargandoFiltros" class="n1-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-field project-filter">
         <label id="n1-proyectos-label">Proyectos</label>
@@ -86,8 +89,13 @@
               proyectos</mat-option>
           </mat-select>
         </mat-form-field>
+          <span *ngIf="cargandoFiltros" class="n1-filter-placeholder" aria-hidden="true"></span>
       </div>
       <div class="filter-actions">
+        <div *ngIf="cargandoFiltros" class="n1-filter-actions-placeholder" aria-hidden="true">
+          <span class="n1-filter-placeholder"></span>
+          <span class="n1-filter-placeholder"></span>
+        </div>
         <button mat-button type="button" class="clear-button canvia-material-dark"
           [disabled]="!opcionesFiltros || cargandoFiltros"
           (click)="limpiarFiltros()"><mat-icon>restart_alt</mat-icon>Limpiar</button>
@@ -107,6 +115,45 @@
       <p>Indicadores del equipo en el período aplicado.</p>
     </header>
     <ng-container *ngTemplateOutlet="estadoPanel; context: { panel: kpis, key: 'kpis' }"></ng-container>
+    <section class="kpis-section canvia-tokens canvia-theme-surface" 
+      *ngIf="((cargandoFiltros && !opcionesFiltros) || (kpis.cargando && !kpis.error)) && !kpis.datos"
+      aria-hidden="true">
+      <div class="canvia-skeleton canvia-skeleton--kpi n1-skeleton-kpi">
+        <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__value"></span>
+        </div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi n1-skeleton-kpi">
+        <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__value"></span>
+        </div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi n1-skeleton-kpi">
+        <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__value"></span>
+        </div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi n1-skeleton-kpi">
+        <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__value"></span>
+        </div>
+      </div>
+      <div class="canvia-skeleton canvia-skeleton--kpi n1-skeleton-kpi">
+        <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
+        <div class="canvia-skeleton__copy">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__value"></span>
+        </div>
+      </div>
+    </section>
     <div class="kpis-section" *ngIf="kpis.datos as datos">
       <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
         titulo="Total Tickets" [valor]="datos.total_tickets.toLocaleString('en-US')" icono="confirmation_number"
@@ -124,11 +171,24 @@
         color="orange"></app-kpi-card>
     </div>
     <p class="empty-line" *ngIf="sinDatos" role="status">No existen intervenciones para los filtros aplicados.</p>
-    <div class="n1-expandable" #n1_cedsp_monthly_summary_chart>
+    <div class="n1-expandable n1-skeleton-host n1-skeleton-chart" #n1_cedsp_monthly_summary_chart
+      [class.n1-skeleton-loading]="(cargandoFiltros && !opcionesFiltros) || (volumen.cargando && !volumen.error)" [attr.aria-busy]="(cargandoFiltros && !opcionesFiltros) || (volumen.cargando && !volumen.error)">
       <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_monthly_summary_chart)"
         aria-label="Alternar pantalla completa"
         title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
-      <app-n1-cedsp-monthly-summary-chart [darkMode]="darkMode" [datos]="volumen.datos" [cargando]="volumen.cargando"
+      <div *ngIf="(cargandoFiltros && !opcionesFiltros) || (volumen.cargando && !volumen.error)" class="n1-skeleton-overlay canvia-tokens canvia-theme-surface" aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart n1-skeleton-chart-content">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars">
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+          </div>
+        </div>
+      </div>
+      <app-n1-cedsp-monthly-summary-chart [class.n1-skeleton-pending]="(cargandoFiltros && !opcionesFiltros) || (volumen.cargando && !volumen.error)"
+        [attr.inert]="(cargandoFiltros && !opcionesFiltros) || (volumen.cargando && !volumen.error) ? '' : null" [darkMode]="darkMode" [datos]="volumen.datos" [cargando]="volumen.cargando"
         [error]="volumen.error" [mesActivo]="periodoSeleccionado || ''" (mesSeleccionado)="cambiarPeriodo($event)"
         (reintentar)="reintentarPanel('volumen')"></app-n1-cedsp-monthly-summary-chart>
     </div>
@@ -139,19 +199,69 @@
       <h2 id="n1-resolutores-titulo">Análisis por Resolutor</h2>
       <p>Tiempo registrado y tickets por especialista del catálogo.</p>
     </header>
-    <div class="n1-expandable" #n1_cedsp_resolver_chart>
+    <div class="n1-expandable n1-skeleton-host n1-skeleton-chart" #n1_cedsp_resolver_chart
+      [class.n1-skeleton-loading]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)" [attr.aria-busy]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)">
       <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_resolver_chart)"
         aria-label="Alternar pantalla completa"
         title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
-      <app-n1-cedsp-resolver-chart [darkMode]="darkMode" [datos]="matrizResolutores.datos"
+      <div *ngIf="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)" class="n1-skeleton-overlay canvia-tokens canvia-theme-surface" aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart n1-skeleton-chart-content">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars">
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+          </div>
+        </div>
+      </div>
+      <app-n1-cedsp-resolver-chart [class.n1-skeleton-pending]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)"
+        [attr.inert]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error) ? '' : null" [darkMode]="darkMode" [datos]="matrizResolutores.datos"
         [cargando]="matrizResolutores.cargando" [error]="matrizResolutores.error"
         (reintentar)="reintentarPanel('resolutores')"></app-n1-cedsp-resolver-chart>
     </div>
-    <div class="n1-expandable" #n1_cedsp_resolver_table>
+    <div class="n1-expandable n1-skeleton-host n1-skeleton-table" #n1_cedsp_resolver_table
+      [class.n1-skeleton-loading]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)" [attr.aria-busy]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)">
       <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_resolver_table)"
         aria-label="Alternar pantalla completa"
         title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
-      <app-n1-cedsp-resolver-table [datos]="matrizResolutores.datos" [cargando]="matrizResolutores.cargando"
+      <div *ngIf="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)" class="n1-skeleton-overlay canvia-tokens canvia-theme-surface" aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--table n1-skeleton-table-content">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+        </div>
+      </div>
+      <app-n1-cedsp-resolver-table [class.n1-skeleton-pending]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error)"
+        [attr.inert]="(cargandoFiltros && !opcionesFiltros) || (matrizResolutores.cargando && !matrizResolutores.error) ? '' : null" [datos]="matrizResolutores.datos" [cargando]="matrizResolutores.cargando"
         [error]="matrizResolutores.error" (reintentar)="reintentarPanel('resolutores')"
         (detalleResolutor)="abrirDetalleResolutor($event)"></app-n1-cedsp-resolver-table>
     </div>
@@ -162,25 +272,75 @@
       <h2 id="n1-proyectos-titulo">Análisis por Proyecto</h2>
       <p>Distribución mensual de tiempo registrado por proyecto.</p>
     </header>
-    <div class="n1-expandable" #n1_cedsp_project_chart>
+    <div class="n1-expandable n1-skeleton-host n1-skeleton-chart" #n1_cedsp_project_chart
+      [class.n1-skeleton-loading]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)" [attr.aria-busy]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)">
       <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_project_chart)"
         aria-label="Alternar pantalla completa"
         title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
-      <app-n1-cedsp-project-chart [darkMode]="darkMode" [datos]="matrizProyectos.datos"
+      <div *ngIf="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)" class="n1-skeleton-overlay canvia-tokens canvia-theme-surface" aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--chart n1-skeleton-chart-content">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <span class="canvia-skeleton__block canvia-skeleton__short"></span>
+          <div class="canvia-skeleton__plot canvia-skeleton__bars">
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span>
+          </div>
+        </div>
+      </div>
+      <app-n1-cedsp-project-chart [class.n1-skeleton-pending]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)"
+        [attr.inert]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error) ? '' : null" [darkMode]="darkMode" [datos]="matrizProyectos.datos"
         [cargando]="matrizProyectos.cargando" [error]="matrizProyectos.error"
         (reintentar)="reintentarPanel('proyectos')"></app-n1-cedsp-project-chart>
     </div>
-    <div class="n1-expandable" #n1_cedsp_project_table>
+    <div class="n1-expandable n1-skeleton-host n1-skeleton-table" #n1_cedsp_project_table
+      [class.n1-skeleton-loading]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)" [attr.aria-busy]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)">
       <button type="button" class="n1-expand-btn" (click)="alternarPantalla(n1_cedsp_project_table)"
         aria-label="Alternar pantalla completa"
         title="Alternar pantalla completa"><mat-icon>fullscreen</mat-icon></button>
-      <app-n1-cedsp-project-table [datos]="matrizProyectos.datos" [cargando]="matrizProyectos.cargando"
+      <div *ngIf="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)" class="n1-skeleton-overlay canvia-tokens canvia-theme-surface" aria-hidden="true">
+        <div class="canvia-skeleton canvia-skeleton--table n1-skeleton-table-content">
+          <span class="canvia-skeleton__block canvia-skeleton__label"></span>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+          <div class="canvia-skeleton__row">
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+            <span class="canvia-skeleton__block"></span>
+          </div>
+        </div>
+      </div>
+      <app-n1-cedsp-project-table [class.n1-skeleton-pending]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error)"
+        [attr.inert]="(cargandoFiltros && !opcionesFiltros) || (matrizProyectos.cargando && !matrizProyectos.error) ? '' : null" [datos]="matrizProyectos.datos" [cargando]="matrizProyectos.cargando"
         [error]="matrizProyectos.error" (reintentar)="reintentarPanel('proyectos')"></app-n1-cedsp-project-table>
     </div>
   </section>
 
   <ng-template #estadoPanel let-panel="panel" let-key="key">
-    <p *ngIf="panel.cargando" class="status-line" role="status"><span class="spinner"></span> Cargando datos...</p>
+    <p *ngIf="panel.cargando" class="n1-skeleton-sr" role="status">Cargando datos...</p>
     <div *ngIf="panel.error" class="error-line" role="alert">{{ panel.error }} <button mat-button type="button"
         (click)="reintentarPanel(key)">Reintentar</button></div>
   </ng-template>

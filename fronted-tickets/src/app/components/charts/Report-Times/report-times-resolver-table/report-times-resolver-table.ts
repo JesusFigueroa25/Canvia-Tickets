@@ -1,16 +1,5 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges
-} from '@angular/core';
-
-import {
-  TicketsReportTimesResolverMatriz
-} from '../../../../models/tickets-report-times';
-import { formatearTiempo } from '../../../../utils/formatear-tiempo';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { TicketsReportTimesResolverMatriz } from '../../../../models/tickets-report-times';
 
 type Metrica = 'horas_totales' | 'acciones' | 'tickets';
 
@@ -265,7 +254,20 @@ export class ReportTimesResolverTable implements OnChanges {
 
   formatearValor(valor: number, segundos: number): string {
     if (this.metrica === 'horas_totales') {
-      return formatearTiempo(segundos, valor);
+      if (segundos == null || !Number.isFinite(segundos) || segundos < 0) {
+        return '—';
+      }
+
+      const total = Math.floor(segundos);
+      const horas = Math.floor(total / 3600);
+      const minutos = Math.floor((total % 3600) / 60);
+      const restantes = total % 60;
+
+      return [
+        horas ? `${horas}h` : '',
+        minutos ? `${minutos}min` : '',
+        restantes ? `${restantes}s` : ''
+      ].filter(Boolean).join(' ') || '0s';
     }
 
     return valor.toLocaleString('es-PE', {

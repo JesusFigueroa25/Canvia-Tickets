@@ -193,6 +193,44 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.cargar();
   }
 
+  /** Presentación del paginador: mismos límites y tamaños del mat-paginator anterior. */
+  get totalPaginas(): number {
+    return Math.ceil((this.datos?.total ?? 0) / this.tamano);
+  }
+
+  get primeraFilaVisible(): number {
+    return this.datos?.items.length ? (this.pagina - 1) * this.tamano + 1 : 0;
+  }
+
+  get ultimaFilaVisible(): number {
+    return this.datos?.items.length ? this.primeraFilaVisible + this.datos.items.length - 1 : 0;
+  }
+
+  cambiarTamano(evento: Event): void {
+    const tamano = Number((evento.target as HTMLSelectElement).value);
+    if (this.cargando || !this.datos || tamano === this.tamano || !this.tamanosPagina.includes(tamano)) return;
+
+    // Conservar la primera fila de la página anterior, igual que MatPaginator.
+    const pageIndex = Math.floor(((this.pagina - 1) * this.tamano) / tamano);
+    this.cambiarPagina({ pageIndex, pageSize: tamano, length: this.datos.total });
+  }
+
+  irPagina(pageIndex: number): void {
+    if (this.cargando || !this.datos || !Number.isInteger(pageIndex) ||
+        pageIndex < 0 || pageIndex >= this.totalPaginas || pageIndex === this.pagina - 1) return;
+
+    this.cambiarPagina({ pageIndex, pageSize: this.tamano, length: this.datos.total });
+  }
+
+  /** Solo se omite una columna si todas las acciones tienen el mismo valor no vacío. */
+  resolutorComun: string | null = null;
+  proyectoComun: string | null = null;
+
+  private valorComun(valores: (string | null | undefined)[]): string | null {
+    const primero = valores[0]?.trim();
+    return primero && valores.every(valor => valor?.trim() === primero) ? primero : null;
+  }
+
   /** Abre el segundo modal sin crear otro componente Angular. */
   async mostrarIntervenciones(ticket: TicketsReportTimesExploradorTicket): Promise<void> {
     // El overlay de MatDialog se encuentra fuera del elemento en pantalla completa.
@@ -211,6 +249,8 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     this.dialogoIntervenciones?.close();
     this.ticketSeleccionado = ticket;
     this.accionSeleccionada = null;
+    this.resolutorComun = this.valorComun(ticket.intervenciones.map(accion => accion.Nombre_Resolutor));
+    this.proyectoComun = this.valorComun(ticket.intervenciones.map(accion => accion.Proyecto));
 
     const referencia = this.matDialog.open(this.modalIntervenciones, {
         panelClass: 'canvia-material-dark',
@@ -319,4 +359,5 @@ export class ReportTimesTicketExplorerDialog implements OnInit, OnDestroy {
     return accion.Report_Time_ID;
   }
 }
+
 

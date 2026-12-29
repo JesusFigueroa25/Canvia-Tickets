@@ -73,44 +73,49 @@
 
   <div class="summary-grid" *ngIf="datos?.resumen as r">
     <div class="summary-item">
-      <span>Tickets distintos</span>
+      <span class="metric-label"><mat-icon aria-hidden="true">confirmation_number</mat-icon> Tickets distintos</span>
       <strong>{{ r.tickets_distintos | number:'1.0-0' }}</strong>
     </div>
     <div class="summary-item">
-      <span>Intervenciones</span>
+      <span>Acciones</span>
       <strong>{{ r.acciones | number:'1.0-0' }}</strong>
     </div>
-    <div class="summary-item">
-      <span>Tiempo total</span>
-      <strong class="summary-hours">{{ formatearTiempo(r.segundos_totales, r.horas_totales) }}</strong>
-      <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(r.segundos_totales) }}</small>
+    <div class="summary-item metric-time">
+      <span class="metric-label"><mat-icon aria-hidden="true">schedule</mat-icon> Tiempo total</span>
+      <strong class="summary-hours" title="Duración en horas:minutos:segundos">{{ formatearDuracion(r.segundos_totales) }}</strong>
+      <small class="time-precise">{{ r.horas_totales | number:'1.2-2' }} h</small>
     </div>
   </div>
 
   <div class="state" *ngIf="cargando" role="status">
-    <mat-icon>hourglass_top</mat-icon> Consultando intervenciones...
+    <mat-icon>hourglass_top</mat-icon> Consultando ...
   </div>
   <div class="state error" *ngIf="!cargando && error" role="alert">
     <mat-icon>error_outline</mat-icon> {{ error }}
     <button type="button" (click)="cargar()">Reintentar</button>
   </div>
 
-  <div class="table-scroll" *ngIf="!error && !cargando && (datos?.items?.length ?? 0) > 0">
+  <div class="table-scroll" *ngIf="!error && !cargando && (datos?.items?.length ?? 0) > 0" tabindex="0" aria-label="Tickets consolidados">
     <table class="ticket-table">
+      <colgroup>
+        <col style="width:7%"><col style="width:8%"><col style="width:16%"><col style="width:11%">
+        <col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:8%">
+        <col style="width:5%"><col style="width:7%"><col style="width:5%"><col style="width:7%">
+      </colgroup>
       <thead>
         <tr>
-          <th>Ticket ID</th>
-          <th>Tipo de ticket</th>
-          <th>Proyecto</th>
-          <th>Resolutor</th>
-          <th>Primera intervención</th>
-          <th>Última intervención</th>
-          <th class="numeric">Segundos acumulados</th>
-          <th class="numeric">Tiempo total</th>
-          <th class="numeric">Acciones</th>
-          <th>Prioridad</th>
-          <th>Estado</th>
-          <th>Detalle</th>
+          <th scope="col">Ticket ID</th>
+          <th scope="col">Tipo de ticket</th>
+          <th scope="col">Proyecto</th>
+          <th scope="col">Resolutor</th>
+          <th scope="col">Primera intervención</th>
+          <th scope="col">Última intervención</th>
+          <th scope="col" class="numeric">Segundos acumulados</th>
+          <th scope="col" class="numeric">Tiempo total</th>
+          <th scope="col" class="numeric">Acciones</th>
+          <th scope="col">Prioridad</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Detalle</th>
         </tr>
       </thead>
       <tbody>
@@ -119,9 +124,9 @@
             <td class="ticket-id">{{ ticket.Ticket_ID }}</td>
             <td>{{ ticket.Ticket_type || 'Sin especificar' }}</td>
             <td class="project" [title]="ticket.Proyecto ?? ''">{{ ticket.Proyecto || 'Sin especificar' }}</td>
-            <td>{{ ticket.Nombre_Resolutor || 'Sin especificar' }}</td>
-            <td>{{ formatearFecha(ticket.primera_intervencion) }}</td>
-            <td>{{ formatearFecha(ticket.ultima_intervencion) }}</td>
+            <td class="resolver" [title]="ticket.Nombre_Resolutor || ''">{{ ticket.Nombre_Resolutor || 'Sin especificar' }}</td>
+            <td class="event-date">{{ formatearFecha(ticket.primera_intervencion) }}</td>
+            <td class="event-date">{{ formatearFecha(ticket.ultima_intervencion) }}</td>
             <td class="numeric">{{ ticket.segundos_totales | number:'1.0-2' }}</td>
             <td class="numeric time-cell">
               <strong class="hours">{{ formatearTiempo(ticket.segundos_totales, ticket.horas_totales) }}</strong>
@@ -129,7 +134,7 @@
             </td>
             <td class="numeric"><span class="chip">{{ ticket.acciones_total }}</span></td>
             <td><span class="chip" [attr.data-canvia-priority]="ticket.Prioridad">{{ ticket.Prioridad || '—' }}</span></td>
-            <td><span class="chip">{{ ticket.Estado || '—' }}</span></td>
+            <td><span class="chip" [attr.data-canvia-state]="ticket.Estado">{{ ticket.Estado || '—' }}</span></td>
             <td>
               <button type="button" class="detail-button" (click)="mostrarIntervenciones(ticket)"
                 [attr.aria-label]="'Detalle del ticket ' + ticket.Ticket_ID" aria-haspopup="dialog">
@@ -148,141 +153,128 @@
     No hay tickets para los filtros seleccionados.
   </div>
 
-  <footer class="explorer-footer">
-    <span>Una fila por Ticket ID. El tiempo incluye todas sus intervenciones filtradas. La paginación se aplica por
-      tickets distintos.</span>
-    <mat-paginator class="canvia-material-dark canvia-tokens canvia-theme-surface" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="pagina - 1" [pageSize]="tamano"
-      [pageSizeOptions]="tamanosPagina" (page)="cambiarPagina($event)" [disabled]="cargando" showFirstLastButtons>
-    </mat-paginator>
+  <footer class="table-footer oc-table-footer" *ngIf="!cargando && !error && datos as d">
+    <span class="pagination-info">Mostrando <strong>{{ primeraFilaVisible }}–{{ ultimaFilaVisible }}</strong> de {{ d.total }}</span>
+    <div class="oc-pagination" role="group" aria-label="Paginación de tickets distintos">
+      <label>Filas por página
+        <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
+          <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === tamano">{{ n }}</option>
+        </select>
+      </label>
+      <button type="button" class="page-button" [disabled]="cargando || pagina <= 1 || !d.total"
+        (click)="irPagina(0)" aria-label="Primera página" title="Primera página"><mat-icon>first_page</mat-icon></button>
+      <button type="button" class="page-button" [disabled]="cargando || pagina <= 1 || !d.total"
+        (click)="irPagina(pagina - 2)" aria-label="Página anterior" title="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+      <span class="page-indicator">{{ d.total ? pagina : 0 }} / {{ totalPaginas }}</span>
+      <button type="button" class="page-button" [disabled]="cargando || !d.total || pagina >= totalPaginas"
+        (click)="irPagina(pagina)" aria-label="Página siguiente" title="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+      <button type="button" class="page-button" [disabled]="cargando || !d.total || pagina >= totalPaginas"
+        (click)="irPagina(totalPaginas - 1)" aria-label="Última página" title="Última página"><mat-icon>last_page</mat-icon></button>
+    </div>
   </footer>
 </section>
 
 
-<!-- Segundo modal: se declara en el mismo componente y no altera el backend. -->
+<!-- Segundo modal en el mismo componente: no se modifica el contrato de datos. -->
 <ng-template #modalIntervenciones>
-  <section *ngIf="ticketSeleccionado as ticket" class="interventions-modal canvia-tokens canvia-theme-surface canvia-material-dark"
+  <section *ngIf="ticketSeleccionado as ticket" class="interventions-modal canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark"
     [attr.aria-label]="'Intervenciones del ticket ' + ticket.Ticket_ID">
 
     <header class="interventions-modal-header">
       <div class="heading">
         <span class="eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET</span>
-        <h2>Intervenciones del ticket {{ ticket.Ticket_ID }}</h2>
-        <p>Acciones registradas en Serviceaide para el ticket, según los filtros aplicados.</p>
+        <h2>{{ ticket.Ticket_ID }}</h2>
+        <p class="detail-context">
+          <span><mat-icon aria-hidden="true">person_outline</mat-icon>{{ resolutorComun || (ticket.intervenciones.length ? 'Resolutores según intervenciones' : (ticket.Nombre_Resolutor || 'Resolutor no disponible')) }}</span>
+          <span><mat-icon aria-hidden="true">calendar_today</mat-icon>{{ periodoLocal ? etiquetaPeriodo(periodoLocal) : 'Todos los meses' }}</span>
+        </p>
       </div>
-      <button type="button" class="icon-button" (click)="cerrarIntervenciones()"
+      <button type="button" class="icon-button" (click)="cerrarIntervenciones()" title="Cerrar"
         aria-label="Cerrar intervenciones"><mat-icon>close</mat-icon></button>
     </header>
 
-    <!-- Metadatos del ticket: provenientes de la última intervención filtrada. -->
-    <section class="ticket-general-info ticket-general-info--compact" *ngIf="informacionTicket as info"
-      aria-label="Información general del ticket">
-
+    <!-- Metadatos de la última intervención filtrada, como en la versión anterior. -->
+    <section class="ticket-info" aria-label="Información general del ticket">
       <div class="ticket-general-topline">
-        <span class="ticket-pill ticket-pill--soft">
-          {{ ticket.Ticket_type || 'Sin tipo' }}
+        <span class="chip">{{ ticket.Ticket_type || 'Sin tipo' }}</span>
+        <span class="chip" [attr.data-canvia-priority]="informacionTicket?.Prioridad || ticket.Prioridad">
+          {{ informacionTicket?.Prioridad || ticket.Prioridad || 'No disponible' }}
         </span>
-
-        <span class="ticket-pill ticket-pill--priority"
-          [attr.data-canvia-priority]="info.Prioridad || ticket.Prioridad">
-          {{ info.Prioridad || ticket.Prioridad || 'No disponible' }}
-        </span>
-
-        <span class="ticket-pill ticket-pill--status">
-          {{ info.Estado || ticket.Estado || 'No disponible' }}
+        <span class="chip" [attr.data-canvia-state]="informacionTicket?.Estado || ticket.Estado">
+          {{ informacionTicket?.Estado || ticket.Estado || 'No disponible' }}
         </span>
       </div>
-
-      <div class="ticket-general-main">
-        <h3 class="ticket-project">
-          {{ ticket.Proyecto || 'Proyecto no disponible' }}
-        </h3>
-
-        <p class="ticket-description">
-          {{ info.Descripcion || 'Descripción no disponible' }}
-        </p>
-      </div>
-
-      <div class="ticket-general-meta">
-        <div class="ticket-meta-line">
-          <span class="ticket-meta-line-label">Grupo resolutor:</span>
-          <span class="ticket-meta-line-value">
-            {{ info.Grupo_Resolutor || 'No disponible' }}
-          </span>
-        </div>
-
-
-        <div class="ticket-meta-line">
-          <span class="ticket-meta-line-label">Categorización:</span>
-          <span class="ticket-meta-line-value">
-            {{ info.Categorizacion_Nivel_3 || 'No disponible' }}
-          </span>
-        </div>
-
-
-        <div class="ticket-meta-line">
-          <span class="ticket-meta-line-label">Motivo:</span>
-          <span class="ticket-meta-line-value">
-            {{ info.Motivo || 'No disponible' }}
-          </span>
-        </div>
-      </div>
+      <h3 class="ticket-project">{{ proyectoComun || (ticket.intervenciones.length ? 'Proyectos según intervenciones' : (ticket.Proyecto || 'Proyecto no disponible')) }}</h3>
+      <p class="ticket-description">{{ informacionTicket?.Descripcion || 'Descripción no disponible' }}</p>
+      <dl class="detail-profile">
+        <div><dt>Grupo resolutor</dt><dd>{{ informacionTicket?.Grupo_Resolutor || 'No disponible' }}</dd></div>
+        <div><dt>Categorización</dt><dd>{{ informacionTicket?.Categorizacion_Nivel_3 || 'No disponible' }}</dd></div>
+        <div><dt>Motivo</dt><dd>{{ informacionTicket?.Motivo || 'No disponible' }}</dd></div>
+      </dl>
     </section>
 
     <div class="interventions-summary">
       <div class="summary-item">
-        <span>Intervenciones</span>
+        <span class="metric-label"><mat-icon aria-hidden="true">layers</mat-icon> Intervenciones</span>
         <strong>{{ ticket.acciones_total | number:'1.0-0' }}</strong>
       </div>
-      <div class="summary-item">
-        <span>Segundos acumulados</span>
-        <strong>{{ ticket.segundos_totales | number:'1.0-0' }}</strong>
-      </div>
-      <div class="summary-item">
-        <span>Tiempo acumulado</span>
-        <strong class="summary-hours">{{ formatearTiempo(ticket.segundos_totales, ticket.horas_totales) }}</strong>
-        <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(ticket.segundos_totales) }}</small>
+      <div class="summary-item metric-time">
+        <span class="metric-label"><mat-icon aria-hidden="true">schedule</mat-icon> Tiempo total</span>
+        <strong class="summary-hours" title="Duración en horas:minutos:segundos">{{ formatearDuracion(ticket.segundos_totales) }}</strong>
+        <small class="time-precise">{{ ticket.horas_totales | number:'1.2-2' }} h</small>
       </div>
     </div>
 
-    <div class="intervention-scroll">
-      <table class="interventions-table">
-        <thead>
-          <tr>
-            <th>ID de acción</th>
-            <th>Inicio</th>
-            <th>Fin</th>
-            <th>Resolutor</th>
-            <th>Proyecto</th>
-            <th class="numeric">Segundos</th>
-            <th class="numeric">Tiempo</th>
-            <th>Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let accion of ticket.intervenciones; trackBy: trackAccion">
-            <td>{{ accion.Report_Time_ID }}</td>
-            <td>{{ formatearFecha(accion.Action_Start_Date) }}</td>
-            <td>{{ formatearFecha(accion.Action_End_Date) }}</td>
-            <td>{{ accion.Nombre_Resolutor || 'Sin especificar' }}</td>
-            <td class="project" [title]="accion.Proyecto ?? ''">{{ accion.Proyecto || 'Sin especificar' }}</td>
-            <td class="numeric">{{ accion.Segundos | number:'1.0-2' }}</td>
-            <td class="numeric time-cell">
-              <strong class="hours">{{ formatearTiempo(accion.Segundos, accion.Horas) }}</strong>
-              <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(accion.Segundos) }}</small>
-            </td>
-            <td>
-              <button type="button" class="detail-button" (click)="alternarDetalle(accion, $event)"
-                [attr.aria-expanded]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID">
-                <mat-icon>subject</mat-icon>
-                {{ accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID ? 'Ocultar' : 'Descripción' }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <section class="detail-history" aria-labelledby="report-times-history-title">
+      <div class="detail-history-heading">
+        <h3 id="report-times-history-title"><mat-icon aria-hidden="true">history</mat-icon> Historial de intervenciones</h3>
+        <span class="chip">{{ ticket.acciones_total | number:'1.0-0' }} {{ ticket.acciones_total === 1 ? 'intervención' : 'intervenciones' }}</span>
+      </div>
+      <p class="history-help" *ngIf="ticket.intervenciones.length">Selecciona una intervención para consultar su descripción.</p>
+      <div class="intervention-scroll" *ngIf="ticket.intervenciones.length; else sinIntervenciones" tabindex="0" aria-label="Intervenciones del ticket">
+        <table class="interventions-table" [class.has-resolver]="!resolutorComun" [class.has-project]="!proyectoComun">
+          <thead>
+            <tr>
+              <th scope="col">ID de acción</th>
+              <th scope="col">Inicio</th>
+              <th scope="col">Fin</th>
+              <th scope="col" *ngIf="!resolutorComun">Resolutor</th>
+              <th scope="col" *ngIf="!proyectoComun">Proyecto</th>
+              <th scope="col" class="numeric">Tiempo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let accion of ticket.intervenciones; trackBy: trackAccion"
+              class="intervention-row" [class.is-selected]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID"
+              (click)="alternarDetalle(accion, $event)">
+              <td>
+                <button type="button" class="action-id-button" (click)="$event.stopPropagation(); alternarDetalle(accion, $event)"
+                  [attr.aria-label]="'Descripción de la intervención ' + accion.Report_Time_ID"
+                  [attr.aria-expanded]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID"
+                  [attr.aria-controls]="accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID ? 'report-times-action-detail' : null"
+                  title="Ver descripción">
+                  <mat-icon aria-hidden="true">{{ accionSeleccionada?.Report_Time_ID === accion.Report_Time_ID ? 'expand_less' : 'expand_more' }}</mat-icon>
+                  {{ accion.Report_Time_ID }}
+                </button>
+              </td>
+              <td class="event-date">{{ formatearFecha(accion.Action_Start_Date) }}</td>
+              <td class="event-date">{{ formatearFecha(accion.Action_End_Date) }}</td>
+              <td class="resolver" *ngIf="!resolutorComun">{{ accion.Nombre_Resolutor || 'Sin especificar' }}</td>
+              <td class="project" *ngIf="!proyectoComun" [title]="accion.Proyecto ?? ''">{{ accion.Proyecto || 'Sin especificar' }}</td>
+              <td class="numeric time-cell">
+                <strong class="hours">{{ formatearTiempo(accion.Segundos, accion.Horas) }}</strong>
+                <small class="time-precise" title="Duración en horas:minutos:segundos">{{ formatearDuracion(accion.Segundos) }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #sinIntervenciones>
+        <div class="empty-state">No hay intervenciones para este ticket.</div>
+      </ng-template>
+    </section>
 
-    <section *ngIf="accionSeleccionada as accion" class="action-detail"
+    <section *ngIf="accionSeleccionada as accion" id="report-times-action-detail" class="action-detail"
       aria-label="Detalle de la intervención seleccionada">
       <div class="action-detail-title">
         <strong>Intervención #{{ accion.Report_Time_ID }} — {{ accion.Ticket_ID }}</strong>
@@ -293,8 +285,8 @@
         <div><span>Fecha de creación del ticket</span><strong>{{ formatearFecha(accion.Fecha_Creacion) }}</strong></div>
         <div><span>Grupo resolutor</span><strong>{{ accion.Grupo_Resolutor || 'No disponible' }}</strong></div>
         <div><span>Categorización</span><strong>{{ accion.Categorizacion_Nivel_3 || 'No disponible' }}</strong></div>
-        <div><span>Prioridad</span><strong>{{ accion.Prioridad || 'No disponible' }}</strong></div>
-        <div><span>Estado</span><strong>{{ accion.Estado || 'No disponible' }}</strong></div>
+        <div><span>Prioridad</span><strong><span class="chip" [attr.data-canvia-priority]="accion.Prioridad">{{ accion.Prioridad || 'No disponible' }}</span></strong></div>
+        <div><span>Estado</span><strong><span class="chip" [attr.data-canvia-state]="accion.Estado">{{ accion.Estado || 'No disponible' }}</span></strong></div>
         <div><span>Motivo</span><strong>{{ accion.Motivo || 'No disponible' }}</strong></div>
       </div>
       <div class="description"><span>Descripción</span>
@@ -303,4 +295,5 @@
     </section>
   </section>
 </ng-template>
+
 
