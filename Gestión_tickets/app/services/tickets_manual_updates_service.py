@@ -352,12 +352,13 @@ def _cargar_evidencias(db, filtros, referencias, catalogo):
 
 def obtener_paralelos_tickets(db: Session, filtros: TicketsParallelFilters,
                               pagina: int, tamano: int, tipo_ticket_local=None,
-                              resolutor_busqueda: str | None = None):
+                              resolutor_busqueda: str | None = None,
+                              ticket_busqueda: str | None = None):
     if pagina < 1 or not 1 <= tamano <= 100:
         raise ValueError("Paginación inválida.")
     catalogo = cargar_catalogo_vigentes()
     vista = _vista(db, filtros, catalogo)
-    filas = adapter.claves_explorador(vista, catalogo, tipo_ticket_local, resolutor_busqueda)
+    filas = adapter.claves_explorador(vista, catalogo, tipo_ticket_local, resolutor_busqueda, ticket_busqueda)
     inicio = (pagina - 1) * tamano
     seleccion = filas[inicio:inicio + tamano]
     referencias = {vista.snapshot.atenciones[k].metadatos.report_time_id:
@@ -448,3 +449,4 @@ def obtener_drilldown_paralelos_resolutores(db: Session, filtros: TicketsParalle
                 periodo_desde=periodo_desde, periodo_hasta=periodo_hasta,
                 metricas=reporte.metricas(v), items=drilldown.completar_pagina(v, filas, evidencias),
                 total=total, pagina=pagina, tamano=tamano)
+

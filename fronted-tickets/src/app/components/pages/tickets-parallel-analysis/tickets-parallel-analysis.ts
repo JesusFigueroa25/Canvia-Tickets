@@ -13,7 +13,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import Chart from 'chart.js/auto';
 import type { Plugin } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
-import { catchError, defer, EMPTY, from, map, mergeMap, Observable, Subscription, tap, timeout, switchMap, concatMap, range, toArray } from 'rxjs';
+import { catchError, defer, EMPTY, from, map, mergeMap, Observable, Subscription, tap, timeout, switchMap, concatMap, range, toArray, timer, finalize } from 'rxjs';
 import {
   TipoTicketParalelo, TicketsParallelDashboardFilters, TicketsParallelFilters,
   TicketsParallelKPI, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
@@ -95,6 +95,8 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   tamanoTickets = 100;
   tipoTicketLocal: TipoTicketParalelo | null = null;
   resolutorBusqueda = '';
+  ticketBusqueda = '';
+  buscandoTicket = false;
   graficoExpandido = false;
   errorPantallaCompleta: string | null = null;
 
@@ -382,7 +384,8 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
         this.paginaTickets,
         this.tamanoTickets,
         this.tipoTicketLocal,
-        this.resolutorBusqueda
+        this.resolutorBusqueda,
+        this.ticketBusqueda
       ),
       d => this.datosTickets = d
     );
@@ -695,9 +698,25 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
 
     this.cargarTickets();
   }
-  private cargarTickets(): void {
+  cambiarTicketBusqueda(valor: string): void {
+    if (this.destruido || !this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
+      (this.estados.tickets.cargando && !this.buscandoTicket)) return;
 
+    // Conservar lo escrito; solo comparar el criterio normalizado para evitar duplicados.
+    const busqueda = valor.slice(0, 20);
+    const anterior = this.ticketBusqueda.trim().toLowerCase();
+    this.ticketBusqueda = busqueda;
+    if (busqueda.trim().toLowerCase() === anterior) return;
+
+    this.paginaTickets = 1;
+    this.cargarTickets(300);
+  }
+
+  private cargarTickets(esperaMs = 0): void {
+
+    // Cancela tanto el debounce pendiente como la petición HTTP anterior.
     this.ticketsSub?.unsubscribe();
+    this.buscandoTicket = esperaMs > 0;
 
     this.cerrarDetalle();
 
@@ -708,18 +727,27 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
       error: null
     };
 
-    this.ticketsSub = this.consulta(
+    const peticion = this.consulta(
       'tickets',
       () => this.service.obtenerParalelosTickets(
         this.filtrosEfectivos,
         this.paginaTickets,
         this.tamanoTickets,
         this.tipoTicketLocal,
-        this.resolutorBusqueda
+        this.resolutorBusqueda,
+        this.ticketBusqueda
       ),
       d => this.datosTickets = d,
       this.version
-    ).subscribe();
+    );
+    const solicitud = esperaMs > 0
+      ? timer(esperaMs).pipe(switchMap(() => peticion))
+      : peticion;
+    this.ticketsSub = solicitud.pipe(finalize(() => {
+      this.buscandoTicket = false;
+      if (!this.destruido) this.cdr.markForCheck();
+    })).subscribe();
+    this.cdr.markForCheck();
   }
   abrirDetalle(ticket: TicketsParallelTicketItem): void {
     this.cerrarDrilldown();
@@ -919,6 +947,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
   }
 }
+
 
 
 

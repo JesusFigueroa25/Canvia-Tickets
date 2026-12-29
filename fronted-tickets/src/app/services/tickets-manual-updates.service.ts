@@ -147,7 +147,8 @@ export class TicketsManualUpdatesService {
         pagina: number = 1,
         tamano: number = 25,
         tipoTicketLocal: TipoTicketParalelo | null = null,
-        resolutorBusqueda: string = ''
+        resolutorBusqueda: string = '',
+        ticketBusqueda: string = ''
     ): Observable<TicketsParallelTicketsOut> {
 
         let params = this.construirPaginacion(
@@ -168,6 +169,10 @@ export class TicketsManualUpdatesService {
                 'resolutor_busqueda',
                 resolutorBusqueda.trim()
             );
+        }
+
+        if (ticketBusqueda.trim()) {
+            params = params.set('ticket_busqueda', ticketBusqueda.trim());
         }
 
         return this.http.get<TicketsParallelTicketsOut>(
@@ -259,3 +264,4 @@ export class TicketsManualUpdatesService {
         return this.http.get<TicketsParallelProjectPage>(`${this.apiUrl}/paralelos-proyectos`, { params });
     }
 }
+
