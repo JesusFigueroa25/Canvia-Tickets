@@ -1,12 +1,15 @@
-<dialog #dialogo class="detail-dialog canvia-table-v3" [class.fullscreen-mode]="pantallaCompleta" [class.dark]="darkMode"
-  aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)" (close)="solicitarCierre()" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
+<dialog #dialogo class="detail-dialog canvia-table-v3" [class.fullscreen-mode]="pantallaCompleta"
+  [class.dark]="darkMode" aria-labelledby="parallel-detail-title" (cancel)="solicitarCierre($event)"
+  (close)="solicitarCierre()" [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode"
+  [class.canvia-theme-surface]="darkMode">
 
   <header class="dialog-header">
     <div class="dialog-heading">
-      <span class="header-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DE TICKETS EN PARALELO</span>
+      <span class="header-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DE TICKETS EN
+        PARALELO</span>
       <h2 id="parallel-detail-title">{{ ticket.ticket_id }}</h2>
     </div>
- 
+
     <div class="dialog-actions">
       <button type="button" class="fullscreen-icon"
         [attr.aria-label]="pantallaCompleta ? 'Restaurar tamaño' : 'Pantalla completa'"
@@ -32,10 +35,22 @@
         <h3 class="ticket-profile-project">{{ t.proyecto || 'Proyecto no disponible' }}</h3>
         <p class="ticket-profile-description-text">{{ t.descripcion || 'Descripción no disponible' }}</p>
         <dl class="ticket-profile-meta">
-          <div><dt>Resolutor</dt><dd>{{ t.resolutor }}</dd></div>
-          <div><dt>ALP</dt><dd>{{ t.alp || 'No disponible' }}</dd></div>
-          <div><dt>Motivo</dt><dd>{{ t.motivo || 'No disponible' }}</dd></div>
-          <div><dt>Fuente</dt><dd>{{ t.fuente_metadatos || 'Report Times' }}</dd></div>
+          <div>
+            <dt>Resolutor</dt>
+            <dd>{{ t.resolutor }}</dd>
+          </div>
+          <div>
+            <dt>ALP</dt>
+            <dd>{{ t.alp || 'No disponible' }}</dd>
+          </div>
+          <div>
+            <dt>Motivo</dt>
+            <dd>{{ t.motivo || 'No disponible' }}</dd>
+          </div>
+          <div>
+            <dt>Fuente</dt>
+            <dd>{{ t.fuente_metadatos || 'Report Times' }}</dd>
+          </div>
         </dl>
       </div>
 
@@ -60,7 +75,7 @@
         </div>
       </div>
     </section>
-  
+
     <div *ngIf="!cargando && error" class="status error" role="alert">
       <span>{{ error }}</span>
       <button type="button" class="outline-btn" (click)="solicitarReintento()">Reintentar</button>
@@ -81,8 +96,8 @@
           {{ mostrarLineaTiempo ? 'Ocultar línea de tiempo' : 'Generar línea de tiempo' }}
         </button>
       </div>
-      <app-parallel-ticket-timeline-chart [darkMode]="darkMode" *ngIf="mostrarLineaTiempo" id="parallel-timeline-content"
-        [datos]="detalleLinea">
+      <app-parallel-ticket-timeline-chart [darkMode]="darkMode" *ngIf="mostrarLineaTiempo"
+        id="parallel-timeline-content" [datos]="detalleLinea">
       </app-parallel-ticket-timeline-chart>
     </section>
 
@@ -94,7 +109,8 @@
         <span class="relations-count">{{ respuesta.coincidencias.length }} intervalos</span>
       </div>
       <p class="section-description">
-        Cada fila representa un cruce entre dos tickets distintos del mismo resolutor. Las tareas son tickets independientes.
+        Cada fila representa un cruce entre dos tickets distintos del mismo resolutor. Las tareas son tickets
+        independientes.
       </p>
 
       <div class="status empty" *ngIf="respuesta.coincidencias.length === 0">
@@ -110,7 +126,6 @@
               <th scope="col">Tipo</th>
               <th scope="col">Duración</th>
               <th scope="col">Proyecto / ALP</th>
-              <th scope="col">Prioridad</th>
               <th scope="col">Detalle</th>
             </tr>
           </thead>
@@ -126,9 +141,6 @@
                   {{ c.proyecto_relacionado || 'Sin especificar' }}
                   <small *ngIf="c.alp_relacionado">ALP: {{ c.alp_relacionado }}</small>
                 </td>
-                <td><span [attr.data-canvia-priority]="c.prioridad_relacionada || null">
-                    {{ c.prioridad_relacionada || '—' }}
-                  </span></td>
                 <td><button type="button" class="related-detail-button" (click)="abrirRelacionado(c)"
                     [attr.aria-label]="'Ver detalle de ' + c.ticket_relacionado">
                     <mat-icon aria-hidden="true">visibility</mat-icon> Ver detalle
@@ -155,27 +167,45 @@
   <ng-container *ngIf="cruceSeleccionado as c">
     <header class="dialog-header">
       <div class="dialog-heading">
-        <span class="header-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET RELACIONADO</span>
+        <span class="header-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET
+          RELACIONADO</span>
         <h2 id="related-detail-title">{{ c.ticket_relacionado }}</h2>
-        <p class="related-context">Ticket base: {{ ticketVisible.ticket_id }} · Periodo: {{ filtrosGlobales?.desde }} al {{ filtrosGlobales?.hasta }}</p>
+        <p class="related-context">Ticket base: {{ ticketVisible.ticket_id }} · Periodo: {{ filtrosGlobales?.desde }} al
+          {{ filtrosGlobales?.hasta }}</p>
       </div>
-      <button type="button" class="close-icon" aria-label="Cerrar detalle del ticket relacionado"
-        title="Cerrar detalle" (click)="cerrarRelacionado()" autofocus><mat-icon>close</mat-icon></button>
+      <button type="button" class="close-icon" aria-label="Cerrar detalle del ticket relacionado" title="Cerrar detalle"
+        (click)="cerrarRelacionado()" autofocus><mat-icon>close</mat-icon></button>
     </header>
     <div class="dialog-body" [attr.aria-busy]="cargandoRelacionado">
       <section class="ticket-profile" aria-label="Información del ticket relacionado">
         <div class="ticket-profile-badges">
           <span class="ticket-profile-kind">{{ nombreTipo(c.tipo_relacionado) }}</span>
-          <span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada || 'Sin prioridad' }}</span>
+          <span [attr.data-canvia-priority]="c.prioridad_relacionada || null">{{ c.prioridad_relacionada || 'Sin
+            prioridad' }}</span>
         </div>
         <h3 class="ticket-profile-project">{{ c.proyecto_relacionado || 'Proyecto no disponible' }}</h3>
         <p class="ticket-profile-description-text">{{ c.descripcion_relacionada || 'Descripción no disponible' }}</p>
         <dl class="related-meta">
-          <div><dt>Resolutor</dt><dd>{{ c.resolutor }}</dd></div>
-          <div><dt>ALP</dt><dd>{{ c.alp_relacionado || 'No disponible' }}</dd></div>
-          <div><dt>Estado</dt><dd>{{ detalleRelacionado?.estado || (cargandoRelacionado ? 'Cargando…' : 'No disponible') }}</dd></div>
-          <div><dt>Motivo</dt><dd>{{ c.motivo_relacionado || 'No disponible' }}</dd></div>
-          <div><dt>Fuente</dt><dd>{{ c.fuente_metadatos || 'Report Times' }}</dd></div>
+          <div>
+            <dt>Resolutor</dt>
+            <dd>{{ c.resolutor }}</dd>
+          </div>
+          <div>
+            <dt>ALP</dt>
+            <dd>{{ c.alp_relacionado || 'No disponible' }}</dd>
+          </div>
+          <div>
+            <dt>Estado</dt>
+            <dd>{{ detalleRelacionado?.estado || (cargandoRelacionado ? 'Cargando…' : 'No disponible') }}</dd>
+          </div>
+          <div>
+            <dt>Motivo</dt>
+            <dd>{{ c.motivo_relacionado || 'No disponible' }}</dd>
+          </div>
+          <div>
+            <dt>Fuente</dt>
+            <dd>{{ c.fuente_metadatos || 'Report Times' }}</dd>
+          </div>
         </dl>
       </section>
 
@@ -191,15 +221,28 @@
         </div>
       </div>
       <p class="related-note" *ngIf="detalleRelacionado?.ampliado">
-        El ticket relacionado queda fuera de los filtros de selección. Sus indicadores y acciones se consultan sin proyecto, prioridad ni motivo; se conservan el rango, el grupo, los tipos y el resolutor. El cruce mostrado no cambia.
+        El ticket relacionado queda fuera de los filtros de selección. Sus indicadores y acciones se consultan sin
+        proyecto, prioridad ni motivo; se conservan el rango, el grupo, los tipos y el resolutor. El cruce mostrado no
+        cambia.
       </p>
 
       <section class="related-section" aria-label="Cruce seleccionado">
-        <div class="section-heading"><h3><mat-icon aria-hidden="true">swap_horiz</mat-icon> Cruce seleccionado</h3></div>
+        <div class="section-heading">
+          <h3><mat-icon aria-hidden="true">swap_horiz</mat-icon> Cruce seleccionado</h3>
+        </div>
         <dl class="related-cross">
-          <div><dt>Inicio paralelo</dt><dd>{{ formatearFecha(c.inicio_paralelo) }}</dd></div>
-          <div><dt>Fin paralelo</dt><dd>{{ formatearFecha(c.fin_paralelo) }}</dd></div>
-          <div><dt>Duración del cruce</dt><dd>{{ formatearDuracion(c.segundos_paralelo) }}</dd></div>
+          <div>
+            <dt>Inicio paralelo</dt>
+            <dd>{{ formatearFecha(c.inicio_paralelo) }}</dd>
+          </div>
+          <div>
+            <dt>Fin paralelo</dt>
+            <dd>{{ formatearFecha(c.fin_paralelo) }}</dd>
+          </div>
+          <div>
+            <dt>Duración del cruce</dt>
+            <dd>{{ formatearDuracion(c.segundos_paralelo) }}</dd>
+          </div>
         </dl>
       </section>
 
@@ -217,10 +260,14 @@
           <p class="section-description">En verde: acciones involucradas en el cruce seleccionado.</p>
           <div class="table-scroll related-actions-scroll" tabindex="0" aria-label="Tabla de acciones originales">
             <table class="related-actions-table">
-              <thead><tr>
-                <th scope="col">Report Time ID</th><th scope="col">Inicio de acción original</th>
-                <th scope="col">Fin de acción original</th><th scope="col">Duración original</th>
-              </tr></thead>
+              <thead>
+                <tr>
+                  <th scope="col">Report Time ID</th>
+                  <th scope="col">Inicio de acción original</th>
+                  <th scope="col">Fin de acción original</th>
+                  <th scope="col">Duración original</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr *ngFor="let a of d.acciones" [class.action-coincident]="d.idsCruce.has(a.report_time_id)">
                   <td>{{ a.report_time_id }}<small *ngIf="d.idsCruce.has(a.report_time_id)">En este cruce</small></td>
@@ -236,4 +283,3 @@
     </div>
   </ng-container>
 </dialog>
-
