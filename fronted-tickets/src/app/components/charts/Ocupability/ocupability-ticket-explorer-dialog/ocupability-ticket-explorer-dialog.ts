@@ -138,7 +138,7 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
       this.cerrarDetalle(); this.ticketSeleccionado = ticket;
       const ref = this.matDialog.open(this.modalIntervenciones, {
         panelClass: 'canvia-material-dark',
-        width: '1450px', maxWidth: '96vw', maxHeight: '94dvh', autoFocus: 'first-tabbable', restoreFocus: true,
+        width: '1100px', maxWidth: '96vw', maxHeight: '94dvh', autoFocus: 'first-tabbable', restoreFocus: true,
         ariaLabel: `Intervenciones del ticket ${ticket.Ticket_ID}`
       });
       this.dialogoIntervenciones = ref;

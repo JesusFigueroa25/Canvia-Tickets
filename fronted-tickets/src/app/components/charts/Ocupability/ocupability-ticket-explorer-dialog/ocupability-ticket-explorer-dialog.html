@@ -1,10 +1,10 @@
-<section #visor class="explorer-dialog canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark" [attr.aria-busy]="cargando"
-  aria-label="Explorador de ocupabilidad diaria">
+<section #visor class="explorer-dialog canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark"
+  [attr.aria-busy]="cargando" aria-label="Explorador de ocupabilidad diaria">
   <header class="explorer-header">
     <div class="heading">
       <span class="eyebrow"><mat-icon>fact_check</mat-icon> OCUPABILIDAD POR RESOLUTOR</span>
       <h2>Explorador de tickets de Ocupabilidad</h2>
-      <p>Intervenciones efectivas de la celda seleccionada, incluidas las regularizaciones manuales.</p>
+      <p>Acciones de la celda seleccionada, incluidas las regularizaciones manuales.</p>
     </div>
     <div class="header-buttons">
       <button type="button" class="icon-button" (click)="alternarPantallaCompleta()"
@@ -29,7 +29,7 @@
       </div>
     </form>
   </div>
-  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando intervenciones...
+  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando acciones...
   </div>
   <div class="state error" *ngIf="!cargando && error" role="alert">{{ error }} <button type="button"
       class="clear-button" (click)="cargar()">Reintentar</button></div>
@@ -39,7 +39,7 @@
     <div class="summary-grid">
       <div class="summary-item"><span>Tickets distintos</span><strong>{{ numero(d.resumen.tickets_distintos) }}</strong>
       </div>
-      <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(d.resumen.intervenciones) }}</strong></div>
+      <div class="summary-item"><span>Acciones</span><strong>{{ numero(d.resumen.intervenciones) }}</strong></div>
       <div class="summary-item"><span>Tiempo total</span><strong class="summary-hours">{{ horas(d.resumen.horas_totales)
           }}</strong><small>{{ duracion(d.resumen.segundos_totales) }}</small></div>
     </div>
@@ -54,9 +54,9 @@
             <th scope="col">Tipo de ticket</th>
             <th scope="col">Proyecto</th>
             <th scope="col">Origen</th>
-            <th scope="col" title="Primera fecha de registro efectiva">Primera intervención</th>
-            <th scope="col" title="Última fecha de registro; no es necesariamente el fin de la acción">Última
-              intervención</th>
+            <th scope="col" title="Primera y última fecha de registro de las intervenciones">
+              Registro de intervenciones
+            </th>
             <th scope="col" class="numeric">Segundos acumulados</th>
             <th scope="col" class="numeric">Tiempo total</th>
             <th scope="col" class="numeric">Acciones</th>
@@ -78,8 +78,14 @@
                 </span>
               </div>
             </td>
-            <td>{{ fecha(t.primera_intervencion) }}</td>
-            <td>{{ fecha(t.ultima_intervencion) }}</td>
+            <td>
+              <div>{{ fecha(t.primera_intervencion) }}</div>
+
+              <div *ngIf="t.ultima_intervencion &&
+              t.ultima_intervencion !== t.primera_intervencion">
+                {{ fecha(t.ultima_intervencion) }}
+              </div>
+            </td>
             <td class="numeric">{{ numero(t.segundos_totales) }}</td>
             <td class="numeric time-cell"><strong>{{ horas(t.horas_totales) }}</strong><small>{{
                 duracion(t.segundos_totales) }}</small></td>
@@ -97,107 +103,122 @@
       <div class="empty-state"><mat-icon>search_off</mat-icon> No hay tickets para los filtros seleccionados.</div>
     </ng-template>
     <footer class="table-footer oc-table-footer" *ngIf="d.total > 0">
-      <span class="pagination-info">Mostrando <strong>{{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}</strong> de {{ d.total }}</span>
+      <span class="pagination-info">Mostrando <strong>{{ d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{
+          d.items.length ? (d.pagina - 1) * d.tamano + d.items.length : 0 }}</strong> de {{ d.total }}</span>
       <div class="oc-pagination">
         <label>Filas por página
           <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
             <option *ngFor="let n of tamanosPagina" [value]="n" [selected]="n === d.tamano">{{ n }}</option>
           </select>
         </label>
-        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1" (click)="irPagina(0)"
+          aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || d.pagina <= 1"
+          (click)="irPagina(d.pagina - 2)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
         <span class="page-indicator">{{ d.total ? d.pagina : 0 }} / {{ d.total_paginas }}</span>
-        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas" (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
-        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas" (click)="irPagina(d.total_paginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas"
+          (click)="irPagina(d.pagina)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" class="page-button" [disabled]="cargando || !d.total || d.pagina >= d.total_paginas"
+          (click)="irPagina(d.total_paginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
       </div>
     </footer>
   </ng-container>
 </section>
 
 <ng-template #modalIntervenciones>
-  <section class="interventions-modal canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark" *ngIf="ticketSeleccionado as t">
+  <section class="interventions-modal canvia-table-v3 canvia-tokens canvia-theme-surface canvia-material-dark"
+    *ngIf="ticketSeleccionado as t">
     <header class="explorer-header">
-      <div class="heading"><span class="eyebrow"><mat-icon>receipt_long</mat-icon> DETALLE DEL TICKET</span>
-        <h2>Intervenciones del ticket {{ t.Ticket_ID }}</h2>
-        <p>{{ contexto.resolutor }} · Día efectivo: {{ fecha(contexto.dia) }}</p>
+      <div class="heading">
+        <span class="eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET</span>
+        <h2>{{ t.Ticket_ID }}</h2>
+        <p class="detail-context">
+          <span><mat-icon aria-hidden="true">person_outline</mat-icon>{{ contexto.resolutor }}</span>
+          <span><mat-icon aria-hidden="true">calendar_today</mat-icon>Día efectivo: {{ fecha(contexto.dia) }}</span>
+        </p>
       </div>
-      <button type="button" class="icon-button" (click)="cerrarIntervenciones()"
-        aria-label="Cerrar intervenciones"><mat-icon>close</mat-icon></button>
+      <button type="button" class="icon-button" (click)="cerrarIntervenciones()" aria-label="Cerrar intervenciones"
+        title="Cerrar"><mat-icon>close</mat-icon></button>
     </header>
     <div class="detail-overview">
-      <section class="ticket-info" *ngIf="informacionTicket as info">
-        <div class="meta"><span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span><span class="chip"
-            [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad }}</span><span class="chip"
-            [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span></div>
-        <strong>{{ t.Proyecto }}</strong>
-        <p>{{ info.Descripcion || 'Sin descripción del ticket' }}</p>
-        <p>Grupo resolutor: {{ info.Grupo_Resolutor || '—' }}</p>
+      <section class="ticket-info">
+        <div class="meta">
+          <span class="chip">{{ t.Ticket_type || 'Sin tipo' }}</span>
+          <span class="chip" [attr.data-canvia-priority]="t.Prioridad">{{ t.Prioridad || 'Sin prioridad' }}</span>
+          <span class="chip" [attr.data-canvia-state]="t.Estado">{{ t.Estado || '—' }}</span>
+        </div>
+        <h3 class="detail-project">{{ t.Proyecto || 'Sin especificar' }}</h3>
+        <p>{{ informacionTicket?.Descripcion || 'Sin descripción del ticket' }}</p>
+        <dl class="detail-profile">
+          <div>
+            <dt>Grupo resolutor</dt>
+            <dd>{{ informacionTicket?.Grupo_Resolutor || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Día efectivo de ocupabilidad</dt>
+            <dd>{{ fecha(contexto.dia) }}</dd>
+          </div>
+        </dl>
       </section>
       <div class="summary-grid detail-summary">
-        <div class="summary-item"><span>Intervenciones</span><strong>{{ numero(t.acciones_total) }}</strong></div>
-        <div class="summary-item"><span>Tiempo Total</span><strong class="summary-hours">{{ horas(t.horas_totales) }}</strong>
-          <small>{{ duracionHHMMSS(t.segundos_totales) }}<ng-container *ngIf="duracionHHMMSS(t.segundos_totales) !== '—'"> horas</ng-container></small>
+        <div class="summary-item">
+          <span class="detail-metric-label"><mat-icon aria-hidden="true">layers</mat-icon> Acciones</span>
+          <strong>{{ numero(t.acciones_total) }}</strong>
+          <small>Acciones efectivas</small>
+        </div>
+        <div class="summary-item detail-metric-time">
+          <span class="detail-metric-label"><mat-icon aria-hidden="true">schedule</mat-icon> Tiempo total</span>
+          <strong>{{ duracionHHMMSS(t.segundos_totales) }}</strong>
+          <small>{{ horas(t.horas_totales) }}<ng-container *ngIf="horas(t.horas_totales) !== '—'">
+              acumuladas</ng-container></small>
         </div>
       </div>
     </div>
-    <div class="table-scroll intervention-scroll" tabindex="0" aria-label="Intervenciones efectivas">
-      <table class="interventions-table">
-        <thead>
-          <tr>
-            <th scope="col">ID evento</th>
-            <th scope="col">Origen</th>
-            <th scope="col">Día efectivo</th>
-            <th scope="col">Inicio automático</th>
-            <th scope="col">Fin automático</th>
-            <th scope="col">Registro manual</th>
-            <th scope="col" class="numeric">Segundos efectivos</th>
-            <th scope="col" class="numeric">Tiempo</th>
-            <th scope="col">Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let a of t.intervenciones; trackBy: trackAccion">
-            <td>{{ a.Evento_ID }}</td>
-            <td><span class="chip" [class.manual]="a.Fuente === 'MANUAL_UPDATES'">{{ origen(a) }}</span></td>
-            <td>{{ fecha(a.Dia) }}</td>
-            <td>{{ a.Fuente === 'REPORT_TIMES' ? fecha(a.Fecha_Registro) : '—' }}</td>
-            <td>{{ fecha(a.Fin_Accion_Registrado) }}</td>
-            <td>{{ fecha(a.Fecha_Registro_Manual) }}</td>
-            <td class="numeric">{{ numero(a.Segundos) }}</td>
-            <td class="numeric time-cell"><strong>{{ horasDesdeSegundos(a.Segundos) }}</strong><small>{{
-                duracion(a.Segundos) }}</small></td>
-            <td><button type="button" class="detail-button" (click)="alternarAccion(a)"
-                [attr.aria-expanded]="accionSeleccionada === a"><mat-icon>subject</mat-icon>{{ accionSeleccionada === a
-                ? 'Ocultar' : 'Descripción' }}</button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <section *ngIf="accionSeleccionada as a" class="action-detail" aria-label="Información de la intervención">
-      <div class="action-title"><strong>{{ origen(a) }} · Evento {{ a.Evento_ID }}</strong><button class="icon-button"
-          type="button" (click)="accionSeleccionada = null"
-          aria-label="Cerrar descripción"><mat-icon>close</mat-icon></button></div>
-      <div class="extra-fields">
-        <div><span>Grupo resolutor</span><strong>{{ a.Grupo_Resolutor || '—' }}</strong></div>
-        <div><span>Prioridad</span><strong>{{ a.Prioridad }}</strong></div>
-        <div><span>Estado</span><strong>{{ a.Estado || '—' }}</strong></div>
-        <div><span>Report Time ID de referencia</span><strong>{{ a.Report_Time_ID_Referencia ?? '—' }}</strong></div>
-        <div><span>Actualización ID</span><strong>{{ a.Actualizacion_ID ?? '—' }}</strong></div>
-        <div><span>Tiempo automático original (s)</span><strong>{{ numero(a.Segundos_Automaticos_Originales) }}</strong>
-        </div>
-        <div><span>Tiempo manual original (min)</span><strong>{{ numero(a.Minutos_Manual_Original) }}</strong></div>
-        <ng-container *ngIf="a.Tipo_Evento === 'MANUAL_REGULARIZADA'">
-          <div><span>Inicio automático de referencia</span><strong>{{ fecha(a.Inicio_Automatico_Referencia) }}</strong>
-          </div>
-          <div><span>Fin automático de referencia</span><strong>{{ fecha(a.Fin_Automatico_Referencia) }}</strong></div>
-        </ng-container>
+    <section class="detail-history" aria-labelledby="oc-effective-history-title">
+      <div class="detail-history-heading">
+        <h3 id="oc-effective-history-title"><mat-icon aria-hidden="true">history</mat-icon> Historial de acciones</h3>
+        <span>{{ numero(t.acciones_total) }} {{ t.acciones_total === 1 ? 'acción' : 'acciones' }}</span>
       </div>
-      <div class="description"><span>Descripción del ticket</span>
-        <p>{{ a.Descripcion || 'No disponible' }}</p>
+      <div class="table-scroll intervention-scroll" tabindex="0" aria-label="Intervenciones efectivas"
+        *ngIf="t.intervenciones.length; else sinIntervenciones">
+        <table class="interventions-table">
+          <thead>
+            <tr>
+              <th scope="col">ID evento</th>
+              <th scope="col">Origen</th>
+              <th scope="col">Inicio automático</th>
+              <th scope="col">Fin automático</th>
+              <th scope="col">Registro manual</th>
+              <th scope="col" class="numeric">Tiempo efectivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of t.intervenciones; trackBy: trackAccion">
+              <td>{{ a.Evento_ID }}</td>
+              <td>
+                <span class="chip" [class.manual]="a.Fuente === 'MANUAL_UPDATES'">
+                  {{ origen(a) }}
+                </span>
+              </td>
+              <td class="event-date">{{ a.Fuente === 'REPORT_TIMES' ? fecha(a.Fecha_Registro) : '—' }}</td>
+              <td class="event-date">{{ fecha(a.Fin_Accion_Registrado) }}</td>
+              <td class="event-date">{{ fecha(a.Fecha_Registro_Manual) }}</td>
+              <td class="numeric time-cell" [title]="numero(a.Segundos) + ' segundos efectivos'">
+                <strong>{{ duracion(a.Segundos) }}</strong>
+                <small>{{ horasDesdeSegundos(a.Segundos) }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div class="description" *ngIf="a.Fuente === 'MANUAL_UPDATES'"><span>Registro de trabajo manual</span>
-        <p>{{ a.Descripcion_Manual || 'No disponible' }}</p>
-      </div>
+      <ng-template #sinIntervenciones>
+        <div class="empty-state">No hay acciones efectivas para este ticket.</div>
+      </ng-template>
     </section>
+    <p class="help detail-note">
+      <mat-icon aria-hidden="true">info_outline</mat-icon>
+      <span>Los tiempos efectivos consideran las acciones automáticas, manuales y regularizadas del día
+        seleccionado.</span>
+    </p>
   </section>
 </ng-template>
