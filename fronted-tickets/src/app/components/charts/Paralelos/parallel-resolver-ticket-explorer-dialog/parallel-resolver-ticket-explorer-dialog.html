@@ -1,5 +1,6 @@
 <dialog #dialogo class="explorer-dialog" [class.dark]="darkMode" [class.expanded]="expandido"
-  aria-labelledby="resolver-drill-title" (cancel)="cerrarModal($event)" (close)="cerrarModal()">
+  [class.timeline-fullscreen]="lineaTiempoExpandida"
+  aria-labelledby="resolver-drill-title" (cancel)="cancelarModal($event)" (close)="cerrarModal()">
   <header class="explorer-header">
     <div class="heading">
       <div class="eyebrow"><mat-icon aria-hidden="true">table_view</mat-icon> TICKETS PARALELOS POR RESOLUTOR</div>
@@ -87,12 +88,8 @@
       <section *ngIf="mostrarLineaTiempo" class="cell-timeline-section" [attr.aria-busy]="cargandoLineaTiempo">
 
         <div *ngIf="cargandoLineaTiempo" class="state" role="status">
-
           <mat-icon>hourglass_top</mat-icon>
-
-          Recuperando las intervenciones originales
-          de todos los tickets de la celda...
-
+          Recuperando las acciones de todos los tickets de la celda...
         </div>
 
         <div *ngIf="!cargandoLineaTiempo && errorLineaTiempo" class="state error" role="alert">
@@ -110,7 +107,7 @@
         <ng-container *ngIf="!cargandoLineaTiempo && !errorLineaTiempo">
 
           <app-parallel-ticket-timeline-chart *ngIf="datosLineaTiempo as evidencia" [datosCelda]="evidencia"
-            [darkMode]="darkMode">
+            [darkMode]="darkMode" [(pantallaCompleta)]="lineaTiempoExpandida">
 
           </app-parallel-ticket-timeline-chart>
 

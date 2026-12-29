@@ -57,12 +57,17 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
   private foco: HTMLElement | null = null;
 
   mostrarLineaTiempo = false;
+  lineaTiempoExpandida = false;
   cargandoLineaTiempo = false;
   errorLineaTiempo: string | null = null;
   datosLineaTiempo: TicketsParallelDetailOut[] | null = null;
   private lineaTiempoSub?: Subscription;
 
   ngOnChanges(c: SimpleChanges): void {
+    if (this.cargando || this.error || !this.datos) {
+      this.lineaTiempoExpandida = false;
+    }
+
     if (
       c['consulta'] ||
       c['datos'] ||
@@ -109,6 +114,15 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
     this.cerrarDetalle();
     if (this.dialogo?.nativeElement.open) this.dialogo.nativeElement.close();
     if (this.foco?.isConnected) this.foco.focus({ preventScroll: true });
+  }
+
+  cancelarModal(e: Event): void {
+    if (this.lineaTiempoExpandida) {
+      e.preventDefault();
+      this.lineaTiempoExpandida = false;
+      return;
+    }
+    this.cerrarModal(e);
   }
 
   cerrarModal(e?: Event): void {
@@ -485,6 +499,7 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
   alternarLineaTiempo(): void {
 
     if (this.mostrarLineaTiempo) {
+      this.lineaTiempoExpandida = false;
       this.mostrarLineaTiempo = false;
       return;
     }
@@ -514,6 +529,7 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
 
     this.lineaTiempoSub?.unsubscribe();
 
+    this.lineaTiempoExpandida = false;
     this.cargandoLineaTiempo = true;
     this.errorLineaTiempo = null;
     this.datosLineaTiempo = null;
@@ -628,6 +644,7 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
     this.lineaTiempoSub?.unsubscribe();
     this.lineaTiempoSub = undefined;
 
+    this.lineaTiempoExpandida = false;
     this.mostrarLineaTiempo = false;
     this.cargandoLineaTiempo = false;
     this.errorLineaTiempo = null;
@@ -637,3 +654,4 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
 
 
 }
+

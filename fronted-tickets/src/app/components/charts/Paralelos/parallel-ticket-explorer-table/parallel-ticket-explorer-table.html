@@ -1,4 +1,5 @@
-<article class="table-card canvia-table-v3" #tablaFs [class.canvia-shared-theme]="darkMode" [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
+<article class="table-card canvia-table-v3" #tablaFs [class.canvia-shared-theme]="darkMode"
+  [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
 
   <!-- PANTALLA COMPLETA -->
   <button type="button" class="fullscreen-button" (click)="alternarPantallaCompleta()"
@@ -14,59 +15,40 @@
   <header class="table-header">
 
 
-    <label class="type-control">
-      Tipo de ticket
-
-      <select [value]="tipo ?? ''" [disabled]="controlesDeshabilitados" (change)="cambiarTipo($event)">
-
-        <option value="">Todos los tipos</option>
-        <option value="Incident">Incidentes</option>
-        <option value="Service Request">Requerimientos</option>
-        <option value="Task Ticket">Tareas</option>
-
-      </select>
-
-    </label>
+    <div class="explorer-filter-end">
+      <label class="type-control">
+        Tipo de ticket
+        <select [value]="tipo ?? ''" [disabled]="controlesDeshabilitados" (change)="cambiarTipo($event)">
+          <option value="">Todos los tipos</option>
+          <option value="Incident">Incidentes</option>
+          <option value="Service Request">Requerimientos</option>
+          <option value="Task Ticket">Tareas</option>
+        </select>
+      </label>
+      <button type="button" class="clear-filter-button explorer-clear"
+        *ngIf="busquedaResolutorPendiente || busquedaTicket || tipo" [disabled]="busquedaTicketDeshabilitada"
+        (click)="limpiarFiltros.emit()">
+        <mat-icon>close</mat-icon>Limpiar
+      </button>
+    </div>
 
     <!-- BUSCADORES -->
     <div class="local-search-toolbar">
-
-      <!-- BUSCADOR DE RESOLUTOR -->
+      
+      <!-- BUSCADOR REMOTO DE RESOLUTOR -->
       <div class="resolver-search">
-
-        <label for="buscar-resolutor-paralelo">
-          Buscar resolutor
-        </label>
-
-        <div class="resolver-search-actions">
-
-          <div class="resolver-search-input">
-
-            <mat-icon>search</mat-icon>
-
-            <input id="buscar-resolutor-paralelo" type="text" placeholder="Nombre del resolutor..." autocomplete="off"
-              maxlength="300" [value]="busquedaResolutorPendiente" [disabled]="controlesDeshabilitados"
-              (input)="buscarResolutor($event)" (keydown.enter)="$event.preventDefault(); confirmarBusquedaResolutor()">
-
-            <button *ngIf="busquedaResolutorPendiente || busquedaResolutor" type="button"
-              title="Limpiar búsqueda y restablecer tabla" aria-label="Limpiar búsqueda y restablecer tabla"
-              [disabled]="controlesDeshabilitados" (click)="limpiarBusquedaResolutor()">
-
-              <mat-icon>close</mat-icon>
-
-            </button>
-
-          </div>
-
-          <button type="button" class="apply-filter-button" [disabled]="controlesDeshabilitados ||
-            busquedaResolutorPendiente.trim() === busquedaResolutor" (click)="confirmarBusquedaResolutor()">
-
-            Buscar
-
+        <label for="buscar-resolutor-paralelo">Buscar resolutor</label>
+        <div class="resolver-search-input">
+          <mat-icon>search</mat-icon>
+          <input id="buscar-resolutor-paralelo" type="text" placeholder="Nombre del resolutor..." autocomplete="off"
+            maxlength="300" [value]="busquedaResolutorPendiente" [disabled]="busquedaTicketDeshabilitada"
+            (input)="buscarResolutor($event)">
+          <button *ngIf="busquedaResolutorPendiente" type="button" title="Limpiar búsqueda de resolutor"
+            aria-label="Limpiar búsqueda de resolutor" [disabled]="busquedaTicketDeshabilitada"
+            (click)="limpiarBusquedaResolutor()">
+            <mat-icon>close</mat-icon>
           </button>
-
         </div>
-
       </div>
 
       <!-- BUSCADOR REMOTO DE TICKET -->
@@ -84,7 +66,8 @@
             [value]="busquedaTicket" [disabled]="busquedaTicketDeshabilitada" (input)="buscarTicket($event)">
 
           <button *ngIf="busquedaTicket" type="button" title="Limpiar búsqueda de ticket"
-            aria-label="Limpiar búsqueda de ticket" [disabled]="busquedaTicketDeshabilitada" (click)="limpiarBusquedaTicket()">
+            aria-label="Limpiar búsqueda de ticket" [disabled]="busquedaTicketDeshabilitada"
+            (click)="limpiarBusquedaTicket()">
 
             <mat-icon>close</mat-icon>
 
@@ -388,4 +371,3 @@
   <ng-content></ng-content>
 
 </article>
-

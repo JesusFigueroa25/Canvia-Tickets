@@ -374,7 +374,7 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-parallel-ticket-explorer-table [darkMode]="darkMode" [datos]="datosTickets"
+      </div><app-parallel-ticket-explorer-table (limpiarFiltros)="limpiarFiltrosExplorador()" [darkMode]="darkMode" [datos]="datosTickets"
         [cargando]="estados.tickets.cargando" [error]="estados.tickets.error" [tipo]="tipoTicketLocal"
         [pagina]="paginaTickets" [tamano]="tamanoTickets" [busquedaResolutor]="resolutorBusqueda"
         [busquedaTicket]="ticketBusqueda" [buscandoTicket]="buscandoTicket"

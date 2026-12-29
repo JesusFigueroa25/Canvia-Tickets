@@ -685,19 +685,30 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.tipoTicketLocal = tipo; this.paginaTickets = 1; this.cargarTickets();
   }
   cambiarResolutorBusqueda(valor: string): void {
-    const busqueda = valor.trim();
+    if (this.destruido || !this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
+      (this.estados.tickets.cargando && !this.buscandoTicket)) return;
 
-    if (
-      this.estados.tickets.cargando ||
-      !this.filtrosEfectivos.desde ||
-      busqueda === this.resolutorBusqueda
-    ) return;
-
+    const busqueda = valor.slice(0, 300);
+    const anterior = this.resolutorBusqueda.trim().toLowerCase();
     this.resolutorBusqueda = busqueda;
-    this.paginaTickets = 1;
+    if (busqueda.trim().toLowerCase() === anterior) return;
 
+    this.paginaTickets = 1;
+    this.cargarTickets(300);
+  }
+
+  limpiarFiltrosExplorador(): void {
+    if (this.destruido || !this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
+      (this.estados.tickets.cargando && !this.buscandoTicket)) return;
+
+    this.resolutorBusqueda = '';
+    this.ticketBusqueda = '';
+    this.tipoTicketLocal = null;
+    this.paginaTickets = 1;
     this.cargarTickets();
   }
+
+  
   cambiarTicketBusqueda(valor: string): void {
     if (this.destruido || !this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
       (this.estados.tickets.cargando && !this.buscandoTicket)) return;
