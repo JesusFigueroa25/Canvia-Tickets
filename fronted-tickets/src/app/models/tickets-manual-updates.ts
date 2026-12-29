@@ -6,7 +6,7 @@ export type TicketsManualUpdatesImportOut = ImportResultado & {
     lote_id: string;
     filas_excel: number;
     filas_procesadas: number;
-    filas_staging: number;
+    filas_staging: number; 
     duplicados: number;
     nuevos: number;
     modificados: number;
