@@ -345,7 +345,7 @@
         [class.canvia-extension-pending]="((cargandoFiltros && !filtrosActuales.desde) || ((estados.tickets.cargando) && !(estados.tickets.error))) && !ticketSeleccionado"
         [attr.inert]="(((cargandoFiltros && !filtrosActuales.desde) || ((estados.tickets.cargando) && !(estados.tickets.error))) && !ticketSeleccionado) ? '' : null">
         <app-parallel-ticket-detail-dialog [darkMode]="darkMode" *ngIf="ticketSeleccionado as ticket" [ticket]="ticket"
-          [datos]="detalleTicket" [cargando]="estados.detalle.cargando" [error]="estados.detalle.error"
+          [datos]="detalleTicket" [cargando]="estados.detalle.cargando" [error]="estados.detalle.error" [filtrosGlobales]="filtrosEfectivos"
           (reintentar)="abrirDetalle($event)" (cerrar)="cerrarDetalle()">
         </app-parallel-ticket-detail-dialog>
       </app-parallel-ticket-explorer-table>

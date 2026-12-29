@@ -3,10 +3,11 @@
   <p class="empty" *ngIf="!episodios.length">No existen intervalos de coincidencia válidos para generar el gráfico.</p>
   <ng-container *ngIf="episodios.length">
     <div class="toolbar">
-      <label>Periodo de coincidencia
+      <label>Tickets en coincidencia
         <select [value]="indice" (change)="cambiarEpisodio($event)">
-          <option *ngFor="let ep of episodios; let i = index" [value]="i">{{ i + 1 }}. {{ fecha(ep.inicio) }} — {{
-            fecha(ep.fin) }}</option>
+          <option *ngFor="let ep of episodios; let i = index" [value]="i" [selected]="i === indice"
+            [attr.title]="fecha(ep.inicio) + ' — ' + fecha(ep.fin)">{{ etiquetaEpisodio(ep, i) }}
+          </option>
         </select>
       </label>
       <button type="button" (click)="cambiarVista()" [attr.aria-pressed]="completo">{{ completo ? 'Centrar en
@@ -14,9 +15,12 @@
     </div>
     <div class="metrics">
       <div><span>Tickets en este periodo</span><strong>{{ cantidadTickets }}</strong></div>
-      <div><span>Máximo simultáneo del periodo</span><strong>{{ maximo }}</strong></div>
-      <div><span>Tiempo con coincidencia (sin duplicar)</span><strong>{{ tiempo(duracion) }}</strong></div>
-      <div><span>Tiempo en el máximo simultáneo</span><strong>{{ tiempo(duracionMaxima) }}</strong></div>
+      <div><span>Tiempo con coincidencia</span><strong>{{ tiempo(duracion) }}</strong></div>
+      <div class="period-metric" *ngIf="episodioActual as ep">
+        <span>Rango de coincidencia</span>
+        <strong>{{ fecha(ep.inicio) }}</strong>
+        <strong>{{ fecha(ep.fin) }}</strong>
+      </div>
     </div>
     <div class="legend">
 
@@ -44,11 +48,6 @@
         Coincidencias verificadas
       </span>
 
-      <span>
-        <i class="peak"></i>
-        Máxima simultaneidad
-      </span>
-
     </div>
 
     <p class="note warning" *ngIf="incompleto || faltantes.length">Algunas evidencias originales no están disponibles o
@@ -63,3 +62,4 @@
 
   </ng-container>
 </section>
+
