@@ -6,7 +6,7 @@ export type TicketsManualUpdatesImportOut = ImportResultado & {
     lote_id: string;
     filas_excel: number;
     filas_procesadas: number;
-    filas_staging: number; 
+    filas_staging: number;
     duplicados: number;
     nuevos: number;
     modificados: number;
@@ -265,6 +265,8 @@ export interface TicketsParallelReportQuery {
     tamano?: number;
     orden?: OrdenReporteParalelo;
     direccion?: DireccionReporteParalelo;
+    /** Solo para exportaciones que requieren el padrón activo completo. Por defecto false. */
+    incluir_resolutores_sin_paralelismo?: boolean;
 }
 
 export interface TicketsParallelContextPeriod {
@@ -323,3 +325,4 @@ export interface TicketsParallelDetailContextOut extends TicketsParallelDetailOu
     periodo_hasta?: string | null;
     acciones_originales?: TicketsParallelOriginalAction[] | null;
 }
+

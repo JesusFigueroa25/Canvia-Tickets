@@ -222,6 +222,9 @@ export class TicketsManualUpdatesService {
         if (opciones.resolutor_busqueda?.trim()) {
             params = params.set('resolutor_busqueda', opciones.resolutor_busqueda.trim());
         }
+        if (opciones.incluir_resolutores_sin_paralelismo === true) {
+            params = params.set('incluir_resolutores_sin_paralelismo', 'true');
+        }
         return this.http.get<TicketsParallelReportOut>(
             `${this.apiUrl}/paralelos-resolutores-reporte`, { params }
         );
@@ -264,4 +267,5 @@ export class TicketsManualUpdatesService {
         return this.http.get<TicketsParallelProjectPage>(`${this.apiUrl}/paralelos-proyectos`, { params });
     }
 }
+
 
