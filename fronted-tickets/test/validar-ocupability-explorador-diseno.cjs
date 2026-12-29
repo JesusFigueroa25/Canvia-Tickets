@@ -21,7 +21,7 @@ try {
 const utils = read('ocupability.utils.ts');
 const helperSource = utils.split('\n').filter(l => l.startsWith('export const normalizar'))[0].replace('export ', '') + '\n' +
   utils.slice(utils.indexOf('export function duracionHHMMSS')).replace('export ', '');
-const context = vm.createContext({});
+const context = vm.createContext({setTimeout, clearTimeout});
 vm.runInContext(strip(helperSource + '\nthis.format = duracionHHMMSS;'), context);
 const format = context.format;
 function fragment(s, start, end) {
@@ -30,7 +30,7 @@ function fragment(s, start, end) {
   return s.slice(a, b);
 }
 // Ejecuta los métodos reales, aislados de Angular y de las solicitudes de red.
-const methods = fragment(source, '  actualizarFilasLocales():', '  abrirDetalle(');
+const methods = fragment(source, '  get filas():', '  alternarDetalleExpandido');
 const drillMethods = fragment(sourceDialog, '  cambiarTamano(', '  get diferenciaCelda');
 vm.runInContext(strip('class Local {\n' + methods + '\n}\nthis.Local=Local;\nclass Drill {\n' + drillMethods + '\n}\nthis.Drill=Drill;'), context);
 const items = [
@@ -42,35 +42,61 @@ const items = [
 function fixture() {
   const c = new context.Local();
   const emitted = [];
-  Object.assign(c, { datos: { items, total: 99, pagina: 2, tamano: 25 }, consulta:{pagina:2,tamano:25,buscar_ticket:'ABC'}, buscarResolutor:'', tipoTicket:'', cargando:false, tamanosPagina:[10,25,50,100], cambio:{emit:v=>emitted.push(v)} });
-  c.actualizarFilasLocales();
-  return {c, emitted};
+  let closes = 0;
+  Object.assign(c, { datos: { items, total: 99, pagina: 2, tamano: 25 },
+    consulta:{pagina:2,tamano:25,buscar_ticket:'ABC'}, buscar:'ABC', buscarResolutor:'', tipoTicket:'',
+    tiposTicket:['Incident','Task Ticket','Service Request'], cargando:false, tamanosPagina:[10,25,50,100],
+    cambio:{emit:v=>{emitted.push(v);c.consulta=v;}},
+    cerrarDetalle:{emit:()=>{closes++;c.ticketSeleccionado=null;}} });
+  return {c, emitted, closes:()=>closes};
 }
 const ids = c => Array.from(c.filas, t=>t.Ticket_ID);
-test('búsqueda instantánea, parcial, sin tildes ni mayúsculas', () => {
-  const {c, emitted}=fixture(); c.buscarResolutorLocal('  NEM  ');
-  assert.deepEqual(ids(c), ['A','B']); assert.equal(emitted.length,0);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+test('resolutor remoto: debounce, última intención, página 1, sin filtrar la respuesta', async () => {
+  const {c, emitted}=fixture();
+  c.cambiarBusquedaResolutor('N'); c.cambiarBusquedaResolutor('Ne'); c.cambiarBusquedaResolutor('  Nem  ');
+  assert.equal(emitted.length,0); assert.equal(c.busquedaPendiente,true);
+  assert.deepEqual(ids(c),['A','B','C','D']);
+  await sleep(380);
+  assert.equal(emitted.length,1); assert.equal(emitted[0].buscar_resolutor,'Nem');
+  assert.equal(emitted[0].pagina,1); assert.equal(emitted[0].buscar_ticket,'ABC');
+  assert.equal(c.busquedaPendiente,false);
+  c.cambiarBusquedaResolutor('Nem'); await sleep(330); assert.equal(emitted.length,1);
 });
-test('tipo exacto y combinación de filtros', () => {
-  const {c, emitted}=fixture(); c.filtrarTipoLocal('Task Ticket'); assert.deepEqual(ids(c),['A','C']);
-  c.buscarResolutorLocal('nem'); assert.deepEqual(ids(c),['A']); assert.equal(emitted.length,0);
+test('tipo inmediato combina texto pendiente aun durante carga, sin doble envío', async () => {
+  const {c, emitted}=fixture(); c.cargando=true; c.cambiarBusquedaResolutor('nem');
+  c.filtrarTipoTicket('Task Ticket'); assert.equal(emitted.length,1);
+  assert.equal(emitted[0].tipo_ticket,'Task Ticket'); assert.equal(emitted[0].buscar_resolutor,'nem');
+  await sleep(380); assert.equal(emitted.length,1);
 });
-test('limpieza, casos nulos, varios resolutores', () => {
-  const {c}=fixture(); c.buscarResolutorLocal('varios'); assert.deepEqual(ids(c),['D']);
-  c.filtrarTipoLocal('Sin especificar'); assert.deepEqual(ids(c),['D']);
-  c.buscarResolutorLocal(''); c.filtrarTipoLocal(''); assert.deepEqual(ids(c),['A','B','C','D']);
+test('limpieza de los tres criterios y cierre del detalle anterior', async () => {
+  const {c,emitted,closes}=fixture(); c.ticketSeleccionado='D'; c.cambiarBusquedaResolutor('varios');
+  assert.equal(closes(),1); c.limpiarBusqueda();
+  assert.equal(emitted.length,1); assert.equal(emitted[0].buscar_ticket,'');
+  assert.equal(emitted[0].buscar_resolutor,''); assert.equal(emitted[0].tipo_ticket,'');
+  await sleep(380); assert.equal(emitted.length,1);
 });
-test('página nueva conserva filtro, opción y datos originales', () => {
-  const {c}=fixture(); c.filtrarTipoLocal('Incident'); c.datos={items:[items[2]],total:99,pagina:3,tamano:25};
-  c.actualizarFilasLocales(); assert.deepEqual(ids(c),[]); assert.ok(c.tiposTicket.includes('Incident'));
-  assert.equal(items.length,4); assert.equal(c.datos.items[0],items[2]);
-  c.datos=null; c.actualizarFilasLocales(); assert.deepEqual(ids(c),[]);
+test('la API decide filas (incluye varios resolutores), catálogo independiente de la página', () => {
+  const {c}=fixture(); c.filtrarTipoTicket('Incident');
+  c.datos={items:[items[3]],total:99,pagina:3,tamano:25};
+  assert.deepEqual(ids(c),['D']); assert.ok(c.tiposTicket.includes('Incident'));
+  assert.equal(items.length,4); assert.equal(c.filas,c.datos.items);
+  c.datos=null; assert.deepEqual(ids(c),[]); assert.ok(c.tiposTicket.includes('Incident'));
 });
-test('paginación original y límites; conserva Ticket ID', () => {
-  const {c, emitted}=fixture(); assert.equal(c.totalPaginas,4);
+test('paginación original y límites; conserva los tres criterios', () => {
+  const {c,emitted}=fixture(); assert.equal(c.totalPaginas,4);
+  c.consulta={...c.consulta,buscar_resolutor:'nem',tipo_ticket:'Incident'};
+  c.buscarResolutor='nem'; c.tipoTicket='Incident';
   c.irPagina(-1); c.irPagina(4); assert.equal(emitted.length,0);
   c.irPagina(3); assert.equal(emitted[0].pagina,4); assert.equal(emitted[0].buscar_ticket,'ABC');
+  assert.equal(emitted[0].buscar_resolutor,'nem'); assert.equal(emitted[0].tipo_ticket,'Incident');
   c.cambiarTamano({target:{value:'50'}}); assert.equal(emitted[1].pagina,1); assert.equal(emitted[1].tamano,50);
+});
+test('texto Ticket ID también se envía tras debounce; destrucción cancela', async () => {
+  const {c,emitted}=fixture(); c.cambiarBusquedaTicket('500-'); await sleep(380);
+  assert.equal(emitted[0].buscar_ticket,'500-');
+  c.cambiarBusquedaResolutor('nuevo'); c.cancelarBusquedaPendiente();
+  await sleep(380); assert.equal(emitted.length,1);
 });
 test('paginador drilldown conserva carga, límites y tamaño', () => {
   const c=new context.Drill(); let cargas=0;
@@ -85,13 +111,13 @@ test('HH:mm:ss: segundos, minutos, horas y más de 24 horas', () => {
 test('solo dos tarjetas en cada modal, sin tocar los KPI del explorador semanal', () => {
   for(const h of [html,htmlDialog]) {
     const overview=fragment(h,'class="detail-overview"',h===html?'class="table-container detail-scroll"':'class="table-scroll intervention-scroll"');
-    assert.equal((overview.match(/class="summary-item"/g)||[]).length,2);
-    assert.match(overview,/Tiempo Total/); assert.match(overview,/Intervenciones/); assert.match(overview,/duracionHHMMSS/);
+    assert.equal((overview.match(/class="summary-item(?:\s[^"]*)?"/g)||[]).length,2);
+    assert.match(overview,/Tiempo total/i); assert.match(overview,/Intervenciones|Acciones/i); assert.match(overview,/duracionHHMMSS/);
   }
   assert.match(htmlDialog,/Tickets distintos/);
 });
 test('plantillas: filtros solo en explorador general, paginadores y acciones intactas', () => {
-  assert.match(html,/\[dataSource\]="filas"/); assert.match(html,/buscarResolutorLocal/); assert.match(html,/filtrarTipoLocal/); assert.match(html,/coincidencias en esta página/);
+  assert.match(html,/\[dataSource\]="filas"/); assert.match(html,/cambiarBusquedaResolutor/); assert.match(html,/filtrarTipoTicket/); assert.doesNotMatch(html,/coincidencias en esta página|No hay coincidencias\s+en esta página/);
   assert.match(html,/abrirDetalle\(fila\)/); assert.match(htmlDialog,/mostrarIntervenciones\(t\)/);
   for(const h of [html,htmlDialog]) { assert.doesNotMatch(h,/<mat-paginator/); assert.match(h,/irPagina\(0\)/); assert.match(h,/cambiarTamano\(\$event\)/); }
 });

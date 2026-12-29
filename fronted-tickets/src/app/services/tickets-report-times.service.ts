@@ -205,6 +205,9 @@ export class TicketsReportTimesService {
     const prioridad = f.prioridad?.trim();
     if (prioridad) p = p.set('prioridad', prioridad);
     if (!todos) for (const proyecto of proyectos) p = p.append('proyectos', proyecto);
+    // Lista repetida, sin CSV. Canonización compatible con el backend, sin mutar el snapshot.
+    const estados = [...new Set((f.estados ?? []).map(e => e.trim().toLowerCase()).filter(Boolean))].sort();
+    for (const estado of estados) p = p.append('estados', estado);
     return p;
   }
   obtenerFiltrosOcupabilidad(): Observable<TicketsOcupabilidadFiltrosOut> {
@@ -236,18 +239,28 @@ export class TicketsReportTimesService {
     return this.http.get<TicketsOcupabilidadGraficoOut>(`${this.ocupabilidadUrl}/ocupabilidad-proyectos-grafico`, { params: this.parametrosOcupabilidad(f) });
   }
 
+  private parametrosLocalesExplorador(p: HttpParams,
+    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket'>): HttpParams {
+    const resolutor = q?.buscar_resolutor?.trim();
+    const tipo = q?.tipo_ticket?.trim();
+    if (resolutor) p = p.set('buscar_resolutor', resolutor);
+    if (tipo && tipo.toLowerCase() !== 'todos') p = p.set('tipo_ticket', tipo);
+    return p;
+  }
+
   obtenerTicketsOcupabilidad(f: TicketsOcupabilidadFiltros, q: TicketsOcupabilidadConsultaExplorador): Observable<TicketsOcupabilidadTicketsOut> {
-    let params = this.parametrosOcupabilidad(f)
+    let params = this.parametrosLocalesExplorador(this.parametrosOcupabilidad(f), q)
       .set('pagina', String(q.pagina)).set('tamano', String(q.tamano));
     const buscar = q.buscar_ticket.trim();
     if (buscar) params = params.set('buscar_ticket', buscar);
     return this.http.get<TicketsOcupabilidadTicketsOut>(`${this.ocupabilidadUrl}/tickets`, { params });
   }
 
-  obtenerIntervencionesOcupabilidad(f: TicketsOcupabilidadFiltros, ticketId: string): Observable<TicketsOcupabilidadIntervencionesOut> {
+  obtenerIntervencionesOcupabilidad(f: TicketsOcupabilidadFiltros, ticketId: string,
+    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket'>): Observable<TicketsOcupabilidadIntervencionesOut> {
     return this.http.get<TicketsOcupabilidadIntervencionesOut>(
       `${this.ocupabilidadUrl}/tickets/${encodeURIComponent(ticketId)}/intervenciones`,
-      { params: this.parametrosOcupabilidad(f) });
+      { params: this.parametrosLocalesExplorador(this.parametrosOcupabilidad(f), q) });
   }
 
   /** Detalle efectivo de una celda semanal. No sustituir el rango global por el día. */

@@ -216,6 +216,7 @@ export type OcupabilidadGranularidad = 'semanal' | 'mensual';
 export type OcupabilidadDimension = 'resolutor' | 'proyecto';
 export interface TicketsOcupabilidadFiltros {
   prioridad?: string;
+  estados?: string[];
   desde?: string;
   hasta?: string;
   grupo_resolutor?: 'BASE DE DATOS Y EBS';
@@ -236,6 +237,8 @@ export interface TicketsOcupabilidadFiltrosOut {
   periodos: string[];
   semanas: TicketsOcupabilidadSemana[];
   prioridades: string[];
+  estados: string[];
+  tipos_ticket: string[];
 }
 export interface TicketsOcupabilidadKPIOut {
   total_tickets: number;
@@ -289,6 +292,8 @@ export interface TicketsOcupabilidadConsultaExplorador {
   pagina: number;
   tamano: number;
   buscar_ticket: string;
+  buscar_resolutor?: string;
+  tipo_ticket?: string;
 }
 
 export interface TicketsOcupabilidadExploradorResumen {
@@ -361,7 +366,7 @@ export interface TicketsOcupabilidadIntervencionesOut {
 
 // Drill-down diario de ocupabilidad: eventos efectivos tras regularizaciones.
 /** La semana y los filtros originales de la matriz se conservan al consultar el día. */
-export interface TicketsOcupabilidadDrilldownConsulta extends TicketsOcupabilidadConsultaExplorador {
+export interface TicketsOcupabilidadDrilldownConsulta extends Pick<TicketsOcupabilidadConsultaExplorador, 'pagina' | 'tamano' | 'buscar_ticket'> {
   resolutor: string;
   dia: string; // YYYY-MM-DD (día efectivo)
   semana_desde: string; // YYYY-MM-DD (lunes de la matriz)

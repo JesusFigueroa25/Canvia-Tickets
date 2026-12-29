@@ -246,10 +246,11 @@ def _filtros_ocupabilidad(
     proyectos: list[str] | None = Query(default=None),
     todos_proyectos: bool = False,
     prioridad: str | None = Query(default=None, max_length=30),
+    estados: list[str] | None = Query(default=None, max_length=100, description="Estados repetidos; vacío = todos (máx. 100 valores de 50 caracteres)."),
 ) -> TicketsOcupabilidadFiltros:
     try:
         return TicketsOcupabilidadFiltros(desde=desde, hasta=hasta, grupo_resolutor=grupo_resolutor,
-                                          periodo=periodo, proyectos=proyectos or [], todos_proyectos=todos_proyectos, prioridad=prioridad)
+                                          periodo=periodo, proyectos=proyectos or [], todos_proyectos=todos_proyectos, prioridad=prioridad, estados=estados or [])
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors(include_context=False, include_input=False, include_url=False)) from exc
 
@@ -276,7 +277,7 @@ def obtener_kpis_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    if filtros.prioridad:
+    if filtros.prioridad or filtros.estados:
         return tickets_report_times_service.obtener_kpis_ocupabilidad(db, filtros)
     return cached_consolidated_read(
         db, 'tickets_ocupabilidad', 'obtener_kpis_ocupabilidad', filtros, {},
@@ -289,7 +290,7 @@ def obtener_volumen_mensual_ocupabilidad(
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    if filtros.prioridad:
+    if filtros.prioridad or filtros.estados:
         return tickets_report_times_service.obtener_volumen_mensual_ocupabilidad(db, filtros)
     return cached_consolidated_read(
         db, 'tickets_ocupabilidad', 'obtener_volumen_mensual_ocupabilidad', filtros, {},
@@ -348,21 +349,25 @@ def obtener_tickets_ocupabilidad(
     pagina: int = Query(default=1, ge=1),
     tamano: int = Query(default=25, ge=1, le=100),
     buscar_ticket: str = Query(default="", max_length=20),
+    buscar_resolutor: str = Query(default="", max_length=301, description="Nombre parcial o alias del resolutor; filtra intervenciones antes de paginar."),
+    tipo_ticket: str | None = Query(default=None, max_length=50, description="Tipo exacto de ticket; vacío = todos."),
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket)
+    return tickets_report_times_service.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
 
 
 @router.get("/ocupabilidad/tickets/{ticket_id}/intervenciones", response_model=TicketsOcupabilidadIntervencionesOut)
 def obtener_intervenciones_ocupabilidad(
     ticket_id: str,
+    buscar_resolutor: str = Query(default="", max_length=301, description="Nombre parcial o alias del resolutor; filtra intervenciones antes de paginar."),
+    tipo_ticket: str | None = Query(default=None, max_length=50, description="Tipo exacto de ticket; vacío = todos."),
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
     if not ticket_id or len(ticket_id) > 20:
         raise HTTPException(status_code=422, detail="Ticket ID inválido")
-    return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id)
+    return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
 
 
 from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownOut

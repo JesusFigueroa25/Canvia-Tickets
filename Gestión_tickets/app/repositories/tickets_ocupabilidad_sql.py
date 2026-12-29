@@ -237,19 +237,38 @@ def _prioridad(expr):
     return f"COALESCE(NULLIF(LTRIM(RTRIM({expr})),N''),N'Sin especificar') COLLATE DATABASE_DEFAULT"
 
 
-def _base_personal(con_proyectos=False, *, con_prioridad=False, incluir_prioridad=False):
+def _estado(expr):
+    # La colación CI_AS de Estado en ambas fuentes se comprobó en Fase 1.
+    return f"COALESCE(NULLIF(LTRIM(RTRIM({expr})),N''),N'Sin especificar') COLLATE SQL_Latin1_General_CP1_CI_AS"
+
+
+def _estado_efectivo(auto, manual):
+    # COALESCE antes de trim: una referencia vacía NO cae al manual.
+    return _estado(f"COALESCE({auto}, {manual})")
+
+
+def _base_personal(con_proyectos=False, *, con_prioridad=False, incluir_prioridad=False,
+                   con_estados=False, incluir_estado=False):
     # La conciliación precede a cualquier filtro de prioridad. Sin filtro,
     # mantener la consulta histórica salvo el catálogo de opciones.
     incluir_prioridad = incluir_prioridad or con_prioridad
+    incluir_estado = incluir_estado or con_estados
     prioridad = _prioridad('r.Prioridad')
     columna = f', {prioridad} AS Prioridad' if incluir_prioridad else ''
+    estado = _estado_efectivo('r.Estado', 'mu.Estado')
+    if incluir_estado:
+        columna += f', {estado} AS Estado'
     joins = """LEFT JOIN #cv_oc_decision m ON e.Fuente='MANUAL_UPDATES' AND e.Evento_ID=m.Actualizacion_ID
-    LEFT JOIN dbo.tickets_report_times r ON r.Report_Time_ID=CASE WHEN e.Fuente='REPORT_TIMES' THEN e.Evento_ID ELSE m.IdCandidato END""" if incluir_prioridad else ''
+    LEFT JOIN dbo.tickets_report_times r ON r.Report_Time_ID=CASE WHEN e.Fuente='REPORT_TIMES' THEN e.Evento_ID ELSE m.IdCandidato END""" if incluir_prioridad or incluir_estado else ''
+    if incluir_estado:
+        joins += "\n    LEFT JOIN dbo.tickets_manual_updates mu ON e.Fuente='MANUAL_UPDATES' AND e.Evento_ID=mu.Actualizacion_ID"
     condiciones = []
     if con_proyectos:
         condiciones.append('e.Proyecto IN :proyectos')
     if con_prioridad:
         condiciones.append(f'({prioridad}) = :prioridad')
+    if con_estados:
+        condiciones.append(f'({estado}) IN :estados')
     where = 'WHERE ' + ' AND '.join(condiciones) if condiciones else ''
     return f"""WITH {_personal_cte()}, Base AS (
     SELECT e.Fuente, e.Evento_ID, e.Ticket_ID,
@@ -263,9 +282,12 @@ def _base_personal(con_proyectos=False, *, con_prioridad=False, incluir_priorida
 )"""
 
 
-def construir_consulta(tipo, *, con_proyectos=False, con_prioridad=False, dimension=None, granularidad='mensual'):
-    base = _base_personal(con_proyectos, con_prioridad=con_prioridad, incluir_prioridad=tipo == 'opciones')
-    if tipo == 'opciones':
+def construir_consulta(tipo, *, con_proyectos=False, con_prioridad=False, con_estados=False, dimension=None, granularidad='mensual'):
+    base = _base_personal(con_proyectos, con_prioridad=con_prioridad, incluir_prioridad=tipo in ('opciones', 'catalogo'),
+                          con_estados=con_estados, incluir_estado=tipo == 'catalogo')
+    if tipo == 'catalogo':
+        final = 'SELECT Proyecto AS proyecto, MIN(Dia) AS fecha_min, MAX(Dia) AS fecha_max, Prioridad AS prioridad, Estado AS estado FROM Base GROUP BY GROUPING SETS ((Proyecto),(Prioridad),(Estado)) ORDER BY Proyecto, Prioridad, Estado'
+    elif tipo == 'opciones':
         final = 'SELECT Proyecto AS proyecto, MIN(Dia) AS fecha_min, MAX(Dia) AS fecha_max, Prioridad AS prioridad FROM Base GROUP BY GROUPING SETS ((Proyecto),(Prioridad)) ORDER BY Proyecto, Prioridad'
     elif tipo == 'volumen':
         final = '''SELECT YEAR(Dia) AS anio, MONTH(Dia) AS mes, COUNT(DISTINCT Ticket_ID) AS tickets,
@@ -294,13 +316,17 @@ def consultar(db: Session, filtros, tipo: str, *, aplicar_periodo=True, semana_d
         return []
     proyectos = [] if filtros.todos_proyectos else list(dict.fromkeys(filtros.proyectos))
     prioridad = getattr(filtros, "prioridad", None)
-    sql = text(construir_consulta(tipo, con_proyectos=bool(proyectos), con_prioridad=bool(prioridad), dimension=dimension, granularidad=granularidad))
+    estados = getattr(filtros, 'estados', [])
+    sql = text(construir_consulta(tipo, con_proyectos=bool(proyectos), con_prioridad=bool(prioridad), con_estados=bool(estados), dimension=dimension, granularidad=granularidad))
     params = {'grupo':filtros.grupo_resolutor,'grupo_n1':GRUPO_N1,'desde':desde,'hasta_exclusiva':hasta,'ventana':VENTANA_SEGUNDOS}
     if prioridad:
         params['prioridad'] = prioridad
     if proyectos:
         sql = sql.bindparams(bindparam('proyectos', expanding=True))
         params['proyectos'] = proyectos
+    if estados:
+        sql = sql.bindparams(bindparam('estados', expanding=True))
+        params['estados'] = estados
     # Todas las operaciones temporales y el SELECT ocurren en la misma conexión.
     # NOCOUNT evita conjuntos intermedios de recuento de filas en pyodbc.
     # Si el lote falla, la sesión de FastAPI debe revertirse/cerrarse como de costumbre.

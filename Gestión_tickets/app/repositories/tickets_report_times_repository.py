@@ -853,7 +853,7 @@ from datetime import date
 
 
 def obtener_opciones_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros):
-    return ocupabilidad_sql.consultar(db, filtros, "opciones")
+    return ocupabilidad_sql.consultar(db, filtros, "catalogo")
 
 
 def obtener_kpis_ocupabilidad(db: Session, filtros: TicketsOcupabilidadFiltros):
@@ -882,15 +882,18 @@ from app.repositories.tickets_ocupabilidad_explorador_sql import consultar_explo
 
 
 def obtener_prioridades_explorador_ocupabilidad(db, filtros):
-    return consultar_explorador(db, filtros, 'prioridades')
+    # Nombre histórico: devuelve también estados y tipos para el catálogo.
+    return consultar_explorador(db, filtros, 'catalogo')
 
 
-def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket):
-    return consultar_explorador(db, filtros, 'tickets', pagina=pagina, tamano=tamano, buscar_ticket=buscar_ticket)
+def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, *, buscar_resolutor='', tipo_ticket=None):
+    return consultar_explorador(db, filtros, 'tickets', pagina=pagina, tamano=tamano, buscar_ticket=buscar_ticket,
+                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
 
 
-def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id):
-    return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id)
+def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, *, buscar_resolutor='', tipo_ticket=None):
+    return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id,
+                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
 
 
 # Drill-down de la matriz efectiva; independiente del explorador original.

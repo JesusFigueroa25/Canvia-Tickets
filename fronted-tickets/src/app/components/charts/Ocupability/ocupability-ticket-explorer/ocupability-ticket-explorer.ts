@@ -1,6 +1,6 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
-import { normalizar, duracionHHMMSS } from '../ocupability.utils';
+import { duracionHHMMSS } from '../ocupability.utils';
 import {
   TicketsOcupabilidadConsultaExplorador, TicketsOcupabilidadTicketsOut,
   TicketsOcupabilidadTicketItem, TicketsOcupabilidadIntervencionesOut,
@@ -26,10 +26,11 @@ const METADATOS = [
   selector: 'app-ocupability-ticket-explorer', standalone: false,
   templateUrl: './ocupability-ticket-explorer.html', styleUrl: './ocupability-ticket-explorer.css'
 })
-export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
+export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDestroy {
   @Input() darkMode = false;
   @Input() datos: TicketsOcupabilidadTicketsOut | null = null;
   @Input() consulta: TicketsOcupabilidadConsultaExplorador = { pagina: 1, tamano: 25, buscar_ticket: '' };
+  @Input() tiposTicket: string[] = [];
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Input() ticketSeleccionado: string | null = null;
@@ -48,8 +49,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   buscar = '';
   buscarResolutor = '';
   tipoTicket = '';
-  filas: TicketsOcupabilidadTicketItem[] = [];
-  tiposTicket: string[] = [];
+  private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
   readonly duracionHHMMSS = duracionHHMMSS;
   errorBusqueda = '';
   detalleExpandido = false;
@@ -76,14 +76,21 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   readonly columnasMostradas = [...this.columnas.map(c => c.clave), 'acciones'];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['consulta']) { this.buscar = this.consulta.buscar_ticket; this.errorBusqueda = ''; }
-    if (changes['datos']) this.actualizarFilasLocales();
+    // Los cambios de página/globales no deben borrar texto que está esperando el debounce.
+    const anterior = changes['consulta']?.previousValue as TicketsOcupabilidadConsultaExplorador | undefined;
+    if (changes['consulta'] && (!anterior || this.temporizadorBusqueda === undefined)) {
+      this.buscar = this.consulta.buscar_ticket;
+      this.buscarResolutor = this.consulta.buscar_resolutor ?? '';
+      this.tipoTicket = this.consulta.tipo_ticket ?? '';
+      this.errorBusqueda = '';
+    }
     if (changes['ticketSeleccionado']) {
       this.detalleExpandido = false;
       this.sincronizarModal();
     }
   }
   ngAfterViewInit(): void { this.sincronizarModal(); }
+  ngOnDestroy(): void { this.cancelarBusquedaPendiente(); }
   private sincronizarModal(): void {
     const dialogo = this.modal?.nativeElement;
     if (!dialogo) return;
@@ -142,27 +149,35 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
   valorIntervencion(fila: TicketsOcupabilidadIntervencion, c: Columna<TicketsOcupabilidadIntervencion>): string {
     return c.clave === 'Segundos_Calculo' ? this.formatearDuracion(fila.Segundos_Calculo) : this.valor(fila, c);
   }
-  // Filtros de presentación sobre la página recibida; no emiten una consulta HTTP.
-  actualizarFilasLocales(): void {
-    const items = this.datos?.items ?? [];
-    const tipos = new Set(items.map(t => t.Ticket_type?.trim() || 'Sin especificar'));
-    if (this.tipoTicket) tipos.add(this.tipoTicket);
-    this.tiposTicket = [...tipos].sort((a, b) => a.localeCompare(b, 'es'));
-    const buscar = normalizar(this.buscarResolutor);
-    this.filas = items.filter(t => {
-      const nombre = t.Nombre_Resolutor?.trim() || 'Sin especificar';
-      const visible = t.Total_Resolutores > 1 ? `Varios resolutores (${t.Total_Resolutores})` : nombre;
-      return (!buscar || normalizar(nombre).includes(buscar) || normalizar(visible).includes(buscar))
-        && (!this.tipoTicket || (t.Ticket_type?.trim() || 'Sin especificar') === this.tipoTicket);
-    });
+  // La página recibida es autoritativa; nunca volver a filtrar por el representante.
+  get filas(): TicketsOcupabilidadTicketItem[] { return this.datos?.items ?? []; }
+  get busquedaPendiente(): boolean {
+    return this.buscar.trim() !== this.consulta.buscar_ticket ||
+      this.buscarResolutor.trim() !== (this.consulta.buscar_resolutor ?? '') ||
+      this.tipoTicket !== (this.consulta.tipo_ticket ?? '');
   }
-  buscarResolutorLocal(valor: string): void {
+  private cancelarBusquedaPendiente(): void {
+    if (this.temporizadorBusqueda !== undefined) clearTimeout(this.temporizadorBusqueda);
+    this.temporizadorBusqueda = undefined;
+  }
+  private programarBusqueda(): void {
+    this.cancelarBusquedaPendiente();
+    this.errorBusqueda = '';
+    if (!this.busquedaPendiente) return;
+    if (this.ticketSeleccionado) this.cerrarDetalle.emit();
+    this.temporizadorBusqueda = setTimeout(() => this.buscarAplicar(), 300);
+  }
+  cambiarBusquedaTicket(valor: string): void {
+    this.buscar = valor;
+    this.programarBusqueda();
+  }
+  cambiarBusquedaResolutor(valor: string): void {
     this.buscarResolutor = valor;
-    this.actualizarFilasLocales();
+    this.programarBusqueda();
   }
-  filtrarTipoLocal(valor: string): void {
+  filtrarTipoTicket(valor: string): void {
     this.tipoTicket = valor;
-    this.actualizarFilasLocales();
+    this.buscarAplicar();
   }
   cambiarTamano(e: Event): void {
     const d = this.datos;
@@ -179,18 +194,30 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit {
     this.cambiarPagina({ pageIndex, pageSize: d.tamano, length: d.total });
   }
   buscarAplicar(): void {
-    if (this.cargando) return;
+    this.cancelarBusquedaPendiente();
     const buscar_ticket = this.buscar.trim();
-    if (buscar_ticket.length > 20) { this.errorBusqueda = 'El Ticket ID no puede superar 20 caracteres.'; return; }
+    const buscar_resolutor = this.buscarResolutor.trim();
+    const tipo_ticket = this.tipoTicket;
+    if (buscar_ticket.length > 20 || buscar_resolutor.length > 301 || tipo_ticket.length > 50) {
+      this.errorBusqueda = 'La búsqueda supera la longitud permitida.'; return;
+    }
     this.errorBusqueda = '';
-    this.cambio.emit({ ...this.consulta, pagina: 1, buscar_ticket });
+    if (!this.busquedaPendiente) return;
+    if (this.ticketSeleccionado) this.cerrarDetalle.emit();
+    this.cambio.emit({ ...this.consulta, pagina: 1, buscar_ticket, buscar_resolutor, tipo_ticket });
   }
-  limpiarBusqueda(): void { if (this.cargando) return; this.buscar = ''; this.buscarAplicar(); }
+  limpiarBusqueda(): void {
+    this.buscar = ''; this.buscarResolutor = ''; this.tipoTicket = '';
+    this.buscarAplicar();
+  }
   cambiarPagina(e: PageEvent): void {
-    if (this.cargando || !this.tamanosPagina.includes(e.pageSize) || !Number.isInteger(e.pageIndex) || e.pageIndex < 0) return;
+    if (this.cargando || this.busquedaPendiente || !this.tamanosPagina.includes(e.pageSize) ||
+        !Number.isInteger(e.pageIndex) || e.pageIndex < 0) return;
     this.cambio.emit({ ...this.consulta, pagina: e.pageSize !== this.consulta.tamano ? 1 : e.pageIndex + 1, tamano: e.pageSize });
   }
-  abrirDetalle(ticket: TicketsOcupabilidadTicketItem): void { if (!this.cargando && !this.error) this.verDetalle.emit(ticket.Ticket_ID); }
+  abrirDetalle(ticket: TicketsOcupabilidadTicketItem): void {
+    if (!this.cargando && !this.busquedaPendiente && !this.error) this.verDetalle.emit(ticket.Ticket_ID);
+  }
   alternarDetalleExpandido(): void {
     if (this.ticketSeleccionado) this.detalleExpandido = !this.detalleExpandido;
   }

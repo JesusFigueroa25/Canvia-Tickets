@@ -24,6 +24,12 @@
         <span class="brand">CANVIA</span>
     </header>
 
+    <div class="report-meta">
+        <span class="meta-proyectos"><b>Estado:</b>
+            {{ (d.filtros.estados ?? []).join(' · ') || 'Todos los estados' }}
+        </span>
+    </div>
+
     <!--
       <div class="report-meta">
         <span><b>Grupo:</b> {{ d.filtros.grupo_resolutor }}</span>

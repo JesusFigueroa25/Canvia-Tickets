@@ -1,16 +1,16 @@
-<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando" [class.canvia-shared-theme]="darkMode"
+<section class="table-card canvia-table-v3" [attr.aria-busy]="cargando || busquedaPendiente" [class.canvia-shared-theme]="darkMode"
   [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="table-header">
     <form class="ticket-filter-toolbar" (submit)="$event.preventDefault(); buscarAplicar()">
       <div class="search-control">
         <mat-icon aria-hidden="true">search</mat-icon>
         <input type="search" maxlength="20" placeholder="Buscar Ticket ID..." aria-label="Buscar Ticket ID"
-          [value]="buscar" [disabled]="cargando" (input)="buscar=$any($event.target).value; errorBusqueda=''">
+          [value]="buscar" (input)="cambiarBusquedaTicket($any($event.target).value)">
       </div>
-      <button type="submit" class="search-button" [disabled]="cargando">
+      <button type="submit" class="search-button">
         <mat-icon>search</mat-icon>Buscar
       </button>
-      <button type="button" class="clear-button" *ngIf="buscar || consulta.buscar_ticket" [disabled]="cargando"
+      <button type="button" class="clear-button" *ngIf="buscar || buscarResolutor || tipoTicket || consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket"
         (click)="limpiarBusqueda()">
         <mat-icon>close</mat-icon>Limpiar
       </button>
@@ -18,12 +18,12 @@
     <div class="local-filters">
       <div class="search-control">
         <mat-icon aria-hidden="true">search</mat-icon>
-        <input type="text" maxlength="300" placeholder="Buscar resolutor..."
-          aria-label="Buscar resolutor en esta página" [value]="buscarResolutor"
-          (input)="buscarResolutorLocal($any($event.target).value)">
+        <input type="text" maxlength="301" placeholder="Buscar resolutor..."
+          aria-label="Buscar resolutor" [value]="buscarResolutor"
+          (input)="cambiarBusquedaResolutor($any($event.target).value)">
       </div>
       <label class="metric-control">Tipo de ticket
-        <select (change)="filtrarTipoLocal($any($event.target).value)" aria-label="Tipo de ticket en esta página">
+        <select (change)="filtrarTipoTicket($any($event.target).value)" aria-label="Tipo de ticket">
           <option value="" [selected]="!tipoTicket">Todos los tipos</option>
           <option *ngFor="let tipo of tiposTicket" [value]="tipo" [selected]="tipo === tipoTicket">{{ tipo }}</option>
         </select>
@@ -38,20 +38,22 @@
   </header>
 
   <p class="search-error" *ngIf="errorBusqueda" role="alert">{{errorBusqueda}}</p>
-  <div class="active-filter" *ngIf="consulta.buscar_ticket">
-    <mat-icon>filter_alt</mat-icon><span>Buscando solo en el explorador:
-      <strong>{{consulta.buscar_ticket}}</strong></span>
+  <div class="active-filter" *ngIf="consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket">
+    <mat-icon>filter_alt</mat-icon><span>Filtros del explorador:
+      <strong *ngIf="consulta.buscar_ticket"> ID: {{consulta.buscar_ticket}}</strong>
+      <strong *ngIf="consulta.buscar_resolutor"> · Resolutor: {{consulta.buscar_resolutor}}</strong>
+      <strong *ngIf="consulta.tipo_ticket"> · Tipo: {{consulta.tipo_ticket}}</strong></span>
   </div>
-  <div *ngIf="cargando" class="oc-skeleton" role="status" aria-label="Cargando tickets">
+  <div *ngIf="cargando || (busquedaPendiente && !errorBusqueda)" class="oc-skeleton" role="status" aria-label="Cargando tickets">
     <div class="canvia-skeleton canvia-skeleton--table" aria-hidden="true">
       <span class="canvia-skeleton__block canvia-skeleton__label"></span>
       <div class="canvia-skeleton__row" *ngFor="let n of [1,2,3,4,5]"><span class="canvia-skeleton__block"></span><span
           class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
     </div>
   </div>
-  <div *ngIf="!cargando && error" class="error-message" role="alert">{{error}} <button type="button"
+  <div *ngIf="!cargando && !busquedaPendiente && error" class="error-message" role="alert">{{error}} <button type="button"
       class="clear-button" (click)="reintentar.emit()">Reintentar</button></div>
-  <ng-container *ngIf="!cargando && !error && datos as d">
+  <ng-container *ngIf="!cargando && !busquedaPendiente && !error && datos as d">
     <div class="table-container" *ngIf="filas.length; else vacio" tabindex="0" aria-label="Listado de tickets únicos">
       <table mat-table [dataSource]="filas" class="tickets-table" aria-label="Tickets de ocupabilidad"
         [class.canvia-material-dark]="darkMode">
@@ -76,15 +78,12 @@
       </table>
     </div>
     <ng-template #vacio>
-      <div class="empty-state"><mat-icon>search_off</mat-icon>{{ buscarResolutor || tipoTicket ? 'No hay coincidencias
-        en esta página.' : 'No se encontraron tickets con los filtros aplicados.' }}</div>
+      <div class="empty-state"><mat-icon>search_off</mat-icon>No se encontraron tickets con los filtros aplicados.</div>
     </ng-template>
     <footer class="table-footer oc-table-footer" *ngIf="d.total > 0">
-      <span class="pagination-info">{{ buscarResolutor || tipoTicket ? 'Página actual:' : 'Mostrando' }} <strong>{{
+      <span class="pagination-info">Mostrando <strong>{{
           d.items.length ? (d.pagina - 1) * d.tamano + 1 : 0 }} – {{ d.items.length ? (d.pagina - 1) * d.tamano +
           d.items.length : 0 }}</strong> de {{ d.total }}</span>
-      <span class="local-count" *ngIf="buscarResolutor || tipoTicket" aria-live="polite">{{ filas.length }}
-        coincidencias en esta página</span>
       <div class="oc-pagination">
         <label>Filas por página
           <select (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página">
@@ -111,10 +110,9 @@
   [class.canvia-tokens]="darkMode" [class.canvia-theme-surface]="darkMode">
   <header class="detail-header">
     <div>
-      <span class="detail-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DE ACCIONES DEL
-        TICKET</span>
+      <span class="detail-eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET</span>
       <h3 id="oc-ticket-detail-title">{{ticketSeleccionado}}</h3>
-      <p>Acciones originales que cumplen los filtros globales aplicados.</p>
+      <p>Acciones originales que cumplen los filtros globales y del explorador aplicados.</p>
     </div>
     <div class="detail-header-actions">
       <button type="button" class="modal-close-button" (click)="alternarDetalleExpandido()"
