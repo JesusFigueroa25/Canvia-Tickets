@@ -113,16 +113,17 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   private drilldownSub?: Subscription;
   private version = 0;
   private destruido = false;
-  private readonly colores = ['#FF620F', '#16835B', '#FFB184', '#63B891', '#8CB7DF', '#3269A4'];
-  private readonly etiquetas = [
-    'Incidentes evaluados',
-    'Incidentes en paralelo',
-    'Requerimientos evaluados',
-    'Requerimientos en paralelo',
-    'Tareas evaluadas',
-    'Tareas en paralelo'
+  private readonly colores = [
+    '#16835B',
+    '#63B891',
+    '#3269A4'
   ];
 
+  private readonly etiquetas = [
+    'Incidentes en paralelo',
+    'Requerimientos en paralelo',
+    'Tareas en paralelo'
+  ];
   constructor(private fb: FormBuilder, private service: TicketsManualUpdatesService,
     private cdr: ChangeDetectorRef,
     @Optional() private readonly themeService?: ThemeService) {
@@ -178,7 +179,11 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
       .some(s => this.estados[s].cargando);
   }
   get hayResumen(): boolean {
-    return this.resumenMensual.some(r => r.incidentes_evaluados > 0 || r.requerimientos_evaluados > 0 || r.tareas_evaluadas > 0);
+    return this.resumenMensual.some(r =>
+      r.incidentes_paralelos > 0 ||
+      r.requerimientos_paralelos > 0 ||
+      r.tareas_paralelas > 0
+    );
   }
   get cantidadResolutores(): number { return new Set(this.datosResolutores.map(r => r.resolutor)).size; }
   get cantidadProyectos(): number { return new Set(this.datosProyectos.map(r => r.proyecto)).size; }
@@ -708,7 +713,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     this.cargarTickets();
   }
 
-  
+
   cambiarTicketBusqueda(valor: string): void {
     if (this.destruido || !this.filtrosEfectivos.desde || !this.filtrosEfectivos.hasta ||
       (this.estados.tickets.cargando && !this.buscandoTicket)) return;
@@ -924,14 +929,38 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
 
   private actualizarGrafico(): void {
     if (!this.chart) return;
-    const claves = ['incidentes_evaluados', 'incidentes_paralelos', 'requerimientos_evaluados', 'requerimientos_paralelos', 'tareas_evaluadas', 'tareas_paralelas'] as const;
-    this.chart.data.labels = this.resumenMensual.map(r => this.nombreMes(r.periodo, true));
+
+    const claves = [
+      'incidentes_paralelos',
+      'requerimientos_paralelos',
+      'tareas_paralelas'
+    ] as const;
+
+    this.chart.data.labels = this.resumenMensual.map(
+      r => this.nombreMes(r.periodo, true)
+    );
+
     this.chart.data.datasets.forEach((d, i) => {
-      d.data = this.resumenMensual.map(r => r[claves[i]] ?? 0);
-      d.backgroundColor = this.resumenMensual.map(r => !this.periodoSeleccionado || r.periodo === this.periodoSeleccionado
-        ? this.colores[i] : `${this.colores[i]}45`);
-      d.borderWidth = this.resumenMensual.map(r => this.periodoSeleccionado === r.periodo ? 1 : 0);
+
+      d.data = this.resumenMensual.map(
+        r => r[claves[i]] ?? 0
+      );
+
+      d.backgroundColor = this.resumenMensual.map(
+        r => !this.periodoSeleccionado ||
+          r.periodo === this.periodoSeleccionado
+          ? this.colores[i]
+          : `${this.colores[i]}45`
+      );
+
+      d.borderWidth = this.resumenMensual.map(
+        r => this.periodoSeleccionado === r.periodo
+          ? 1
+          : 0
+      );
+
     });
+
     this.chart.update();
   }
   async alternarPantallaCompleta(elemento: HTMLElement): Promise<void> {

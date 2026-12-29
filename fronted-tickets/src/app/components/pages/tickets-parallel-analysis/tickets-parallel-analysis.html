@@ -209,7 +209,7 @@
   <header id="pa-resumen-ejecutivo"
     class="analysis-section-header parallel-overview-header canvia-dashboard-heading canvia-heading-sunset">
     <h2>Resumen Ejecutivo</h2>
-    <p>Evolución mensual de tickets evaluados y registrados en paralelo por resolutor.</p>
+    <p>Evolución mensual de tickets en paralelo por resolutor.</p>
   </header>
 
   <section class="chart-full-width chart-expandable" id="fullscreen-parallel-summary" #resumenFs>
@@ -261,7 +261,7 @@
             (click)="reintentarDashboard()">Reintentar</button>
         </div>
         <div class="chart-viewport"><canvas #resumenCanvas role="img"
-            aria-label="Tickets evaluados y en paralelo por mes, incluidos los tres tipos"
+            aria-label="Evolución mensual de incidentes, requerimientos y tareas en paralelo por resolutor"
             [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.resumen.cargando && !estados.resumen.error)"
             [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.resumen.cargando && !estados.resumen.error)) ? '' : null"></canvas>
         </div>
@@ -286,58 +286,75 @@
     <!-- Skeleton del reporte por resolutor: se mantiene montado el hijo y su contenido proyectado. -->
     <div class="canvia-extension-slot canvia-extension-host"
       [attr.aria-busy]="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)">
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
-           *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)" aria-hidden="true">
+      <div
+        class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
+        *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)"
+        aria-hidden="true">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table">
             <span class="canvia-skeleton__block canvia-skeleton__label"></span>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
       </div>
-      <span *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)" class="canvia-extension-sr" role="status">Actualizando reporte de tickets en paralelo por resolutor...</span>
+      <span *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)"
+        class="canvia-extension-sr" role="status">Actualizando reporte de tickets en paralelo por resolutor...</span>
       <app-parallel-resolver-monthly-table [darkMode]="darkMode" [datos]="datosReporte" [opciones]="opcionesReporte"
-      [cargando]="estados.reporte.cargando || (cargandoFiltros && !filtrosActuales.desde)"
-      [error]="estados.reporte.error" (opcionesChange)="cambiarOpcionesReporte($event)"
-      (celda)="abrirCeldaReporte($event.usuarioId,$event.periodo)" (total)="abrirTotalReporte($event)"
-      (reintentar)="reintentarReporte()"
-      [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)"
-      [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)) ? '' : null">
-      <p *ngIf="errorAperturaDrilldown" role="alert">{{ errorAperturaDrilldown }}</p>
-      <app-parallel-resolver-ticket-explorer-dialog *ngIf="consultaDrilldown as consulta" [consulta]="consulta"
-        [nombreResolutor]="resolutorDrilldown" [datos]="datosDrilldown" [darkMode]="darkMode"
-        [filtrosGlobales]="filtrosEfectivos" [cargando]="estados.drilldown.cargando" [error]="estados.drilldown.error"
-        (reintentar)="reintentarDrilldown()" (cerrar)="cerrarDrilldown()">
+        [cargando]="estados.reporte.cargando || (cargandoFiltros && !filtrosActuales.desde)"
+        [error]="estados.reporte.error" (opcionesChange)="cambiarOpcionesReporte($event)"
+        (celda)="abrirCeldaReporte($event.usuarioId,$event.periodo)" (total)="abrirTotalReporte($event)"
+        (reintentar)="reintentarReporte()"
+        [class.canvia-extension-pending]="(cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)"
+        [attr.inert]="((cargandoFiltros && !filtrosActuales.desde) || (estados.reporte.cargando && !estados.reporte.error)) ? '' : null">
+        <p *ngIf="errorAperturaDrilldown" role="alert">{{ errorAperturaDrilldown }}</p>
+        <app-parallel-resolver-ticket-explorer-dialog *ngIf="consultaDrilldown as consulta" [consulta]="consulta"
+          [nombreResolutor]="resolutorDrilldown" [datos]="datosDrilldown" [darkMode]="darkMode"
+          [filtrosGlobales]="filtrosEfectivos" [cargando]="estados.drilldown.cargando" [error]="estados.drilldown.error"
+          (reintentar)="reintentarDrilldown()" (cerrar)="cerrarDrilldown()">
 
-      </app-parallel-resolver-ticket-explorer-dialog>
-      <div class="parallel-png-offscreen" *ngIf="datosReportePng as png" aria-hidden="true">
-        <div #reportePng class="parallel-png-capture"><app-parallel-resolver-report [datos]="png"
-            [filtros]="filtrosReportePng" [generado]="generadoReportePng"></app-parallel-resolver-report></div>
-      </div>
-    </app-parallel-resolver-monthly-table>
+        </app-parallel-resolver-ticket-explorer-dialog>
+        <div class="parallel-png-offscreen" *ngIf="datosReportePng as png" aria-hidden="true">
+          <div #reportePng class="parallel-png-capture"><app-parallel-resolver-report [datos]="png"
+              [filtros]="filtrosReportePng" [generado]="generadoReportePng"></app-parallel-resolver-report></div>
+        </div>
+      </app-parallel-resolver-monthly-table>
     </div>
 
     <!-- Duración de simultaneidad por resolutor: sin filtro visible de vigencia. -->
     <div class="canvia-extension-slot canvia-extension-host"
       [attr.aria-busy]="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)">
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
-           *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)" aria-hidden="true">
+      <div
+        class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface"
+        *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)"
+        aria-hidden="true">
         <div aria-hidden="true">
           <div class="canvia-skeleton canvia-skeleton--table">
             <span class="canvia-skeleton__block canvia-skeleton__label"></span>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
-            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
+            <div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span
+                class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
       </div>
-      <span *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)" class="canvia-extension-sr" role="status">Actualizando duración de simultaneidad por resolutor...</span>
+      <span
+        *ngIf="(cargandoFiltros && !filtrosActuales.desde) || (estados.duraciones.cargando && !estados.duraciones.error)"
+        class="canvia-extension-sr" role="status">Actualizando duración de simultaneidad por resolutor...</span>
       <app-parallel-resolver-duration-table [darkMode]="darkMode" [datos]="datosDuraciones"
         [cargando]="estados.duraciones.cargando" [error]="estados.duraciones.error"
         [minimoSegundos]="duracionMinSegundos" [maximoSegundos]="duracionMaxSegundos"
@@ -374,18 +391,18 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-parallel-ticket-explorer-table (limpiarFiltros)="limpiarFiltrosExplorador()" [darkMode]="darkMode" [datos]="datosTickets"
-        [cargando]="estados.tickets.cargando" [error]="estados.tickets.error" [tipo]="tipoTicketLocal"
-        [pagina]="paginaTickets" [tamano]="tamanoTickets" [busquedaResolutor]="resolutorBusqueda"
-        [busquedaTicket]="ticketBusqueda" [buscandoTicket]="buscandoTicket"
+      </div><app-parallel-ticket-explorer-table (limpiarFiltros)="limpiarFiltrosExplorador()" [darkMode]="darkMode"
+        [datos]="datosTickets" [cargando]="estados.tickets.cargando" [error]="estados.tickets.error"
+        [tipo]="tipoTicketLocal" [pagina]="paginaTickets" [tamano]="tamanoTickets"
+        [busquedaResolutor]="resolutorBusqueda" [busquedaTicket]="ticketBusqueda" [buscandoTicket]="buscandoTicket"
         (busquedaTicketChange)="cambiarTicketBusqueda($event)"
         (busquedaResolutorChange)="cambiarResolutorBusqueda($event)" (paginaChange)="cambiarPaginaTickets($event)"
         (tipoChange)="cambiarTipoTicketLocal($event)" (detalle)="abrirDetalle($event)"
         [class.canvia-extension-pending]="((cargandoFiltros && !filtrosActuales.desde) || ((estados.tickets.cargando) && !buscandoTicket && !(estados.tickets.error))) && !ticketSeleccionado"
         [attr.inert]="(((cargandoFiltros && !filtrosActuales.desde) || ((estados.tickets.cargando) && !buscandoTicket && !(estados.tickets.error))) && !ticketSeleccionado) ? '' : null">
         <app-parallel-ticket-detail-dialog [darkMode]="darkMode" *ngIf="ticketSeleccionado as ticket" [ticket]="ticket"
-          [datos]="detalleTicket" [cargando]="estados.detalle.cargando" [error]="estados.detalle.error" [filtrosGlobales]="filtrosEfectivos"
-          (reintentar)="abrirDetalle($event)" (cerrar)="cerrarDetalle()">
+          [datos]="detalleTicket" [cargando]="estados.detalle.cargando" [error]="estados.detalle.error"
+          [filtrosGlobales]="filtrosEfectivos" (reintentar)="abrirDetalle($event)" (cerrar)="cerrarDetalle()">
         </app-parallel-ticket-detail-dialog>
       </app-parallel-ticket-explorer-table>
     </div>
@@ -450,10 +467,8 @@
 
   <section class="status-card error-card"
     *ngIf="estados.resolutores.error || estados.proyectos.error || estados.tickets.error" role="alert">
-    <mat-icon>error_outline</mat-icon>No se completaron todas las consultas del análisis.<button
+    <mat-icon>error_outline</mat-icon>No se encontraron tickets en paralelo para los filtros aplicados.<button
       class="canvia-material-dark canvia-tokens canvia-theme-surface" mat-button type="button"
       (click)="reintentarDashboard()">Reintentar</button>
   </section>
 </div>
-
-
