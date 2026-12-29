@@ -44,11 +44,11 @@
     </div>
 
     <div class="summary-grid" *ngIf="datos as r">
-      <div class="summary-item"><span>Tickets distintos de la celda</span><strong>{{ r.metricas.tickets_paralelos
+      <div class="summary-item"><span>Tickets distintos</span><strong>{{ r.metricas.tickets_paralelos
           }}</strong></div>
-      <div class="summary-item"><span>Tiempo único de la celda</span><strong>{{ horas(r.metricas.segundos_totales)
+      <div class="summary-item"><span>Tiempo paralelo</span><strong>{{ horas(r.metricas.segundos_totales)
           }}</strong></div>
-      <div class="summary-item"><span>Coincidencias de la celda</span><strong>{{ r.metricas.coincidencias }}</strong>
+      <div class="summary-item"><span>Coincidencias</span><strong>{{ r.metricas.coincidencias }}</strong>
       </div>
     </div>
 
@@ -62,10 +62,8 @@
 
         <div class="timeline-description">
           <strong>Línea de tiempo de tickets paralelos</strong>
-
           <span>
-            Visualiza las intervenciones y coincidencias
-            de todos los tickets de la celda.
+            Visualiza las acciones y coincidencias.
           </span>
         </div>
 
@@ -213,7 +211,7 @@
         <dd>{{ t.estado || 'No disponible' }}</dd>
       </div>
 
-      <div>
+      <div class="detail-meta-motivo">
         <dt>Motivo</dt>
         <dd>{{ t.motivo || 'No disponible' }}</dd>
       </div>
@@ -223,6 +221,41 @@
         <dd>{{ t.fuente_metadatos || 'No disponible' }}</dd>
       </div>
     </dl>
+  </div>
+
+  <div class="detail-metrics" aria-label="Indicadores de duración del ticket">
+
+    <div class="summary-item">
+      <span>Tiempo total del ticket</span>
+      <strong>{{ cargandoAcciones ? 'Cargando…' : segundosTotalTicket === null ? '—' : duracion(segundosTotalTicket)
+        }}</strong>
+      <small>Suma de acciones del resolutor dentro del rango global</small>
+    </div>
+
+    <div class="summary-item">
+      <span>Tiempo de acciones en coincidencia</span>
+      <strong>{{ cargandoAcciones ? 'Cargando…' : segundosAccionesEnCoincidencia === null ? '—' :
+        duracion(segundosAccionesEnCoincidencia) }}</strong>
+      <small>Duración original de las acciones que cruzan en la celda</small>
+    </div>
+
+    <div class="summary-item detail-simultaneous">
+      <span>Tiempo simultáneo</span>
+      <strong>{{ duracion(t.segundos_coincidencia_total) }}</strong>
+      <small>Tiempo único de coincidencia en la celda, sin duplicar intervalos</small>
+    </div>
+  </div>
+
+  <div class="detail-metrics detail-dates" aria-label="Fechas de coincidencia">
+    <div class="summary-item detail-date">
+      <span>Primera coincidencia</span>
+      <strong>{{ fecha(t.primera_coincidencia) }}</strong>
+    </div>
+
+    <div class="summary-item detail-date">
+      <span>Última coincidencia</span>
+      <strong>{{ fecha(t.ultima_coincidencia) }}</strong>
+    </div>
   </div>
 
   <section class="detail-actions-section" aria-label="Acciones originales del ticket"
@@ -235,7 +268,8 @@
           Acciones originales
         </h3>
 
-        <p>Intervalos originales registrados en Report Times, sin recortes.</p>
+        <p>Rango global del resolutor: {{ fechaCorta(datos?.desde || '') }} – {{ fechaCorta(datos?.hasta || '') }}.
+          Las filas resaltadas participan en coincidencias de la celda.</p>
       </div>
 
       <span class="actions-count" *ngIf="!cargandoAcciones && !errorAcciones">
@@ -284,14 +318,17 @@
               <th scope="col">Report Time ID</th>
               <th scope="col">Inicio de acción original</th>
               <th scope="col">Fin de acción original</th>
+              <th scope="col">Duración original</th>
             </tr>
           </thead>
 
           <tbody>
-            <tr *ngFor="let a of accionesOriginales">
+            <tr *ngFor="let a of accionesOriginales"
+              [class.action-coincident]="accionesEnCoincidencia.has(a.report_time_id)">
 
               <td class="action-id">
                 {{ a.report_time_id ?? '—' }}
+                <small *ngIf="accionesEnCoincidencia.has(a.report_time_id)" class="action-match">En coincidencia</small>
               </td>
 
               <td>
@@ -301,6 +338,7 @@
               <td>
                 {{ fecha(a.fin_original) }}
               </td>
+              <td>{{ duracion(a.segundos_originales) }}</td>
 
             </tr>
           </tbody>
@@ -313,31 +351,7 @@
 
   </section>
 
-  <div class="detail-metrics" aria-label="Indicadores del ticket en la celda">
 
-    <div class="summary-item">
-      <span>Tiempo único de coincidencia</span>
-      <strong>{{ duracion(t.segundos_coincidencia_total) }}</strong>
-      <small>Sin duplicar intervalos</small>
-    </div>
-
-    <div class="summary-item">
-      <span>Coincidencias</span>
-      <strong>{{ t.coincidencias }}</strong>
-      <small>Cruces registrados</small>
-    </div>
-
-    <div class="summary-item detail-date">
-      <span>Primera coincidencia</span>
-      <strong>{{ fecha(t.primera_coincidencia) }}</strong>
-    </div>
-
-    <div class="summary-item detail-date">
-      <span>Última coincidencia</span>
-      <strong>{{ fecha(t.ultima_coincidencia) }}</strong>
-    </div>
-
-  </div>
 
 </ng-template>
 
@@ -347,7 +361,7 @@
     <div class="heading">
       <div class="eyebrow"><mat-icon aria-hidden="true">receipt_long</mat-icon> DETALLE DEL TICKET</div>
       <h2 id="resolver-ticket-detail-title">{{ ticketSeleccionado?.ticket_id || 'Detalle del ticket' }}</h2>
-      <p>Periodo de la celda: {{ fechaCorta(consulta.periodo_desde) }}<ng-container
+      <p>Periodo: {{ fechaCorta(consulta.periodo_desde) }}<ng-container
           *ngIf="consulta.periodo_desde !== consulta.periodo_hasta"> – {{ fechaCorta(consulta.periodo_hasta)
           }}</ng-container></p>
     </div>
@@ -356,7 +370,7 @@
       <mat-icon>close</mat-icon>
     </button>
   </header>
-  <ng-container *ngIf="ticketSeleccionado as ticket">
+  <div class="detail-body" *ngIf="ticketSeleccionado as ticket">
     <ng-container *ngTemplateOutlet="detalleTicket; context: { $implicit: ticket }"></ng-container>
-  </ng-container>
+  </div>
 </dialog>

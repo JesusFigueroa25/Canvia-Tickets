@@ -3,29 +3,9 @@ import { TicketsParallelDrilldownOut, TicketsParallelDrilldownQuery, TicketsPara
 import { duracionParalela, fechaParalela, tipoParalelo } from '../parallel-ticket-view.utils';
 import { fechaCorta, horasUnicas } from '../parallel-resolver-report/parallel-resolver-report.utils';
 import { claveTicket, ColumnaDrilldown, columnasDrilldown, filtrarOrdenarTickets } from './parallel-resolver-ticket-explorer-dialog.utils';
-import {
-  TicketsParallelDashboardFilters,
-  TicketsParallelDetailOut,
-  TicketsParallelOriginalAction
-} from '../../../../models/tickets-manual-updates';
-
-import {
-  TicketsManualUpdatesService
-} from '../../../../services/tickets-manual-updates.service';
-
-import {
-  Observable,
-  Subscription,
-  from,
-  of,
-  mergeMap,
-  switchMap,
-  map,
-  toArray,
-  expand,
-  EMPTY,
-  reduce
-} from 'rxjs';
+import { TicketsParallelDashboardFilters, TicketsParallelDetailOut, TicketsParallelOriginalAction } from '../../../../models/tickets-manual-updates';
+import { TicketsManualUpdatesService } from '../../../../services/tickets-manual-updates.service';
+import { Observable, Subscription, from, forkJoin, of, mergeMap, switchMap, map, toArray, expand, EMPTY, reduce } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 
 @Component({
@@ -57,6 +37,9 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
   readonly tamanos = [5, 10, 25, 50, 100];
   ticketSeleccionado: TicketsParallelDrilldownTicket | null = null;
   accionesOriginales: TicketsParallelOriginalAction[] = [];
+  accionesEnCoincidencia = new Set<number>();
+  segundosTotalTicket: number | null = null;
+  segundosAccionesEnCoincidencia: number | null = null;
   cargandoAcciones = false;
   errorAcciones: string | null = null;
 
@@ -169,7 +152,7 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
 
     this.limpiarAccionesOriginales();
 
-    if (!this.filtrosGlobales) {
+    if (!this.filtrosGlobales || !this.datos?.desde || !this.datos?.hasta) {
       this.errorAcciones = 'No se dispone de los filtros de la consulta.';
       this.cdr.markForCheck();
       return;
@@ -190,92 +173,93 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
     };
 
     const usuarioId = this.consulta.usuario_id;
-
-    this.accionesSub = this.ticketsService
+    const periodoGlobal = {
+      periodo_desde: this.datos.desde,
+      periodo_hasta: this.datos.hasta
+    };
+    // El detalle con periodo devuelve también las acciones sin coincidencia.
+    // Mantener los mismos filtros y la identidad canónica en ambas consultas.
+    const recuperar = (ventana: typeof periodo) => this.ticketsService
       .obtenerDetalleTicketParalelo(
-        ticket.ticket_id,
-        ticket.ticket_type,
-        ticket.resolutor,
-        filtros,
-        periodo
-      )
-      .pipe(
-        map(detalle => {
-          if (
-            detalle.ticket.ticket_id !== ticket.ticket_id ||
-            detalle.ticket.ticket_type !== ticket.ticket_type ||
-            (
-              detalle.ticket.usuario_id != null
-                ? detalle.ticket.usuario_id !== usuarioId
-                : detalle.ticket.resolutor !== ticket.resolutor
-            )
-          ) {
-            throw new Error(
-              'La respuesta no corresponde al ticket seleccionado.'
-            );
-          }
-
-          if (
-            detalle.periodo_desde !== periodo.periodo_desde ||
-            detalle.periodo_hasta !== periodo.periodo_hasta
-          ) {
-            throw new Error(
-              'La respuesta no corresponde al periodo seleccionado.'
-            );
-          }
-
-          const acciones = detalle.acciones_originales;
-
-          if (!Array.isArray(acciones)) {
-            throw new Error(
-              'El detalle no contiene las acciones originales.'
-            );
-          }
-
-          if (
-            acciones.some(a =>
-              a.ticket_id !== ticket.ticket_id ||
-              a.ticket_type !== ticket.ticket_type ||
-              a.usuario_id !== usuarioId
-            )
-          ) {
-            throw new Error(
-              'Se encontraron acciones ajenas al ticket seleccionado.'
-            );
-          }
-
-          return this.prepararAccionesOriginales(acciones);
-        })
-      )
-      .subscribe({
-        next: acciones => {
-          if (
-            this.finalizado ||
-            this.ticketSeleccionado !== ticket
-          ) return;
-
-          this.accionesOriginales = acciones;
-          this.cargandoAcciones = false;
-          this.errorAcciones = null;
-
-          this.cdr.markForCheck();
-        },
-
-        error: () => {
-          if (
-            this.finalizado ||
-            this.ticketSeleccionado !== ticket
-          ) return;
-
-          this.accionesOriginales = [];
-          this.cargandoAcciones = false;
-
-          this.errorAcciones =
-            'No fue posible recuperar las acciones originales del ticket.';
-
-          this.cdr.markForCheck();
+        ticket.ticket_id, ticket.ticket_type, ticket.resolutor, filtros, ventana
+      ).pipe(map(detalle => {
+        if (detalle.ticket.ticket_id !== ticket.ticket_id ||
+          detalle.ticket.ticket_type !== ticket.ticket_type ||
+          (detalle.ticket.usuario_id != null
+            ? detalle.ticket.usuario_id !== usuarioId
+            : detalle.ticket.resolutor !== ticket.resolutor) ||
+          detalle.periodo_desde !== ventana.periodo_desde ||
+          detalle.periodo_hasta !== ventana.periodo_hasta) {
+          throw new Error('Respuesta de detalle fuera del contexto solicitado.');
         }
-      });
+        const acciones = detalle.acciones_originales;
+        if (!Array.isArray(acciones) || !acciones.length ||
+          acciones.some(a => a.ticket_id !== ticket.ticket_id ||
+            a.usuario_id !== usuarioId ||
+            !Number.isSafeInteger(a.report_time_id) ||
+            !Number.isFinite(a.segundos_originales) || a.segundos_originales <= 0 ||
+            !Number.isFinite(a.segundos_en_periodo) || a.segundos_en_periodo <= 0 ||
+            a.segundos_en_periodo > a.segundos_originales ||
+            !Number.isFinite(a.segundos_coincidencia) || a.segundos_coincidencia < 0 ||
+            a.segundos_coincidencia > a.segundos_en_periodo)) {
+          throw new Error('Acciones originales incompletas o fuera del contexto.');
+        }
+        return this.prepararAccionesOriginales(acciones);
+      }));
+    const mismaVentana = periodo.periodo_desde === periodoGlobal.periodo_desde &&
+      periodo.periodo_hasta === periodoGlobal.periodo_hasta;
+    // Una sola llamada HTTP cuando la celda ya cubre todo el rango.
+    const acciones$ = mismaVentana
+      ? recuperar(periodo).pipe(map(acciones => ({ globales: acciones, celda: acciones })))
+      : forkJoin({ globales: recuperar(periodoGlobal), celda: recuperar(periodo) });
+
+    this.accionesSub = acciones$.pipe(map(({ globales, celda }) => {
+      const porId = new Map(globales.map(a => [a.report_time_id, a]));
+      if (celda.some(a => {
+        const global = porId.get(a.report_time_id);
+        return !global || global.inicio_original !== a.inicio_original ||
+          global.fin_original !== a.fin_original ||
+          global.segundos_originales !== a.segundos_originales;
+      })) {
+        throw new Error('Las acciones cambiaron entre la consulta global y la celda.');
+      }
+      const coincidentes = celda.filter(a => a.segundos_coincidencia > 0);
+      if (!coincidentes.length && ticket.segundos_coincidencia_total > 0) {
+        throw new Error('No se recuperó la evidencia de las acciones coincidentes.');
+      }
+      return {
+        globales,
+        ids: new Set(coincidentes.map(a => a.report_time_id)),
+        // Acumulación de acciones, no unión de intervalos de paralelismo.
+        total: globales.reduce((n, a) => n + a.segundos_en_periodo, 0),
+        tiempoAcciones: coincidentes.reduce((n, a) => n + a.segundos_originales, 0)
+      };
+    })).subscribe({
+      next: resultado => {
+        if (this.finalizado || this.ticketSeleccionado !== ticket) return;
+        this.accionesOriginales = resultado.globales;
+        this.accionesEnCoincidencia = resultado.ids;
+        this.segundosTotalTicket = resultado.total;
+        this.segundosAccionesEnCoincidencia = resultado.tiempoAcciones;
+        this.cargandoAcciones = false;
+        this.errorAcciones = null;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (
+          this.finalizado ||
+          this.ticketSeleccionado !== ticket
+        ) return;
+
+        this.accionesOriginales = [];
+        this.cargandoAcciones = false;
+
+        this.errorAcciones =
+          'No fue posible recuperar las acciones originales del ticket.';
+
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   private prepararAccionesOriginales(
@@ -297,7 +281,10 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
       if (existente) {
         if (
           existente.inicio_original !== accion.inicio_original ||
-          existente.fin_original !== accion.fin_original
+          existente.fin_original !== accion.fin_original ||
+          existente.segundos_originales !== accion.segundos_originales ||
+          existente.segundos_en_periodo !== accion.segundos_en_periodo ||
+          existente.segundos_coincidencia !== accion.segundos_coincidencia
         ) {
           throw new Error(
             'Una misma acción contiene intervalos originales inconsistentes.'
@@ -330,6 +317,9 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
     this.accionesSub = undefined;
 
     this.accionesOriginales = [];
+    this.accionesEnCoincidencia = new Set<number>();
+    this.segundosTotalTicket = null;
+    this.segundosAccionesEnCoincidencia = null;
     this.cargandoAcciones = false;
     this.errorAcciones = null;
   }
@@ -647,4 +637,3 @@ export class ParallelResolverTicketExplorerDialog implements AfterViewInit, OnDe
 
 
 }
-

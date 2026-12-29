@@ -2,20 +2,7 @@ import { withCanviaChartTheme } from '../../chart-theme';
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import type { ChartData, ChartOptions, Plugin } from 'chart.js';
 import type { TicketsParallelDetailOut } from '../../../../models/tickets-manual-updates';
-import {
-  barras,
-  episodios,
-  limitesVista,
-  tramos,
-  barrasCelda,
-  episodiosCelda,
-  proyectosCelda,
-  tramosCelda,
-  type Barra,
-  type Episodio,
-  type EpisodioCelda,
-  type Tramo
-} from './parallel-ticket-timeline.utils';
+import { barras, episodios, limitesVista, tramos, barrasCelda, episodiosCelda, proyectosCelda, tramosCelda, type Barra, type Episodio, type EpisodioCelda, type Tramo } from './parallel-ticket-timeline.utils';
 
 interface Punto { x: [number, number]; y: string; original: Barra; }
 
@@ -76,13 +63,8 @@ export class ParallelTicketTimelineChart implements OnChanges {
       ctx.save(); ctx.beginPath(); ctx.rect(area.left, area.top, area.width, area.height); ctx.clip();
       for (const s of this.segmentos) {
         const a = x.getPixelForValue(s.inicio), b = x.getPixelForValue(s.fin);
-        ctx.fillStyle = s.cantidad === this.maximo ? 'rgba(255,98,15,.18)' : 'rgba(22,131,91,.09)';
+        ctx.fillStyle = 'rgba(22,131,91,.09)';
         ctx.fillRect(a, area.top, b - a, area.height);
-        if (s.cantidad === this.maximo) {
-          ctx.strokeStyle = '#FF620F'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.moveTo(a, area.top); ctx.lineTo(a, area.bottom); ctx.moveTo(b, area.top); ctx.lineTo(b, area.bottom); ctx.stroke();
-          ctx.setLineDash([]);
-        }
       }
       ctx.restore();
     }
@@ -111,6 +93,17 @@ export class ParallelTicketTimelineChart implements OnChanges {
     const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
     return [h ? `${h} h` : '', m ? `${m} min` : '', r || (!h && !m) ? `${r} s` : ''].filter(Boolean).join(' ');
   }
+  get episodioActual(): Episodio | undefined {
+    return this.episodios[this.indice];
+  }
+
+  etiquetaEpisodio(ep: Episodio, _indice: number): string {
+    const ids = this.modoCelda
+      ? [...proyectosCelda(ep as EpisodioCelda).keys()]
+      : [...new Set([this.datos.ticket.ticket_id, ...ep.cruces.map(c => c.detalle.ticket_relacionado)])];
+    return ids.sort((a, b) => a.localeCompare(b)).join(', ');
+  }
+
   cambiarEpisodio(evento: Event): void {
     const n = Number((evento.target as HTMLSelectElement).value);
     if (Number.isInteger(n) && n >= 0 && n < this.episodios.length) { this.indice = n; this.completo = false; this.actualizar(); }
@@ -200,8 +193,9 @@ export class ParallelTicketTimelineChart implements OnChanges {
         x: { type: 'linear', min: limites.inicio, max: limites.fin, grid: { color: '#E5E9EE' }, ticks: { maxTicksLimit: 7, callback: v => this.formatoEje.format(Number(v)) } },
         y: { type: 'category', grid: { display: false }, ticks: { autoSkip: false, color: '#344054', callback: v => { const id = ids[Number(v)]; const p = proyectos.get(id) ?? ''; return [id, p.length > 30 ? p.slice(0, 29) + '…' : p]; } } }
       },
-      plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { title: items => { const p = items[0]?.raw as Punto | undefined; return p?.original.ticket ?? ''; }, label: item => { const b = (item.raw as Punto).original; return [b.proyecto, `Ticket: ${b.origen} (${b.tipo})`, `Report Time ID: ${b.id}`, `Inicio: ${this.fecha(b.inicio)}`, `Fin: ${this.fecha(b.fin)}`, `Duración original: ${this.tiempo(b.fin - b.inicio)}`]; } } } }
+      plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { title: items => { const p = items[0]?.raw as Punto | undefined; return p?.original.ticket ?? ''; }, label: item => { const b = (item.raw as Punto).original; return [`Inicio: ${this.fecha(b.inicio)}`, `Fin: ${this.fecha(b.fin)}`, `Duración acción: ${this.tiempo(b.fin - b.inicio)}`]; } } } }
     };
     this.actualizarTema();
   }
 }
+

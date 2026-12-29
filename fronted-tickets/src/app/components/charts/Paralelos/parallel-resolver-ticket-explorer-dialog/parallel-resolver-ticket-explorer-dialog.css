@@ -648,15 +648,38 @@ tbody tr:hover td {
 
 
 .ticket-detail-dialog {
-  width: min(880px, calc(100vw - 36px));
+  width: min(1150px, 95vw);
+  max-width: 95vw;
   max-height: 90dvh;
-  gap: 16px;
+  padding: 18px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.ticket-detail-dialog .explorer-header {
+  padding-bottom: 10px;
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1 1 auto;
+  padding: 1px;
+}
+
+.detail-body > * {
+  flex-shrink: 0;
 }
 
 .detail-profile {
   border: 1px solid var(--edge);
   border-radius: 14px;
-  padding: 18px;
+  padding: 14px 16px;
   background: var(--surface);
   min-width: 0;
 }
@@ -668,32 +691,36 @@ tbody tr:hover td {
 }
 
 .detail-profile h3 {
-  margin: 12px 0 6px;
+  margin: 8px 0 4px;
   color: var(--ink);
   font-size: 17px;
   overflow-wrap: anywhere;
 }
 
 .detail-description {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .detail-meta {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
   margin: 0;
-  padding-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid var(--edge);
 }
 
 .detail-meta div {
   min-width: 0;
+}
+
+.detail-meta-motivo {
+  grid-column: span 2;
 }
 
 .detail-meta dt {
@@ -711,8 +738,21 @@ tbody tr:hover td {
 
 .detail-metrics {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-metrics.detail-dates {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+}
+
+.detail-metrics .summary-item {
+  padding: 10px 12px;
+  grid-column: auto;
+}
+
+.detail-metrics .detail-simultaneous {
+  background: var(--soft);
 }
 
 .detail-metrics .summary-item strong {
@@ -731,19 +771,32 @@ tbody tr:hover td {
 @media (max-width: 700px) {
   .ticket-detail-dialog {
     width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    padding: 12px;
+    gap: 10px;
   }
 
   .detail-meta {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .detail-metrics .summary-item:last-child {
+  .detail-meta-motivo {
     grid-column: auto;
+  }
+
+  .detail-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-metrics:not(.detail-dates) .detail-simultaneous {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 380px) {
-  .detail-metrics {
+@media (max-width: 480px) {
+  .detail-meta,
+  .detail-metrics,
+  .detail-metrics.detail-dates {
     grid-template-columns: 1fr;
   }
 }
@@ -855,7 +908,7 @@ tbody tr:hover td {
 .detail-actions-section {
   flex-shrink: 0;
   min-width: 0;
-  padding: 16px 18px;
+  padding: 12px 16px;
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 14px;
@@ -865,8 +918,8 @@ tbody tr:hover td {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .detail-actions-heading {
@@ -1020,4 +1073,15 @@ tbody tr:hover td {
   .detail-actions-scroll {
     max-height: 200px;
   }
+}
+
+/* Distinguir acciones originales que respaldan una coincidencia de la celda. */
+.detail-actions-table tbody tr.action-coincident td {
+  background: var(--soft);
+}
+.action-match {
+  display: block;
+  margin-top: 3px;
+  color: var(--green);
+  font-size: 10px;
 }

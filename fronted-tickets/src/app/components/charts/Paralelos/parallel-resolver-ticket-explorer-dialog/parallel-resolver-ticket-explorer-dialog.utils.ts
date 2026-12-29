@@ -12,7 +12,7 @@ export const columnasDrilldown: readonly { clave: ColumnaDrilldown; titulo: stri
   { clave: 'prioridad', titulo: 'Prioridad' },
   { clave: 'primera_coincidencia', titulo: 'Primera coincidencia' },
   { clave: 'ultima_coincidencia', titulo: 'Última coincidencia' },
-  { clave: 'segundos_coincidencia_total', titulo: 'Tiempo único', numerica: true },
+  { clave: 'segundos_coincidencia_total', titulo: 'Tiempo simultáneo', numerica: true },
   { clave: 'otros_tickets_paralelos', titulo: 'Otros tickets', numerica: true },
   { clave: 'maximo_tickets_simultaneos', titulo: 'Máx. simultáneos', numerica: true },
   { clave: 'coincidencias', titulo: 'Coincidencias', numerica: true },
