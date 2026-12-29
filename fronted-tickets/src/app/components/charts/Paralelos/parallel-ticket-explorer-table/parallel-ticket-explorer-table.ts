@@ -30,7 +30,9 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   @Output() busquedaResolutorChange = new EventEmitter<string>();
 
   busquedaResolutorPendiente = '';
-  busquedaTicket = '';
+  @Input() busquedaTicket = '';
+  @Input() buscandoTicket = false;
+  @Output() busquedaTicketChange = new EventEmitter<string>();
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['busquedaResolutor']) {
@@ -42,29 +44,27 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
   private destruido = false;
 
   get filas(): TicketsParallelTicketItem[] {
-    const filas = this.datos?.items ?? [];
-    const busqueda = this.busquedaTicket.trim().toLowerCase();
+    return this.datos?.items ?? [];
+  }
 
-    if (!busqueda) {
-      return filas;
-    }
-
-    return filas.filter(fila =>
-      fila.ticket_id.toLowerCase().includes(busqueda)
-    );
+  get busquedaTicketDeshabilitada(): boolean {
+    // La búsqueda sigue editable durante su propia carga; los demás controles
+    // conservan su estado de deshabilitación.
+    return !this.buscandoTicket && (this.cargando || (!this.datos && !this.error));
   }
 
   buscarTicket(evento: Event): void {
-    this.busquedaTicket =
-      (evento.target as HTMLInputElement).value;
+    if (this.busquedaTicketDeshabilitada) return;
+    this.busquedaTicketChange.emit((evento.target as HTMLInputElement).value.slice(0, 20));
   }
 
   limpiarBusquedaTicket(): void {
-    this.busquedaTicket = '';
+    if (this.busquedaTicketDeshabilitada || !this.busquedaTicket) return;
+    this.busquedaTicketChange.emit('');
   }
 
   get totalTicketsEncontrados(): number {
-    return this.filas.length;
+    return this.totalRegistros;
   }
 
   private normalizarTexto(valor: string): string {
@@ -178,3 +178,4 @@ export class ParallelTicketExplorerTable implements OnDestroy, OnChanges {
     }
   }
 }
+

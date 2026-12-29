@@ -104,16 +104,18 @@ def ticket(vista, clave):
                 segundos_coincidencia_total=vista.segundos_ticket(clave))
 
 
-def claves_explorador(vista, catalogo, tipo_local=None, resolutor_busqueda=None):
-    """El tipo local limita solo las filas; el tipo global delimita ambos extremos."""
+def claves_explorador(vista, catalogo, tipo_local=None, resolutor_busqueda=None, ticket_busqueda=None):
+    """Los filtros del explorador limitan solo las filas, no los extremos del cálculo."""
     if vista is None:
         return []
     busqueda = _search_key(resolutor_busqueda)
+    busqueda_ticket = (ticket_busqueda or "").strip().casefold()
     actores = {ident.usuario_id for nombre, ident in catalogo.identidades_activas.items()
                if busqueda in _search_key(nombre)} if busqueda else None
     filas = [(k, ticket(vista, k)) for k in vista.paralelos
              if (not tipo_local or vista.snapshot.atenciones[k].tipo == tipo_local)
-             and (actores is None or k[0] in actores)]
+             and (actores is None or k[0] in actores)
+             and (not busqueda_ticket or busqueda_ticket in k[1].casefold())]
     filas.sort(key=lambda par: (-par[1]["maximo_tickets_simultaneos"],
                                -par[1]["otros_tickets_paralelos"], -par[1]["coincidencias"],
                                par[1]["ticket_id"], par[1]["resolutor"], par[0][0]))
@@ -205,3 +207,4 @@ def duraciones(vista, minimo=None, maximo=None):
                         segundos_totales=m.segundos_totales,
                         primera_coincidencia=elegidos[0][0], ultima_coincidencia=elegidos[-1][1]))
     return sorted(out, key=lambda f: (-f["segundos_totales"], -f["tickets_distintos"], f["resolutor"].casefold(), f["usuario_id"]))
+

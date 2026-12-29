@@ -69,7 +69,7 @@
 
       </div>
 
-      <!-- BUSCADOR LOCAL DE TICKET -->
+      <!-- BUSCADOR REMOTO DE TICKET -->
       <div class="resolver-search ticket-search">
 
         <label for="buscar-ticket-paralelo">
@@ -80,11 +80,11 @@
 
           <mat-icon>search</mat-icon>
 
-          <input id="buscar-ticket-paralelo" type="text" placeholder="Ej. 300-263072" autocomplete="off" maxlength="50"
-            [value]="busquedaTicket" [disabled]="controlesDeshabilitados" (input)="buscarTicket($event)">
+          <input id="buscar-ticket-paralelo" type="text" placeholder="Ej. 300-263072" autocomplete="off" maxlength="20"
+            [value]="busquedaTicket" [disabled]="busquedaTicketDeshabilitada" (input)="buscarTicket($event)">
 
           <button *ngIf="busquedaTicket" type="button" title="Limpiar búsqueda de ticket"
-            aria-label="Limpiar búsqueda de ticket" (click)="limpiarBusquedaTicket()">
+            aria-label="Limpiar búsqueda de ticket" [disabled]="busquedaTicketDeshabilitada" (click)="limpiarBusquedaTicket()">
 
             <mat-icon>close</mat-icon>
 
@@ -98,7 +98,7 @@
       <span class="local-search-count" *ngIf="busquedaTicket.trim() && !cargando && !error && datos">
 
         {{ totalTicketsEncontrados | number:'1.0-0' }}
-        registros encontrados en esta página
+        registros encontrados
 
       </span>
 
@@ -276,7 +276,7 @@
                 {{
                 busquedaTicket.trim() && datos
                 ? 'No se encontró el ticket ' +
-                busquedaTicket.trim() + ' en esta página.'
+                busquedaTicket.trim() + ' con los filtros seleccionados.'
                 : datos
                 ? 'No existen coincidencias para los filtros seleccionados.'
                 : 'Aplica los filtros para consultar el explorador.'
@@ -334,23 +334,12 @@
 
     <div class="pagination-info">
 
-      <ng-container *ngIf="!busquedaTicket.trim(); else resumenBusquedaTicket">
-
-        Mostrando
-        <strong>{{ primerRegistro }}</strong>
-        –
-        <strong>{{ ultimoRegistro }}</strong>
-        de
-        <strong>{{ totalRegistros | number:'1.0-0' }}</strong>
-
-      </ng-container>
-
-      <ng-template #resumenBusquedaTicket>
-
-        <strong>{{ totalTicketsEncontrados | number:'1.0-0' }}</strong>
-        registros encontrados en la página actual
-
-      </ng-template>
+      Mostrando
+      <strong>{{ primerRegistro }}</strong>
+      –
+      <strong>{{ ultimoRegistro }}</strong>
+      de
+      <strong>{{ totalRegistros | number:'1.0-0' }}</strong>
 
     </div>
 
@@ -399,3 +388,4 @@
   <ng-content></ng-content>
 
 </article>
+

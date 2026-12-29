@@ -225,6 +225,8 @@ def obtener_paralelos_tickets(
         default=None,
         max_length=300
     ),
+    ticket_busqueda: str | None = Query(default=None, max_length=20,
+        description="Búsqueda parcial o completa por Ticket ID en todo el explorador."),
     filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
     db: Session = Depends(get_sqlserver_db),
 ):
@@ -235,7 +237,8 @@ def obtener_paralelos_tickets(
         pagina,
         tamano,
         tipo_ticket_local,
-        resolutor_busqueda
+        resolutor_busqueda,
+        ticket_busqueda
     )
 
 
@@ -336,3 +339,4 @@ def obtener_drilldown_paralelos_resolutores(
     if resultado is None:
         raise HTTPException(status_code=404, detail="Resolutor no vigente o inexistente.")
     return resultado
+
