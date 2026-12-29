@@ -314,10 +314,14 @@ def obtener_reporte_paralelos_resolutores(
     direccion: DireccionReporteParalelo = "desc",
     filtros: TicketsParallelFilters = Depends(_filtros_paralelos),
     db: Session = Depends(get_sqlserver_db),
+    incluir_resolutores_sin_paralelismo: bool = Query(
+        default=False, description="Completa el padrón de especialistas activos para el reporte sin modificar los totales."
+    ),
 ):
     """Matriz semanal (lunes-domingo) o mensual, con totales antes de paginar."""
     return _consulta(tickets_manual_updates_service.obtener_reporte_paralelos_resolutores,
-                     db, filtros, vista, semana, resolutor_busqueda, pagina, tamano, orden, direccion)
+                     db, filtros, vista, semana, resolutor_busqueda, pagina, tamano, orden, direccion,
+                     incluir_resolutores_sin_paralelismo)
 
 
 @router.get("/paralelos-resolutores-drilldown", response_model=TicketsParallelDrilldownOut)
@@ -339,4 +343,5 @@ def obtener_drilldown_paralelos_resolutores(
     if resultado is None:
         raise HTTPException(status_code=404, detail="Resolutor no vigente o inexistente.")
     return resultado
+
 

@@ -423,11 +423,13 @@ def obtener_reporte_paralelos_resolutores(db: Session, filtros: TicketsParallelF
                                           vista: str = "mensual", semana: date | None = None,
                                           resolutor_busqueda: str | None = None,
                                           pagina: int = 1, tamano: int = 25,
-                                          orden: str = "tickets", direccion: str = "desc"):
+                                          orden: str = "tickets", direccion: str = "desc",
+                                          incluir_resolutores_sin_paralelismo: bool = False):
     catalogo = cargar_catalogo_vigentes()
     v = _vista(db, filtros, catalogo)
     return reporte.construir_reporte(v, catalogo, vista, semana, resolutor_busqueda,
-                                     pagina, tamano, orden, direccion)
+                                     pagina, tamano, orden, direccion,
+                                     incluir_resolutores_sin_paralelismo=incluir_resolutores_sin_paralelismo)
 
 
 def obtener_drilldown_paralelos_resolutores(db: Session, filtros: TicketsParallelFilters,
@@ -449,4 +451,5 @@ def obtener_drilldown_paralelos_resolutores(db: Session, filtros: TicketsParalle
                 periodo_desde=periodo_desde, periodo_hasta=periodo_hasta,
                 metricas=reporte.metricas(v), items=drilldown.completar_pagina(v, filas, evidencias),
                 total=total, pagina=pagina, tamano=tamano)
+
 

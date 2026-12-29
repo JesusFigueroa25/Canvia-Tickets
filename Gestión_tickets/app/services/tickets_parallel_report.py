@@ -20,12 +20,23 @@ def metricas(vista):
             "requerimientos_paralelos": tipos[REQUEST], "tareas_paralelas": tipos[TASK]}
 
 
+# Exclusiones aprobadas únicamente para el padrón adicional sin paralelismo.
+# Walter Requejo (1) y Ursula Jimenez (18) siguen siendo identidades activas:
+# si el motor devuelve cruces reales, sus filas no se eliminan.
+_IDS_NO_ESPECIALISTAS = frozenset({1, 18})
+
+
+def _identidades_por_id(catalogo, busqueda=None):
+    """Una identidad canónica por usuario activo; permite buscar por alias."""
+    consulta = _search_key(busqueda)
+    return {i.usuario_id: i for alias, i in catalogo.identidades_activas.items()
+            if not consulta or consulta in _search_key(alias)}
+
+
 def filtrar_resolutores(vista, catalogo, busqueda=None):
     if vista is None or not _search_key(busqueda):
         return vista
-    consulta = _search_key(busqueda)
-    ids = {i.usuario_id for alias, i in catalogo.identidades_activas.items()
-           if consulta in _search_key(alias)}
+    ids = _identidades_por_id(catalogo, busqueda).keys()
     return VistaTemporal(vista.snapshot, vista.ventana,
                          frozenset(k for k in vista.candidatos if k[0] in ids),
                          tuple(c for c in vista.cruces if c.usuario_id in ids))
@@ -45,7 +56,7 @@ def _fila_periodo(clave, metricas_celda):
     return {"periodo": clave, "metricas": metricas_celda}
 
 
-def _por_resolutor(vista):
+def _por_resolutor(vista, incluir_sin_cruces=False):
     """Construye vistas por ID en una pasada, preservando pares fuera de
     los filtros de presentación y sin recomputar intersecciones."""
     candidatos, cruces = defaultdict(set), defaultdict(list)
@@ -53,19 +64,22 @@ def _por_resolutor(vista):
         candidatos[k[0]].add(k)
     for c in vista.cruces:
         cruces[c.usuario_id].append(c)
+    ids = cruces.keys() | candidatos.keys() if incluir_sin_cruces else cruces.keys()
     return {uid: VistaTemporal(vista.snapshot, vista.ventana,
-                               frozenset(candidatos[uid]), tuple(cs))
-            for uid, cs in cruces.items()}
+                               frozenset(candidatos[uid]), tuple(cruces[uid]))
+            for uid in ids}
 
 
 def construir_reporte(vista, catalogo, modo="mensual", semana=None,
                       busqueda=None, pagina=1, tamano=25,
-                      orden="tickets", direccion="desc"):
+                      orden="tickets", direccion="desc",
+                      incluir_resolutores_sin_paralelismo=False):
     """Semanal = siete días de una semana civil. Mensual = meses del rango.
 
     El total del rango nunca suma conteos de celdas. La semana visible y
     el rango completo tienen totales separados. Los días fuera del filtro
-    son columnas deshabilitadas con métricas cero.
+    son columnas deshabilitadas con métricas cero. El padrón adicional
+    es optativo y no modifica los totales calculados por el motor.
     """
     if modo not in ("semanal", "mensual"):
         raise ValueError("Vista inválida.")
@@ -113,13 +127,24 @@ def construir_reporte(vista, catalogo, modo="mensual", semana=None,
     total_rango = total_general if modo == "mensual" else metricas(v)
     totales_periodos = [_fila_periodo(d["periodo"], metricas(visible.periodo(w) if w else None))
                         for d, w in columnas]
-    actores = _por_resolutor(visible)
+    actores = _por_resolutor(visible, incluir_sin_cruces=incluir_resolutores_sin_paralelismo)
     filas = []
     for uid, actor in actores.items():
         if not actor.paralelos:
             continue
         nombre = actor.snapshot.atenciones[min(actor.paralelos)].resolutor
         filas.append({"usuario_id": uid, "resolutor": nombre, "total": metricas(actor)})
+
+    if incluir_resolutores_sin_paralelismo:
+        existentes = {f["usuario_id"] for f in filas}
+        for uid, identidad in _identidades_por_id(catalogo, busqueda).items():
+            if uid in existentes or uid in _IDS_NO_ESPECIALISTAS:
+                continue
+            # Si hubo acciones sin cruces, preservar sus métricas evaluadas.
+            # Sin acciones, metricas(None) genera una fila completamente en cero.
+            filas.append({"usuario_id": uid, "resolutor": identidad.nombre_catalogo,
+                          "total": metricas(actores.get(uid))})
+
     # Orden estable por nombre/ID como desempate; ordenar antes de paginar.
     filas.sort(key=lambda f: (_search_key(f["resolutor"]), f["usuario_id"]))
     campo = {"tickets": "tickets_paralelos", "segundos": "segundos_totales"}.get(orden)
@@ -133,8 +158,8 @@ def construir_reporte(vista, catalogo, modo="mensual", semana=None,
     # Solo proyectar las celdas de las filas solicitadas (PNG puede paginar
     # todas las filas sin que cambien los totales).
     for f in items:
-        actor = actores[f["usuario_id"]]
-        f["celdas"] = [_fila_periodo(d["periodo"], metricas(actor.periodo(w) if w else None))
+        actor = actores.get(f["usuario_id"])
+        f["celdas"] = [_fila_periodo(d["periodo"], metricas(actor.periodo(w) if actor is not None and w else None))
                         for d, w in columnas]
     visible_desde, visible_hasta = fechas(visible.ventana)
     return dict(vista=modo, desde=desde, hasta=hasta, semana=semana,
@@ -143,3 +168,4 @@ def construir_reporte(vista, catalogo, modo="mensual", semana=None,
                 periodos=[d for d, _ in columnas], items=items,
                 totales_periodos=totales_periodos, total_general=total_general,
                 total_rango=total_rango, total=total, pagina=pagina, tamano=tamano)
+

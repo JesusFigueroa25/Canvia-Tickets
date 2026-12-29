@@ -13,7 +13,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import Chart from 'chart.js/auto';
 import type { Plugin } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
-import { catchError, defer, EMPTY, from, map, mergeMap, Observable, Subscription, tap, timeout, switchMap, concatMap, range, toArray, timer, finalize } from 'rxjs';
+import { catchError, defer, EMPTY, from, map, mergeMap, Observable, Subscription, tap, timeout, switchMap, concatMap, range, toArray, timer, finalize, firstValueFrom, Subject, takeUntil } from 'rxjs';
 import {
   TipoTicketParalelo, TicketsParallelDashboardFilters, TicketsParallelFilters,
   TicketsParallelKPI, TicketsParallelMonthlyItem, TicketsParallelResolverItem,
@@ -74,6 +74,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   exportandoReporte = false;
   errorExportacion: string | null = null;
   private versionExport = 0;
+  private readonly cancelarConsultaExportacion = new Subject<void>();
   private matrizReporte: TicketsParallelReportOut | null = null;
   private reporteFiltrado: VistaMatrizParalela | null = null;
   datosReporte: VistaMatrizParalela | null = null;
@@ -438,7 +439,9 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   private obtenerMatrizReporte(filtros: TicketsParallelDashboardFilters, opciones: TicketsParallelReportQuery): Observable<TicketsParallelReportOut> {
     const pedir = (pagina: number) => this.service.obtenerReporteParalelosResolutores(filtros, {
       vista: opciones.vista, semana: opciones.semana, orden: 'segundos', direccion: 'desc',
-      pagina, tamano: 100
+      pagina, tamano: 100,
+      ...(opciones.incluir_resolutores_sin_paralelismo === true
+        ? { incluir_resolutores_sin_paralelismo: true } : {})
     }).pipe(timeout(120000));
 
     return pedir(1).pipe(switchMap(primero => {
@@ -528,6 +531,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
 
   private invalidarExportacion(): void {
     ++this.versionExport;
+    this.cancelarConsultaExportacion.next();
     this.exportandoReporte = false;
     this.datosReportePng = null;
     this.errorExportacion = null;
@@ -543,25 +547,43 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
   }
 
   get puedeDescargarReporte(): boolean {
-    return !!this.reporteFiltrado?.total && !this.estados.reporte.cargando &&
+    // Puede haber un padrón exportable aun cuando la tabla interactiva no
+    // tenga cruces o la búsqueda solo coincida con especialistas sin cruces.
+    return !!this.reporteFiltrado?.periodos.some(p => p.en_rango) && !this.estados.reporte.cargando &&
       !this.estados.reporte.error && !this.exportandoReporte;
   }
 
   async descargarReporteParalelos(): Promise<void> {
-    const reporte = this.reporteFiltrado;
-    if (!this.puedeDescargarReporte || !reporte) return;
+    const reporteVisible = this.reporteFiltrado;
+    if (!this.puedeDescargarReporte || !reporteVisible) return;
     const id = ++this.versionExport;
     const vigente = () => !this.destruido && id === this.versionExport;
     const comprobar = () => { if (!vigente()) throw new Error('Exportación cancelada.'); };
     const f = { ...this.filtrosEfectivos, proyectos: this.filtrosEfectivos.proyectos?.slice() };
-    const opciones = { ...this.opcionesReporte };
-    const periodoOrden = reporte.periodos.find(p => p.en_rango && p.periodo === opciones.periodoOrden);
+    const opciones = {
+      ...this.opcionesReporte,
+      vista: reporteVisible.vista, semana: reporteVisible.semana
+    };
+    const periodoOrden = reporteVisible.periodos.find(p => p.en_rango && p.periodo === opciones.periodoOrden);
     const etiquetaOrden = periodoOrden ? etiquetaPeriodo(periodoOrden) :
       opciones.orden === 'resolutor' ? 'Resolutor' : opciones.orden === 'tickets' ? 'Tickets' : 'TOTAL';
     this.exportandoReporte = true;
     this.errorExportacion = null;
     this.cdr.markForCheck();
     try {
+      const matriz = await firstValueFrom(this.obtenerMatrizReporte(f,
+        {
+          ...opciones,
+          // true: incluir todos los especialistas activos (incluso con 0s); false: incluir solo resolutores con tiempo en paralelo.
+          incluir_resolutores_sin_paralelismo: true  // incluir_resolutores_sin_paralelismo: false
+        }
+      ).pipe(timeout(120000), takeUntil(this.cancelarConsultaExportacion)));
+      comprobar();
+      const reporte = crearVistaReporte(matriz, opciones);
+      if (!reporte.periodos.some(p => p.en_rango)) {
+        throw new Error('No hay periodos disponibles para generar el reporte.');
+      }
+
       this.filtrosReportePng = [
         'Rango: ' + this.etiquetaRangoAplicado, 'Grupo: ' + (f.grupo_resolutor || 'Todos'),
         'Tipo: ' + this.etiquetaTipoAplicado, 'Prioridad: ' + (f.prioridad || 'Todas'),
@@ -987,6 +1009,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
     });
   }
 }
+
 
 
 
