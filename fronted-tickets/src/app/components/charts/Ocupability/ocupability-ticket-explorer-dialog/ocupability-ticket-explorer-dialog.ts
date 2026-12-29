@@ -46,7 +46,8 @@ export class OcupabilityTicketExplorerDialog implements OnInit, OnDestroy {
     public readonly dialogRef: MatDialogRef<OcupabilityTicketExplorerDialog>,
     @Inject(MAT_DIALOG_DATA) contexto: OcupabilityTicketExplorerDialogData,
     private readonly cd: ChangeDetectorRef, private readonly matDialog: MatDialog) {
-    this.contexto = { ...contexto, filtros: { ...contexto.filtros, proyectos: [...(contexto.filtros.proyectos ?? [])] } };
+    this.contexto = { ...contexto, filtros: { ...contexto.filtros, proyectos: [...(contexto.filtros.proyectos ?? [])],
+      ...(contexto.filtros.estados ? { estados: [...contexto.filtros.estados] } : {}) } };
   }
 
   ngOnInit(): void { this.cargar(); }

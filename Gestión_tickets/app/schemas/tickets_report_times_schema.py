@@ -202,10 +202,20 @@ class TicketsReportTimesExploradorOut(BaseModel):
 # ============================================================================
 # Dashboard independiente de ocupabilidad (PRD 10)
 # ============================================================================
-from pydantic import model_validator
+from pydantic import model_validator, field_validator
 
 
 class TicketsOcupabilidadFiltros(BaseModel):
+    estados: list[str] = Field(default_factory=list, max_length=100)
+
+    @field_validator("estados")
+    @classmethod
+    def normalizar_estados(cls, valores):
+        if any(len(v) > 50 for v in valores):
+            raise ValueError("Un Estado supera 50 caracteres")
+        # SQL CI_AS: no quitar tildes ni convertir caracteres en comodines.
+        return sorted({v.strip().lower() for v in valores if v.strip()})
+
     prioridad: str | None = Field(default=None, max_length=30)
     desde: date | None = None
     hasta: date | None = None
@@ -244,6 +254,8 @@ class TicketsOcupabilidadFiltrosOut(BaseModel):
     periodos: list[str]
     semanas: list[TicketsOcupabilidadSemana]
     prioridades: list[str] = Field(default_factory=list)
+    estados: list[str] = Field(default_factory=list)
+    tipos_ticket: list[str] = Field(default_factory=list)
 
 
 class TicketsOcupabilidadKPIOut(BaseModel):

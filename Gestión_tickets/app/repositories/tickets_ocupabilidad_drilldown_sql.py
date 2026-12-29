@@ -20,14 +20,14 @@ def validar_contexto(filtros, resolutor, dia, semana_desde):
     return desde, hasta
 
 
-def construir_consulta(*, con_proyectos=False, con_prioridad=False):
+def construir_consulta(*, con_proyectos=False, con_prioridad=False, con_estados=False):
     # El día y el nombre se aplican DESPUÉS del motor, nunca a las semillas.
-    base = motor._base_personal(con_proyectos, con_prioridad=con_prioridad, incluir_prioridad=True)
+    base = motor._base_personal(con_proyectos, con_prioridad=con_prioridad, incluir_prioridad=True, con_estados=con_estados, incluir_estado=True)
     return motor._preparar() + "\n" + _TEMP + ";" + base + r"""
 SELECT b.Fuente, b.Evento_ID, b.Ticket_ID, b.Resolutor, b.Proyecto, b.Dia,
        b.Segundos, b.Prioridad,
        COALESCE(r.Ticket_type,m.Ticket_type) COLLATE DATABASE_DEFAULT AS Ticket_type,
-       COALESCE(r.Estado,m.Estado) COLLATE DATABASE_DEFAULT AS Estado,
+       b.Estado AS Estado,
        COALESCE(r.Grupo_Resolutor,m.Grupo_Resolutor) COLLATE DATABASE_DEFAULT AS Grupo_Resolutor,
        r.Descripcion AS Descripcion,
        m.work_description AS Descripcion_Manual,
@@ -82,7 +82,8 @@ def consultar_drilldown(db: Session, filtros, resolutor: str, dia: date, semana_
         raise ValueError("Paginación o búsqueda inválida")
     proyectos = [] if filtros.todos_proyectos else list(dict.fromkeys(filtros.proyectos))
     prioridad = filtros.prioridad
-    sql = text(construir_consulta(con_proyectos=bool(proyectos), con_prioridad=bool(prioridad)))
+    estados = getattr(filtros, 'estados', [])
+    sql = text(construir_consulta(con_proyectos=bool(proyectos), con_prioridad=bool(prioridad), con_estados=bool(estados)))
     params = dict(grupo=filtros.grupo_resolutor, grupo_n1=motor.GRUPO_N1,
                   desde=desde, hasta_exclusiva=hasta, ventana=motor.VENTANA_SEGUNDOS,
                   resolutor=resolutor.strip(), dia=dia, buscar_ticket=buscar_ticket.strip(),
@@ -92,6 +93,9 @@ def consultar_drilldown(db: Session, filtros, resolutor: str, dia: date, semana_
     if proyectos:
         sql = sql.bindparams(bindparam('proyectos', expanding=True))
         params['proyectos'] = proyectos
+    if estados:
+        sql = sql.bindparams(bindparam('estados', expanding=True))
+        params['estados'] = estados
     limpieza = text(_TEMP + motor._LIMPIEZA + "\nSET NOCOUNT OFF;")
     try:
         filas = [dict(fila) for fila in db.execute(sql, params).mappings().all()]

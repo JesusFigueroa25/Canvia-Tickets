@@ -82,6 +82,27 @@
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
       </div>
+      <div class="filter-field">
+        <label for="oc-estados">Estado</label>
+        <mat-form-field appearance="outline"
+          class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface"
+          subscriptSizing="dynamic">
+          <mat-select id="oc-estados" multiple [value]="estados" (selectionChange)="estados=$event.value"
+            placeholder="Todos los estados" aria-label="Estado"
+            panelClass="oc-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
+            <mat-select-trigger>{{ estados.length === 1 ? estados[0] : estados.length + ' estados seleccionados' }}</mat-select-trigger>
+            <div class="combo-selection-actions" (click)="$event.stopPropagation()"
+              (mousedown)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+              <button type="button" class="combo-clear-selection" (click)="estados=[]">
+                <mat-icon>restart_alt</mat-icon>Todos los estados
+              </button>
+              <span class="combo-selection-count">{{estados.length || 'Todos'}}</span>
+            </div>
+            <mat-option *ngFor="let e of filtros.datos?.estados ?? []" [value]="e">{{e}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
+      </div>
       <div class="filter-field project-filter">
         <label>Proyectos</label>
         <mat-form-field appearance="outline"
@@ -123,7 +144,7 @@
       </div>
     </form>
     <p class="filter-note scope-note">Incluye especialistas de N1 con historial previo en BD y EBS. Sin seleccionar
-      proyectos se incluyen todos.</p>
+      proyectos o estados se incluyen todos.</p>
     <div *ngIf="filtros.error" class="status-card error-card" role="alert">{{filtros.error}} <button
         class="canvia-material-dark canvia-tokens canvia-theme-surface" mat-stroked-button type="button"
         (click)="cargarFiltros()">Reintentar</button></div>
@@ -257,7 +278,7 @@
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
         <app-ocupability-ticket-explorer [darkMode]="darkMode" [datos]="explorador.datos"
-          [consulta]="consultaExplorador" [cargando]="filtros.cargando || explorador.cargando"
+          [consulta]="consultaExplorador" [tiposTicket]="filtros.datos?.tipos_ticket ?? []" [cargando]="filtros.cargando || explorador.cargando"
           [error]="explorador.error" [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
           [pantallaCompletaActiva]="graficoExpandido === 'oc-ticket-explorer'"

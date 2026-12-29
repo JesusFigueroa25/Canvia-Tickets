@@ -3,7 +3,7 @@ No ejecuta la conciliación ni consulta Manual Updates.
 """
 from sqlalchemy import bindparam, text
 from app.repositories.tickets_ocupabilidad_sql import (
-    GRUPO_N1, limites, _nombre, _tipo, _personal_cte, _prioridad,
+    GRUPO_N1, limites, _nombre, _tipo, _personal_cte, _prioridad, _estado,
 )
 
 METADATOS = (
@@ -15,17 +15,30 @@ DETALLE = (*METADATOS, 'Resolutor_Apellido', 'Resolutor_Nombre', 'Nombre_Resolut
            'Action_Start_Date', 'Action_End_Date', 'Segundos', 'Minutos', 'Horas')
 
 
-def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=False, con_busqueda=False):
-    if tipo not in ('tickets', 'intervenciones', 'prioridades'):
+def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=False, con_busqueda=False,
+                                  con_estados=False, con_resolutor=False, con_tipo_ticket=False):
+    if tipo not in ('tickets', 'intervenciones', 'prioridades', 'catalogo'):
         raise ValueError('Consulta de explorador inválida')
     nombre = _nombre('r.Nombre_Resolutor')
     prioridad = _prioridad('r.Prioridad')
+    estado = _estado('r.Estado')
+    tipo_ticket = _estado('r.Ticket_type')
     condiciones = ["r.Action_Start_Date >= :desde", "r.Action_Start_Date < :hasta_exclusiva",
                    _tipo('r'), "(r.Grupo_Resolutor = :grupo OR (r.Grupo_Resolutor = :grupo_n1 AND b.PrimeraBD < r.Action_Start_Date))"]
     if con_proyectos:
         condiciones.append("COALESCE(NULLIF(LTRIM(RTRIM(r.Proyecto)),N''),N'Sin especificar') COLLATE DATABASE_DEFAULT IN :proyectos")
     if con_prioridad:
         condiciones.append(f'({prioridad}) = :prioridad')
+    if con_estados:
+        condiciones.append(f'({estado}) IN :estados')
+    if con_tipo_ticket:
+        condiciones.append(f'({tipo_ticket}) = :tipo_ticket')
+    if con_resolutor:
+        # Alias y nombre canónico de la misma identidad, sin multiplicar filas.
+        termino = _nombre(':buscar_resolutor')
+        condiciones.append(f"""EXISTS (SELECT 1 FROM Personal pa
+            WHERE pa.Resolutor COLLATE Latin1_General_100_CI_AI = p.Resolutor COLLATE Latin1_General_100_CI_AI
+              AND CHARINDEX({termino}, pa.Alias COLLATE Latin1_General_100_CI_AI) > 0)""")
     if con_busqueda:
         condiciones.append('CHARINDEX(:buscar_ticket, r.Ticket_ID) > 0')
     if tipo == 'intervenciones':
@@ -43,24 +56,28 @@ def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=Fa
            r.Action_Start_Date,
            CAST(p.Resolutor AS nvarchar(301)) COLLATE Latin1_General_100_CI_AI AS ResolutorCanonico,
            CAST(COALESCE(r.Segundos,r.Horas*3600) AS decimal(28,8)) AS SegundosCalculo,
-           {prioridad} AS PrioridadFiltro
+           {prioridad} AS PrioridadFiltro,
+           {estado} AS EstadoFiltro, {tipo_ticket} AS TipoFiltro
     FROM dbo.tickets_report_times r
     CROSS APPLY (VALUES ({nombre})) n(Resolutor)
     LEFT JOIN BD b ON b.Resolutor=n.Resolutor
     INNER JOIN Personal p ON n.Resolutor=p.Alias COLLATE Latin1_General_100_CI_AI
     WHERE {where}
 )"""
+    if tipo == 'catalogo':
+        return base + '\nSELECT PrioridadFiltro AS prioridad, EstadoFiltro AS estado, TipoFiltro AS tipo_ticket FROM Base GROUP BY GROUPING SETS ((PrioridadFiltro),(EstadoFiltro),(TipoFiltro)) ORDER BY prioridad, estado, tipo_ticket;'
     if tipo == 'prioridades':
         return base + '\nSELECT DISTINCT PrioridadFiltro AS prioridad FROM Base ORDER BY prioridad;'
     if tipo == 'intervenciones':
-        cols = ', '.join('r.' + c for c in DETALLE)
+        cols = ', '.join({'Estado': 'b.EstadoFiltro AS Estado', 'Ticket_type': 'b.TipoFiltro AS Ticket_type'}.get(c, 'r.' + c) for c in DETALLE)
         return base + f"""
 SELECT b.Report_Time_ID,b.Ticket_ID,{cols},b.SegundosCalculo AS Segundos_Calculo,b.ResolutorCanonico
 FROM Base b JOIN dbo.tickets_report_times r ON r.Report_Time_ID=b.Report_Time_ID
 ORDER BY r.Action_Start_Date,r.Report_Time_ID;"""
     # El total se calcula antes de paginar. LEFT JOIN devuelve resumen incluso
     # si no hay tickets o la página solicitada está fuera del rango.
-    cols = ', '.join('r.' + c if c != 'Prioridad' else f'{prioridad} AS Prioridad' for c in METADATOS)
+    cols = ', '.join({'Prioridad': f'{prioridad} AS Prioridad', 'Estado': f'{estado} AS Estado',
+                      'Ticket_type': f'{tipo_ticket} AS Ticket_type'}.get(c, 'r.' + c) for c in METADATOS)
     return base + f""",
 Ordenadas AS (
     SELECT *, ROW_NUMBER() OVER (PARTITION BY Ticket_ID ORDER BY Action_Start_Date DESC, Report_Time_ID DESC) AS rn
@@ -88,21 +105,42 @@ LEFT JOIN dbo.tickets_report_times r ON r.Report_Time_ID=a.Report_Time_ID_Repres
 ORDER BY a.Ultimo_Inicio DESC,a.Ticket_ID ASC;"""
 
 
-def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticket='', ticket_id=None):
+def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticket='', ticket_id=None,
+                         buscar_resolutor='', tipo_ticket=None):
     desde, hasta = limites(filtros)
     if desde >= hasta:
         return []
     proyectos = [] if filtros.todos_proyectos else list(dict.fromkeys(filtros.proyectos))
     prioridad = filtros.prioridad
     buscar_ticket = buscar_ticket.strip() if tipo == 'tickets' else ''
+    estados = getattr(filtros, 'estados', [])
+    # Igual que _nombre() en SQL para omitir consultas vacías/invisibles.
+    buscar_resolutor_original = buscar_resolutor or ''
+    buscar_resolutor = buscar_resolutor_original.translate(dict.fromkeys(map(ord, '\u200b\u200c\u200d\ufeff')))
+    buscar_resolutor = buscar_resolutor.translate(str.maketrans({c: ' ' for c in '\xa0\t\n\r'}))
+    buscar_resolutor = buscar_resolutor.replace('  ', ' ').replace('  ', ' ').strip(' ')
+    tipo_ticket = (tipo_ticket or '').strip()
+    if tipo_ticket.casefold() == 'todos':
+        tipo_ticket = ''
+    if tipo not in ('tickets', 'intervenciones'):
+        buscar_resolutor, tipo_ticket = '', ''
     stmt = text(construir_consulta_explorador(tipo, con_proyectos=bool(proyectos),
-                                            con_prioridad=bool(prioridad), con_busqueda=bool(buscar_ticket)))
+                                            con_prioridad=bool(prioridad), con_busqueda=bool(buscar_ticket),
+                                            con_estados=bool(estados), con_resolutor=bool(buscar_resolutor),
+                                            con_tipo_ticket=bool(tipo_ticket)))
     params = dict(grupo=filtros.grupo_resolutor, grupo_n1=GRUPO_N1, desde=desde, hasta_exclusiva=hasta)
     if proyectos:
         stmt = stmt.bindparams(bindparam('proyectos', expanding=True))
         params['proyectos'] = proyectos
     if prioridad:
         params['prioridad'] = prioridad
+    if estados:
+        stmt = stmt.bindparams(bindparam('estados', expanding=True))
+        params['estados'] = estados
+    if buscar_resolutor:
+        params['buscar_resolutor'] = buscar_resolutor_original
+    if tipo_ticket:
+        params['tipo_ticket'] = tipo_ticket
     if buscar_ticket:
         params['buscar_ticket'] = buscar_ticket
     if tipo == 'tickets':

@@ -29,7 +29,7 @@
       </div>
     </form>
   </div>
-  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando acciones...
+  <div class="state" *ngIf="cargando" role="status"><mat-icon>hourglass_top</mat-icon> Consultando tickets...
   </div>
   <div class="state error" *ngIf="!cargando && error" role="alert">{{ error }} <button type="button"
       class="clear-button" (click)="cargar()">Reintentar</button></div>
@@ -55,7 +55,7 @@
             <th scope="col">Proyecto</th>
             <th scope="col">Origen</th>
             <th scope="col" title="Primera y última fecha de registro de las intervenciones">
-              Registro de intervenciones
+              Registro de acciones
             </th>
             <th scope="col" class="numeric">Segundos acumulados</th>
             <th scope="col" class="numeric">Tiempo total</th>
@@ -215,10 +215,5 @@
         <div class="empty-state">No hay acciones efectivas para este ticket.</div>
       </ng-template>
     </section>
-    <p class="help detail-note">
-      <mat-icon aria-hidden="true">info_outline</mat-icon>
-      <span>Los tiempos efectivos consideran las acciones automáticas, manuales y regularizadas del día
-        seleccionado.</span>
-    </p>
   </section>
 </ng-template>

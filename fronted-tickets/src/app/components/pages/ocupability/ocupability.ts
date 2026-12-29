@@ -47,6 +47,7 @@ export class Ocupability implements OnInit, OnDestroy {
   consultaExplorador: TicketsOcupabilidadConsultaExplorador = { pagina: 1, tamano: 25, buscar_ticket: '' };
   ticketSeleccionado: string | null = null;
   prioridad = '';
+  estados: string[] = [];
   desde = ''; hasta = ''; proyectos: string[] = [];
   fechaDesde: Date | null = null;
   fechaHasta: Date | null = null;
@@ -81,18 +82,19 @@ export class Ocupability implements OnInit, OnDestroy {
     if (clave === 'filtros' || clave === 'kpis' || clave === 'resolutor') this.invalidarReporteOcupabilidad();
     this.subs.get(clave)?.unsubscribe();
     destino.datos = null; destino.error = null; destino.cargando = true;
-    const sub = obs.subscribe({
+    const sub = new Subscription();
+    this.subs.set(clave, sub);
+    sub.add(obs.subscribe({
       next: v => { destino.datos = v; destino.cargando = false; alRecibir?.(v); this.cdr.markForCheck(); },
       error: () => { destino.cargando = false; destino.error = 'No se pudo cargar la información.'; this.cdr.markForCheck(); }
-    });
-    this.subs.set(clave, sub);
+    }));
   }
   cargarFiltros(): void {
     this.pedir('filtros', this.filtros, this.servicio.obtenerFiltrosOcupabilidad(), f => {
       // Inicio: año de la última actividad, hasta la última fecha importada.
       this.hasta = f.fecha_max ?? ''; this.desde = this.hasta ? `${this.hasta.slice(0, 4)}-01-01` : '';
       if (f.fecha_min && this.desde && f.fecha_min > this.desde) this.desde = f.fecha_min;
-      this.prioridad = ''; this.proyectos = []; this.busquedaProyecto = ''; this.sincronizarFechas(); this.aplicarFiltros();
+      this.prioridad = ''; this.estados = []; this.proyectos = []; this.busquedaProyecto = ''; this.sincronizarFechas(); this.aplicarFiltros();
     });
   }
   aplicarFiltros(): void {
@@ -103,12 +105,17 @@ export class Ocupability implements OnInit, OnDestroy {
     if (this.prioridad && !(this.filtros.datos?.prioridades ?? []).includes(this.prioridad)) {
       this.errorFiltro = 'Selecciona una prioridad válida.'; return;
     }
+    const catalogo = this.filtros.datos?.estados ?? [];
+    const estados = [...new Set(this.estados)];
+    if (estados.length > 100 || estados.some(e => e.length > 50 || !catalogo.includes(e))) {
+      this.errorFiltro = 'Selecciona estados válidos (máximo 100).'; return;
+    }
     this.aplicados = { desde: this.desde || undefined, hasta: this.hasta || undefined, grupo_resolutor: this.grupo,
-      prioridad: this.prioridad || undefined, proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length };
+      prioridad: this.prioridad || undefined, estados: [...estados], proyectos: [...this.proyectos], todos_proyectos: !this.proyectos.length };
     this.actualizarSemanas(); this.cargarVolumen(); this.cargarDetalle();
   }
   limpiarFiltros(): void {
-    this.desde = this.filtros.datos?.fecha_min ?? ''; this.hasta = this.filtros.datos?.fecha_max ?? ''; this.prioridad = ''; this.proyectos = []; this.busquedaProyecto = ''; this.sincronizarFechas(); this.aplicarFiltros();
+    this.desde = this.filtros.datos?.fecha_min ?? ''; this.hasta = this.filtros.datos?.fecha_max ?? ''; this.prioridad = ''; this.estados = []; this.proyectos = []; this.busquedaProyecto = ''; this.sincronizarFechas(); this.aplicarFiltros();
   }
   seleccionarMes(periodo: string): void {
     const actual = this.aplicados.periodo;
@@ -138,24 +145,40 @@ export class Ocupability implements OnInit, OnDestroy {
   // El explorador usa filtros globales y mes activo, no las semanas ni búsquedas de las matrices.
   cargarExplorador(): void {
     this.cerrarDetalleExplorador();
+    const q = this.consultaExplorador;
     this.pedir('explorador', this.explorador,
-      this.servicio.obtenerTicketsOcupabilidad(this.aplicados, this.consultaExplorador));
+      this.servicio.obtenerTicketsOcupabilidad(this.aplicados, q), datos => {
+        // Una importación puede reducir el total mientras se navega.
+        const ultima = Math.max(1, datos.total_paginas);
+        if (q.pagina > ultima) {
+          this.consultaExplorador = { ...q, pagina: ultima };
+          this.cargarExplorador();
+        }
+      });
   }
 
   cambiarConsultaExplorador(q: TicketsOcupabilidadConsultaExplorador): void {
     const buscar_ticket = q.buscar_ticket.trim();
+    const buscar_resolutor = (q.buscar_resolutor ?? '').trim();
+    const tipo = (q.tipo_ticket ?? '').trim();
+    const tipo_ticket = tipo.toLowerCase() === 'todos' ? '' : tipo;
     if (!Number.isInteger(q.pagina) || q.pagina < 1 || !Number.isInteger(q.tamano) ||
-        q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20) return;
-    const reiniciar = q.tamano !== this.consultaExplorador.tamano || buscar_ticket !== this.consultaExplorador.buscar_ticket;
-    this.consultaExplorador = { pagina: reiniciar ? 1 : q.pagina, tamano: q.tamano, buscar_ticket };
+        q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20 ||
+        buscar_resolutor.length > 301 || tipo_ticket.length > 50) return;
+    const anterior = this.consultaExplorador;
+    const reiniciar = q.tamano !== anterior.tamano || buscar_ticket !== anterior.buscar_ticket ||
+      buscar_resolutor !== (anterior.buscar_resolutor ?? '') || tipo_ticket !== (anterior.tipo_ticket ?? '');
+    const pagina = reiniciar ? 1 : q.pagina;
+    if (!reiniciar && pagina === anterior.pagina) return;
+    this.consultaExplorador = { pagina, tamano: q.tamano, buscar_ticket, buscar_resolutor, tipo_ticket };
     this.cargarExplorador();
   }
 
   abrirDetalleExplorador(ticketId: string): void {
-    if (this.explorador.cargando || !this.explorador.datos?.items.some(t => t.Ticket_ID === ticketId)) return;
+    if (this.explorador.cargando || this.explorador.error || !this.explorador.datos?.items.some(t => t.Ticket_ID === ticketId)) return;
     this.ticketSeleccionado = ticketId;
     this.pedir('intervenciones', this.intervenciones,
-      this.servicio.obtenerIntervencionesOcupabilidad(this.aplicados, ticketId));
+      this.servicio.obtenerIntervencionesOcupabilidad(this.aplicados, ticketId, { ...this.consultaExplorador }));
   }
 
   cerrarDetalleExplorador(): void {
@@ -199,7 +222,7 @@ export class Ocupability implements OnInit, OnDestroy {
     const segundos = fila?.segundos[celda.dia];
     if (segundos == null || !Number.isFinite(segundos) || segundos <= 0 || segundos !== celda.segundosCelda) return;
     const data: OcupabilityTicketExplorerDialogData = {
-      filtros: { ...f, proyectos: [...(f.proyectos ?? [])] },
+      filtros: { ...f, proyectos: [...(f.proyectos ?? [])], ...(f.estados ? { estados: [...f.estados] } : {}) },
       resolutor: fila!.nombre, dia: celda.dia, semana_desde: q.semana_desde, segundosCelda: segundos
     };
     const version = this.versionDrilldown;
@@ -300,8 +323,9 @@ export class Ocupability implements OnInit, OnDestroy {
   async descargarReporteOcupabilidad(): Promise<void> {
     if (!this.puedeDescargarReporteOcupabilidad || !this.kpis.datos) return;
     const version = ++this.versionReporte;
-    const filtros: TicketsOcupabilidadFiltros = { ...this.aplicados, proyectos: [...(this.aplicados.proyectos ?? [])] };
-    const consulta: TicketsOcupabilidadConsultaTabla = { ...this.consultaResolutor, pagina: 1, tamano: 100 };
+    const filtros: TicketsOcupabilidadFiltros = { ...this.aplicados, proyectos: [...(this.aplicados.proyectos ?? [])],
+      ...(this.aplicados.estados ? { estados: [...this.aplicados.estados] } : {}) };
+    const consulta: TicketsOcupabilidadConsultaTabla = { ...this.consultaResolutor, pagina: 1, tamano: 100, buscar: '' };
     const kpis = { ...this.kpis.datos };
     const fechaMin = this.filtros.datos?.fecha_min ?? null;
     const fechaMax = this.filtros.datos?.fecha_max ?? null;
@@ -354,5 +378,3 @@ export class Ocupability implements OnInit, OnDestroy {
   }
 
 }
-
-
