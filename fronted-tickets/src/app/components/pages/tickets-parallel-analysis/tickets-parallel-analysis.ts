@@ -575,7 +575,7 @@ export class TicketsParallelAnalysis implements OnInit, AfterViewInit, OnDestroy
         {
           ...opciones,
           // true: incluir todos los especialistas activos (incluso con 0s); false: incluir solo resolutores con tiempo en paralelo.
-          incluir_resolutores_sin_paralelismo: true  // incluir_resolutores_sin_paralelismo: false
+          incluir_resolutores_sin_paralelismo: false  // incluir_resolutores_sin_paralelismo: false
         }
       ).pipe(timeout(120000), takeUntil(this.cancelarConsultaExportacion)));
       comprobar();

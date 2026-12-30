@@ -1,4 +1,4 @@
-<section class="table-card canvia-table-v3"
+<section class="table-card canvia-table-v3 consolidado-modern" [class.sla-modern]="!esConsolidado"
     [class.canvia-shared-theme]="darkMode"
     [class.canvia-tokens]="darkMode"
     [class.canvia-theme-surface]="darkMode">
@@ -23,14 +23,6 @@
 
           <mat-icon>search</mat-icon>
           Buscar
-
-        </button>
-
-        <button type="button" class="clear-button" *ngIf="ticketIdSeleccionado || busquedaTicketId"
-          [disabled]="cargando" (click)="limpiarBusqueda()">
-
-          <mat-icon>close</mat-icon>
-          Limpiar
 
         </button>
 
@@ -123,7 +115,7 @@
       <table mat-table [class.canvia-material-dark]="darkMode" [dataSource]="tickets" class="tickets-table">
 
         <!-- TODAS LAS COLUMNAS DEL MODELO -->
-        <ng-container *ngFor="let columna of columnas" [matColumnDef]="columna.clave">
+        <ng-container *ngFor="let columna of columnasTabla" [matColumnDef]="columna.clave">
 
           <th mat-header-cell *matHeaderCellDef>
             {{ columna.titulo }}
@@ -177,8 +169,8 @@
         <tr mat-row *matRowDef="let row; columns: columnasMostradas" class="ticket-filter-row"
           [class.row-filtered]="esTicketSeleccionado(row)" [attr.tabindex]="0"
           [attr.aria-selected]="esTicketSeleccionado(row)" (click)="seleccionarTicketDesdeFila(row)"
-          (keydown.enter)="seleccionarTicketDesdeFila(row)"
-          (keydown.space)="seleccionarTicketDesdeFila(row); $event.preventDefault()">
+          (keydown.enter)="$event.target === $event.currentTarget && seleccionarTicketDesdeFila(row)"
+          (keydown.space)="$event.target === $event.currentTarget && seleccionarTicketDesdeFila(row); $event.target === $event.currentTarget && $event.preventDefault()">
         </tr>
 
       </table>
@@ -213,116 +205,111 @@
 
 
   <!-- PAGINACIÓN -->
-  <mat-paginator [class.canvia-material-dark]="darkMode" *ngIf="datos && datos.total > 0" [length]="datos.total" [pageIndex]="indicePagina"
-    [pageSize]="datos.tamano" [pageSizeOptions]="[10, 25, 50, 100]" [disabled]="cargando" (page)="cambiarPagina($event)"
-    showFirstLastButtons>
-  </mat-paginator>
+  <footer class="consolidado-footer" *ngIf="datos && datos.total > 0">
+    <span>Mostrando <strong>{{ desdePagina }} – {{ hastaPagina }}</strong> de {{ datos.total }}</span>
+    <div class="consolidado-pagination">
+      <label>Filas por página <select [value]="datos.tamano" (change)="cambiarTamano($event)" [disabled]="cargando" aria-label="Filas por página"><option *ngFor="let n of tamanosPagina" [value]="n">{{ n }}</option></select></label>
+      <button type="button" class="page-button" [disabled]="cargando || indicePagina === 0" (click)="irPagina(0)" aria-label="Primera página"><mat-icon>first_page</mat-icon></button>
+      <button type="button" class="page-button" [disabled]="cargando || indicePagina === 0" (click)="irPagina(indicePagina - 1)" aria-label="Página anterior"><mat-icon>chevron_left</mat-icon></button>
+      <span>{{ indicePagina + 1 }} / {{ totalPaginas }}</span>
+      <button type="button" class="page-button" [disabled]="cargando || indicePagina + 1 >= totalPaginas" (click)="irPagina(indicePagina + 1)" aria-label="Página siguiente"><mat-icon>chevron_right</mat-icon></button>
+      <button type="button" class="page-button" [disabled]="cargando || indicePagina + 1 >= totalPaginas" (click)="irPagina(totalPaginas - 1)" aria-label="Última página"><mat-icon>last_page</mat-icon></button>
+    </div>
+  </footer>
+
 
 </section>
 
 
-<!-- MODAL: DETALLE COMPLETO DEL TICKET -->
-<div class="ticket-modal-backdrop"
+<!-- CONSOLIDADOS Y SLA: diálogo nativo en la capa superior del navegador. -->
+<dialog #modalConsolidado class="consolidado-dialog"
+    [class.consolidado-dialog-expanded]="detalleExpandido"
     [class.canvia-shared-theme]="darkMode"
     [class.canvia-tokens]="darkMode"
-    [class.canvia-theme-surface]="darkMode" *ngIf="ticketDetalle as ticket" (click)="cerrarDetalle()">
-
-  <section class="detail-panel ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
-    (click)="$event.stopPropagation()">
-
-
-    <!-- CABECERA DEL MODAL -->
-    <div class="detail-header">
-
-      <div>
-
-        <h3 id="ticket-detail-title">
-          Detalle del Ticket — {{ obtenerTicketId(ticket) }}
-        </h3>
-
-        <p>
-          {{ nombreDashboard }}
-        </p>
-
+    [class.canvia-theme-surface]="darkMode"
+    aria-labelledby="ticket-detail-title"
+    (cancel)="cancelarDetalleNativo($event)"
+    (close)="alCerrarDetalleNativo()"
+    (click)="cerrarDesdeFondoNativo($event)">
+  <section *ngIf="ticketDetalle as ticket"
+    class="detail-panel ticket-modal consolidado-modal"
+    [class.consolidado-expanded]="detalleExpandido"
+    [class.sla-modal]="!esConsolidado">
+      <header class="detail-header">
+        <div>
+          <span class="detail-eyebrow">DETALLE DEL TICKET</span>
+          <h3 id="ticket-detail-title">{{ obtenerTicketId(ticket) }}</h3>
+          <div class="detail-resolver" *ngIf="valorDetalle(ticket, claveResolutorDetalle) as resolutor"><mat-icon>person</mat-icon>{{ resolutor }}</div>
+          <p>{{ nombreDashboard }}</p>
+        </div>
+        <div class="detail-tags expanded-header-tags" *ngIf="detalleExpandido && (valorDetalle(ticket, 'Prioridad') || valorDetalle(ticket, 'Estado'))">
+          <span class="detail-tag" *ngIf="valorDetalle(ticket, 'Prioridad') as prioridad" [attr.data-canvia-priority]="prioridad">{{ prioridad }}</span>
+          <span class="detail-tag" *ngIf="valorDetalle(ticket, 'Estado') as estado" [attr.data-canvia-state]="estado">{{ estado }}</span>
+        </div>
+        <div class="detail-header-actions">
+          <button type="button" class="modal-close-button" (click)="alternarDetalleExpandido()" [attr.aria-pressed]="detalleExpandido" [attr.aria-label]="detalleExpandido ? 'Restaurar tamaño' : 'Ampliar detalle'"><mat-icon>{{ detalleExpandido ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button>
+          <button type="button" class="modal-close-button" (click)="cerrarDetalle()" aria-label="Cerrar detalle"><mat-icon>close</mat-icon></button>
+        </div>
+      </header>
+      <div class="consolidado-detail-body" *ngIf="!detalleExpandido; else detalleAmpliado">
+        <section class="detail-group">
+          <div class="detail-tags">
+            <span class="detail-tag" *ngIf="valorDetalle(ticket, 'Prioridad') as prioridad" [attr.data-canvia-priority]="prioridad">{{ prioridad }}</span>
+            <span class="detail-tag" *ngIf="valorDetalle(ticket, 'Estado') as estado" [attr.data-canvia-state]="estado">{{ estado }}</span>
+          </div>
+          <h4 *ngIf="valorDetalle(ticket, 'Proyecto') as proyecto">{{ proyecto }}</h4>
+          <ng-container *ngIf="esConsolidado">
+            <p class="ticket-text long-text" *ngIf="valorDetalle(ticket, 'Descripcion') as descripcion">{{ descripcion }}</p>
+          </ng-container>
+        </section>
+        <section class="detail-group" *ngFor="let grupo of gruposDetalle(ticket)">
+          <h4><mat-icon>{{ grupo.icono }}</mat-icon>{{ grupo.titulo }}</h4>
+          <div class="detail-group-grid" [class.sla-condition-grid]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA'">
+            <div *ngFor="let columna of grupo.campos" [class.full-width]="columna.larga">
+              <label>{{ columna.titulo }}</label>
+              <p class="ticket-text" [class.long-text]="columna.larga"
+                [class.sla-condition-value]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA'"
+                [attr.data-sla-condition]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA' ? formatearValor(ticket, columna).trim() : null">{{ formatearValor(ticket, columna) }}</p>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <button type="button" class="modal-close-button" aria-label="Cerrar detalle del ticket" (click)="cerrarDetalle()">
+      <!-- Únicamente en pantalla completa: distribución 35 / 65. -->
+      <ng-template #detalleAmpliado>
+        <div class="consolidado-detail-body expanded-detail-body">
+          <div class="expanded-detail-column expanded-detail-context">
+            <section class="detail-group" *ngIf="valorDetalle(ticket, 'Proyecto') as proyecto">
+              <h4><mat-icon aria-hidden="true">business</mat-icon>Proyecto</h4>
+              <p class="expanded-project-name">{{ proyecto }}</p>
+            </section>
+            <section class="detail-group" *ngFor="let grupo of gruposDetalleAmpliado(ticket, 'izquierda')">
+              <h4><mat-icon aria-hidden="true">{{ grupo.icono }}</mat-icon>{{ grupo.titulo }}</h4>
+              <div class="detail-group-grid" [class.expanded-category-grid]="grupo.titulo === 'Categorización'">
+                <div *ngFor="let columna of grupo.campos" [class.full-width]="columna.larga">
+                  <label>{{ columna.titulo }}</label>
+                  <p class="ticket-text" [class.long-text]="columna.larga">{{ formatearValor(ticket, columna) }}</p>
+                </div>
+              </div>
+            </section>
+          </div>
 
-        <mat-icon>close</mat-icon>
-
-      </button>
-
-    </div>
-
-
-    <!-- INFORMACIÓN GENERAL -->
-    <div class="detail-summary">
-
-      <div class="detail-summary-item">
-
-        <span>Ticket ID</span>
-
-        <strong>
-          {{ obtenerTicketId(ticket) }}
-        </strong>
-
-      </div>
-
-
-      <div class="detail-summary-item">
-
-        <span>Proyecto</span>
-
-        <strong>
-          {{ formatearValor(ticket, {clave: 'Proyecto', titulo: 'Proyecto'}) }}
-        </strong>
-
-      </div>
-
-
-      <div class="detail-summary-item">
-
-        <span>Prioridad</span>
-
-        <strong>
-          {{ formatearValor(ticket, {clave: 'Prioridad', titulo: 'Prioridad'}) }}
-        </strong>
-
-      </div>
-
-
-      <div class="detail-summary-item">
-
-        <span>Estado</span>
-
-        <strong>
-          {{ formatearValor(ticket, {clave: 'Estado', titulo: 'Estado'}) }}
-        </strong>
-
-      </div>
-
-    </div>
-
-
-    <!-- TODAS LAS COLUMNAS DEL MODELO -->
-    <div class="detail-grid">
-
-      <div class="detail-field" *ngFor="let columna of columnas" [class.full-width]="columna.larga">
-
-        <label>
-          {{ columna.titulo }}
-        </label>
-
-        <p class="ticket-text" [class.long-text]="columna.larga">
-
-          {{ formatearValor(ticket, columna) }}
-
-        </p>
-
-      </div>
-
-    </div>
-
+          <div class="expanded-detail-column expanded-detail-content">
+            <section class="detail-group" *ngFor="let grupo of gruposDetalleAmpliado(ticket, 'derecha')"
+              [class.expanded-solution]="grupo.titulo === 'Solución'">
+              <h4><mat-icon aria-hidden="true">{{ grupo.icono }}</mat-icon>{{ grupo.titulo }}</h4>
+              <div class="detail-group-grid" [class.sla-condition-grid]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA'">
+                <div *ngFor="let columna of grupo.campos" [class.full-width]="esConsolidado || grupo.titulo !== 'Cumplimiento SLA / OLA'">
+                  <label *ngIf="grupo.campos.length > 1 || columna.clave === 'Motivo_Resolucion'">{{ columna.titulo }}</label>
+                  <p class="ticket-text" [class.long-text]="columna.larga"
+                    [class.sla-condition-value]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA'"
+                    [attr.data-sla-condition]="!esConsolidado && grupo.titulo === 'Cumplimiento SLA / OLA' ? formatearValor(ticket, columna).trim() : null">{{ formatearValor(ticket, columna) }}</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </ng-template>
 
     <!-- NOTA -->
     <div class="detail-note">
@@ -338,5 +325,4 @@
     </div>
 
   </section>
-
-</div>
+</dialog>
