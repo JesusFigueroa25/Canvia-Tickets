@@ -920,3 +920,159 @@
   --rt-text: #101828;
   --rt-muted: #667085;
 }
+
+/* ==============================================================
+   CANVIA — Sincronización de filtros de Ocupabilidad con Paralelos
+   Alcance: presentación del formulario y paneles Angular Material.
+   No modifica eventos, estados, filtros, skeletons ni reporte PNG.
+   ============================================================== */
+
+/* La grilla utiliza el ancho real de la tarjeta, como Tickets en Paralelo. */
+.filters-card.canvia-filter-card {
+  container-type: inline-size;
+}
+
+.filters-form.canvia-filter-form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 12px;
+}
+
+.canvia-filter-form .filter-actions {
+  grid-column: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-wrap: nowrap;
+  align-self: start;
+  width: 100%;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+
+.canvia-filter-form .filter-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+/* Skeletons permanecen en la misma celda que los botones reales. */
+.canvia-filter-form .canvia-filter-actions-placeholder {
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.canvia-filter-form .canvia-filter-actions-placeholder > span {
+  grid-area: auto;
+}
+
+@container (min-width: 420px) {
+  .filters-form.canvia-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .canvia-filter-form .filter-actions {
+    padding-top: 24px;
+  }
+
+  .canvia-filter-form .canvia-filter-actions-placeholder {
+    top: 24px;
+  }
+}
+
+@container (min-width: 800px) {
+  .filters-form.canvia-filter-form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Seis filtros y una celda para las acciones (no siete filtros como Paralelos). */
+@container (min-width: 1400px) {
+  .filters-form.canvia-filter-form {
+    grid-template-columns: repeat(6, minmax(150px, 1fr)) minmax(220px, 1fr);
+  }
+}
+
+/* El overlay de mat-select vive fuera del árbol del componente.
+   Se aplica una clase única a los cuatro desplegables de Ocupabilidad. */
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel {
+  --oc-option-surface: #FFFFFF;
+  --oc-option-text: #344054;
+  --oc-option-muted: #667085;
+  --oc-option-active: #E7F5EC;
+  --oc-option-hover: #F0FAF5;
+  --oc-option-brand: #12633F;
+  --oc-option-border: #D8E8DF;
+
+  --mat-option-label-text-color: var(--oc-option-text);
+  --mat-option-selected-state-label-text-color: var(--oc-option-brand);
+  --mat-option-hover-state-layer-color: var(--oc-option-hover);
+  --mat-option-focus-state-layer-color: var(--oc-option-hover);
+  --mat-minimal-pseudo-checkbox-selected-checkmark-color: #16835B;
+  --mat-full-pseudo-checkbox-selected-icon-color: #16835B;
+  --mat-full-pseudo-checkbox-selected-checkmark-color: #FFFFFF;
+
+  padding: 4px 0;
+  border: 1px solid var(--oc-option-border);
+  border-radius: 12px;
+  background: var(--oc-option-surface) !important;
+  box-shadow: 0 12px 30px rgba(0, 52, 33, .14);
+  color: var(--oc-option-text);
+}
+
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option {
+  min-height: 44px;
+  color: var(--oc-option-text) !important;
+  background: var(--oc-option-surface);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option .mdc-list-item__primary-text {
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  color: var(--oc-option-brand) !important;
+  background: var(--oc-option-active) !important;
+}
+
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option:hover:not(.mdc-list-item--disabled),
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option.mat-mdc-option-active:not(.mdc-list-item--disabled) {
+  background: var(--oc-option-hover) !important;
+}
+
+::ng-deep .oc-aurora-filter-panel.mat-mdc-select-panel .mat-mdc-option.mdc-list-item--selected:hover:not(.mdc-list-item--disabled) {
+  background: var(--oc-option-active) !important;
+}
+
+/* La cabecera de selección múltiple tiene la misma superficie y contraste. */
+::ng-deep .oc-aurora-filter-panel .combo-selection-actions {
+  background: var(--oc-option-surface);
+  border-bottom-color: var(--oc-option-border);
+}
+
+::ng-deep .oc-aurora-filter-panel .combo-clear-selection {
+  color: var(--oc-option-brand);
+}
+
+::ng-deep .oc-aurora-filter-panel .combo-selection-count {
+  color: var(--oc-option-muted);
+}
+
+/* El modo oscuro se resuelve también en el overlay CDK, fuera de :host. */
+::ng-deep [data-canvia-theme="dark"] .oc-aurora-filter-panel.mat-mdc-select-panel {
+  --oc-option-surface: #1C2532;
+  --oc-option-text: #F1F5F9;
+  --oc-option-muted: #94A3B8;
+  --oc-option-active: #18352D;
+  --oc-option-hover: #314A3F;
+  --oc-option-brand: #63B891;
+  --oc-option-border: #40594F;
+  --mat-minimal-pseudo-checkbox-selected-checkmark-color: #63B891;
+  --mat-full-pseudo-checkbox-selected-icon-color: #16835B;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .32);
+}

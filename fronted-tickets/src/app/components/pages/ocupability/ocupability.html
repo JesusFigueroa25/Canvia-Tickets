@@ -61,7 +61,7 @@
           class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface"
           subscriptSizing="dynamic">
           <mat-select [value]="grupo" aria-label="Grupo resolutor"
-            panelClass="canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface"><mat-option
+            panelClass="oc-aurora-filter-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface"><mat-option
               [value]="grupo">{{grupo}}</mat-option></mat-select>
         </mat-form-field>
         <span *ngIf="filtros.cargando" class="canvia-filter-placeholder" aria-hidden="true"></span>
@@ -73,7 +73,7 @@
           subscriptSizing="dynamic">
           <mat-select id="oc-prioridad" [value]="prioridad" (selectionChange)="prioridad=$event.value"
             aria-label="Prioridad"
-            panelClass="canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
+            panelClass="oc-aurora-filter-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-option value="">Todas las prioridades</mat-option>
             <ng-container *ngFor="let p of filtros.datos?.prioridades ?? []">
               <mat-option *ngIf="p !== 'Sin especificar'" [value]="p">{{p}}</mat-option>
@@ -89,7 +89,7 @@
           subscriptSizing="dynamic">
           <mat-select id="oc-estados" multiple [value]="estados" (selectionChange)="estados=$event.value"
             placeholder="Todos los estados" aria-label="Estado"
-            panelClass="oc-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
+            panelClass="oc-project-panel oc-aurora-filter-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-select-trigger>{{ estados.length === 1 ? estados[0] : estados.length + ' estados seleccionados' }}</mat-select-trigger>
             <div class="combo-selection-actions" (click)="$event.stopPropagation()"
               (mousedown)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
@@ -110,7 +110,7 @@
           subscriptSizing="dynamic">
           <mat-select multiple [value]="proyectos" (selectionChange)="proyectos=$event.value"
             (openedChange)="busquedaProyecto=''" placeholder="Todos los proyectos" aria-label="Proyectos"
-            panelClass="oc-project-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
+            panelClass="oc-project-panel oc-aurora-filter-panel daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
             <mat-select-trigger>{{ proyectos.length }} proyectos seleccionados</mat-select-trigger>
             <div class="combo-search" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
               <mat-icon aria-hidden="true">search</mat-icon>
