@@ -654,8 +654,8 @@
             <ng-template #topTiposOcupabilidad>
 
                 <p>
-                    Top 10 de tipos de requerimiento con mayor volumen
-                    de tickets según los filtros actuales.
+                    Top 5 visual por tickets incluidos según los filtros actuales.
+                    Los KPI analizan todas las categorías elegibles.
                     Selecciona categorías en el explorador o gráfico
                     superior para personalizar el análisis.
                 </p>
@@ -705,20 +705,33 @@
             <ng-container *ngIf="!cargandoFiltros && !cargandoHorasClientesTipos && !errorHorasClientesTipos">
                 <ng-container *ngIf="horasClientesTipos as clientes">
                     <div class="ocupabilidad-kpis">
-                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="HH/mes considerados"
+                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" [titulo]="proyectoSeleccionado ? 'HH/mes del proyecto' : 'HH/mes considerados'"
                             [valor]="(clientes.resumen.promedio_horas_mes | number:'1.2-2') || '0'" icono="schedule"
                             color="green"></app-kpi-card>
-                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="FTE considerado"
+                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" [titulo]="proyectoSeleccionado ? 'FTE del proyecto' : 'FTE considerado'"
                             [valor]="(clientes.resumen.fte | number:'1.2-2') || '0'" icono="groups"
                             color="orange"></app-kpi-card>
                         <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Costo salarial anual"
                             [valor]="'S/ ' + (clientes.resumen.costo_anual | number:'1.2-2')" icono="payments"
                             color="orange"></app-kpi-card>
                     </div>
-                    <p class="ocupabilidad-nota">Top {{ clientes.total_proyectos_mostrados }} de {{
-                        clientes.total_proyectos_elegibles }} proyectos elegibles · {{ clientes.resumen.horas_por_fte }}
-                        HH/mes por FTE · S/ {{ clientes.resumen.salario_mensual | number:'1.0-2' }} de salario mensual
-                        base. Los indicadores cambian con el filtro PAM.</p>
+                    <p class="ocupabilidad-nota">
+                        <ng-container *ngIf="proyectoSeleccionado; else notaRankingOcupabilidad">
+                            <strong>Análisis individual:</strong> {{ proyectoSeleccionado }}
+                            <ng-container *ngIf="clientes.items.length">
+                                · {{ clientes.items[0].tipo_cliente }}
+                                <ng-container *ngIf="clientes.items[0].tipo_cliente !== 'Admitido'"> (fuera del ranking general)</ng-container>
+                            </ng-container>
+                            <ng-container *ngIf="!clientes.items.length"> · Sin horas consideradas para los filtros actuales</ng-container>
+                            · {{ clientes.meses }} mes(es)
+                        </ng-container>
+                        <ng-template #notaRankingOcupabilidad>
+                            Top {{ clientes.total_proyectos_mostrados }} de {{ clientes.total_proyectos_elegibles }} proyectos elegibles
+                        </ng-template>
+                        · {{ clientes.resumen.horas_por_fte }} HH/mes por FTE · S/ {{ clientes.resumen.salario_mensual | number:'1.0-2' }}
+                        de salario mensual base. Los indicadores cambian con el filtro PAM.
+                        · {{ seleccionExplicitaOcupabilidad ? 'Categorías seleccionadas' : 'Todas las categorías analizadas' }}.
+                    </p>
                 </ng-container>
             </ng-container>
 
@@ -731,6 +744,14 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-chart' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
+                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
+                    <strong>Total de categorías analizadas:</strong>
+                    {{ ocupabilidadMensual.resumen.total_tickets | number:'1.0-0' }} tickets ·
+                    {{ ocupabilidadMensual.resumen.total_horas | number:'1.2-2' }} HH.
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    {{ totalMensualVisible.tickets | number:'1.0-0' }} tickets ·
+                    {{ totalMensualVisible.horas | number:'1.2-2' }} HH.
+                </div>
                 <app-requirement-type-monthly-chart [darkMode]="darkMode" [datos]="ocupabilidadMensual"
                     [cargando]="cargandoFiltros || cargandoOcupabilidadMensual" [error]="errorOcupabilidadMensual"
                     (reintentar)="cargarOcupabilidadMensual()"></app-requirement-type-monthly-chart>
@@ -746,6 +767,14 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-table' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
+                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
+                    <strong>Total de categorías analizadas:</strong>
+                    {{ ocupabilidadMensual.resumen.total_tickets | number:'1.0-0' }} tickets ·
+                    {{ ocupabilidadMensual.resumen.total_horas | number:'1.2-2' }} HH.
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    {{ totalMensualVisible.tickets | number:'1.0-0' }} tickets ·
+                    {{ totalMensualVisible.horas | number:'1.2-2' }} HH (antes de la búsqueda local).
+                </div>
                 <app-requirement-type-monthly-table [darkMode]="darkMode" [datos]="ocupabilidadMensual"
                     [cargando]="cargandoFiltros || cargandoOcupabilidadMensual" [error]="errorOcupabilidadMensual"
                     (reintentar)="cargarOcupabilidadMensual()"></app-requirement-type-monthly-table>
@@ -759,7 +788,17 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-hours-table' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
-                <app-requirement-type-hours-table [darkMode]="darkMode" [datos]="horasPorTipo"
+                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="horasPorTipo && horasPorTipoVisible && !cargandoFiltros && !cargandoHorasPorTipo && !errorHorasPorTipo">
+                    <strong>Total de categorías analizadas:</strong>
+                    {{ horasPorTipo.total_tickets | number:'1.0-0' }} tickets ·
+                    {{ horasPorTipo.total_horas | number:'1.2-2' }} HH ·
+                    {{ horasPorTipo.promedio_horas_mes | number:'1.2-2' }} HH/mes ·
+                    {{ horasPorTipo.porcentaje_horas_dba | number:'1.2-2' }}% horas DBA.
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    {{ horasPorTipoVisible.total_tickets | number:'1.0-0' }} tickets ·
+                    {{ horasPorTipoVisible.total_horas | number:'1.2-2' }} HH (pie de tabla).
+                </div>
+                <app-requirement-type-hours-table [darkMode]="darkMode" [datos]="horasPorTipoVisible"
                     [cargando]="cargandoFiltros || cargandoHorasPorTipo" [error]="errorHorasPorTipo"
                     (reintentar)="cargarHorasPorTipo()"></app-requirement-type-hours-table>
             </div>
@@ -774,6 +813,7 @@
                         'fullscreen' }}</mat-icon>
                 </button>
                 <app-requirement-client-hours-table [darkMode]="darkMode" [datos]="horasClientesTipos"
+                    [proyectoSeleccionado]="proyectoSeleccionado"
                     [cargando]="cargandoFiltros || cargandoHorasClientesTipos" [error]="errorHorasClientesTipos"
                     [filtroPam]="filtroPamOcupabilidad" [mostrarFiltroPam]="false"
                     (reintentar)="cargarHorasClientesTipos()"></app-requirement-client-hours-table>
@@ -1245,4 +1285,3 @@
     </section>
 
 </div>
-

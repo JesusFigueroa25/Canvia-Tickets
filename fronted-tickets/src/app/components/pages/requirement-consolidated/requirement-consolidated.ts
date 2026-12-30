@@ -59,6 +59,27 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   // OCUPABILIDAD DBA - estado independiente de los otros recursos.
   ocupabilidadMensual: RequirementOcupabilidadMensualOut | null = null;
   horasPorTipo: RequirementOcupabilidadHorasTipoOut | null = null;
+  // Proyección para el pie de la tabla: las filas visibles no suman el universo completo.
+  horasPorTipoVisible: RequirementOcupabilidadHorasTipoOut | null = null;
+  totalMensualVisible = { tickets: 0, horas: 0 };
+
+  get seleccionExplicitaOcupabilidad(): boolean {
+    return !!this.filtrosActuales.tipo_requerimiento?.some(tipo => !!tipo.trim());
+  }
+
+  private proyectarHorasVisibles(d: RequirementOcupabilidadHorasTipoOut): RequirementOcupabilidadHorasTipoOut {
+    if (this.seleccionExplicitaOcupabilidad) return d;
+    const tickets = d.items.reduce((sum, item) => sum + item.total_tickets, 0);
+    const horas = d.items.reduce((sum, item) => sum + item.total_horas, 0);
+    return {
+      ...d,
+      total_tickets: tickets,
+      total_horas: horas,
+      promedio_tickets_mes: d.meses ? tickets / d.meses : 0,
+      promedio_horas_mes: d.meses ? horas / d.meses : 0,
+      porcentaje_horas_dba: d.total_horas_dba ? horas * 100 / d.total_horas_dba : 0
+    };
+  }
   horasClientesTipos: RequirementOcupabilidadClientesOut | null = null;
   cargandoOcupabilidadMensual = false;
   cargandoHorasPorTipo = false;
@@ -1461,7 +1482,9 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
     this.cancelarHorasPorTipo$.next();
     this.cancelarHorasClientesTipos$.next();
     this.ocupabilidadMensual = null;
+    this.totalMensualVisible = { tickets: 0, horas: 0 };
     this.horasPorTipo = null;
+    this.horasPorTipoVisible = null;
     this.horasClientesTipos = null;
     this.cargandoOcupabilidadMensual = false;
     this.cargandoHorasPorTipo = false;
@@ -1492,6 +1515,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   cargarOcupabilidadMensual(solicitudActual = this.solicitudDashboard): void {
     this.cancelarOcupabilidadMensual$.next();
     this.ocupabilidadMensual = null;
+    this.totalMensualVisible = { tickets: 0, horas: 0 };
     this.errorOcupabilidadMensual = null;
     this.cargandoOcupabilidadMensual = false;
     if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
@@ -1502,6 +1526,10 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
         next: datos => {
           if (solicitudActual !== this.solicitudDashboard) return;
           this.ocupabilidadMensual = datos;
+          this.totalMensualVisible = {
+            tickets: datos.tipos.reduce((sum, tipo) => sum + tipo.total_tickets, 0),
+            horas: datos.tipos.reduce((sum, tipo) => sum + tipo.total_horas, 0)
+          };
           this.cargandoOcupabilidadMensual = false;
           this.changeDetector.markForCheck();
         },
@@ -1518,6 +1546,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
   cargarHorasPorTipo(solicitudActual = this.solicitudDashboard): void {
     this.cancelarHorasPorTipo$.next();
     this.horasPorTipo = null;
+    this.horasPorTipoVisible = null;
     this.errorHorasPorTipo = null;
     this.cargandoHorasPorTipo = false;
     if (!this.filtrosListos || !this.ocupabilidadDisponible) return;
@@ -1528,6 +1557,7 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
         next: datos => {
           if (solicitudActual !== this.solicitudDashboard) return;
           this.horasPorTipo = datos;
+          this.horasPorTipoVisible = this.proyectarHorasVisibles(datos);
           this.cargandoHorasPorTipo = false;
           this.changeDetector.markForCheck();
         },
@@ -1567,7 +1597,3 @@ export class RequirementConsolidated implements OnInit, OnDestroy {
       });
   }
 }
-
-
-
-
