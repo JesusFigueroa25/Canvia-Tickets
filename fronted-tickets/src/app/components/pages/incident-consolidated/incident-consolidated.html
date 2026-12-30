@@ -535,7 +535,7 @@
     <section id="resolutor" class="dashboard-section">
         <header class="section-header canvia-dashboard-heading canvia-heading-sunset">
             <h1>Resolutor</h1>
-            <p>Distribución de tickets y rendimiento mensual de los resolutores.</p>
+            <p>Distribución de {{ metricaResolutores === 'horas' ? 'horas' : 'tickets' }} y rendimiento mensual de los resolutores.</p>
         </header>
 
         <!-- Rendimiento por Resolutor: tabla sin pantalla completa -->
@@ -578,9 +578,9 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-resolutor-performance-table [darkMode]="darkMode" [datos]="rendimientoResolutores"
-                [opcionesResolutores]="opcionesFiltros.nombres_resolutores"
-                [resolutorSeleccionado]="resolutorSeleccionado" [cargando]="cargandoRendimientoResolutores"
+            </div><app-resolutor-performance-table [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [avisoIdentidad]="avisoResolutorIdentidad" [darkMode]="darkMode" [datos]="rendimientoResolutores"
+                [opcionesResolutores]="opcionesResolutoresMetrica"
+                [resolutorSeleccionado]="resolutorVisible" [cargando]="cargandoRendimientoResolutores"
                 (resolutorChange)="cambiarResolutor($event)" (paginaChange)="cambiarPaginaResolutores($event)"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoRendimientoResolutores))"
                 [attr.inert]="((cargandoFiltros) || ((cargandoRendimientoResolutores))) ? '' : null">
@@ -623,7 +623,7 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-resolver-monthly-tickets [darkMode]="darkMode" [datos]="ticketsPorResolutor"
+            </div><app-resolver-monthly-tickets [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [darkMode]="darkMode" [datos]="ticketsPorResolutor"
                 [cargando]="cargandoTicketsPorResolutor" [limite]="limiteTicketsPorResolutor"
                 [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores"
                 (limiteChange)="cambiarLimiteTicketsPorResolutor($event)"

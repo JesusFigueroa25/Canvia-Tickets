@@ -1,3 +1,4 @@
+import type { ResolutorMetrica } from '../models/resolutor-dashboard';
 import { normalizarGruposResolutores, type SolicitudReporteConGrupos } from '../utils/grupos-resolutores';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
@@ -368,12 +369,14 @@ export class IncidentConsolidatedService {
     obtenerRendimientoResolutores(
         filtros: IncidentConsolidatedMultiDashboardFilters = {},
         pagina: number = 1,
-        tamano: number = 20
+        tamano: number = 20,
+        metrica: ResolutorMetrica = 'tickets'
     ): Observable<IncidentConsolidatedRendimientoOut> {
 
         const params = this.construirParametros(filtros)
             .set('pagina', pagina.toString())
-            .set('tamano', tamano.toString());
+            .set('tamano', tamano.toString())
+            .set('metrica', metrica);
 
         return this.http.get<IncidentConsolidatedRendimientoOut>(
             `${this.apiUrl}/rendimiento-resolutores`,
@@ -467,11 +470,13 @@ export class IncidentConsolidatedService {
 
     obtenerTicketsPorResolutor(
         filtros: IncidentConsolidatedMultiDashboardFilters = {},
-        limite: number = 5
+        limite: number = 5,
+        metrica: ResolutorMetrica = 'tickets'
     ): Observable<IncidentConsolidatedTicketsPorResolutorOut> {
 
         const params = this.construirParametros(filtros)
-            .set('tamano', limite.toString());
+            .set('tamano', limite.toString())
+            .set('metrica', metrica);
 
         return this.http.get<IncidentConsolidatedTicketsPorResolutorOut>(
             `${this.apiUrl}/tickets-por-resolutor`,
@@ -623,4 +628,5 @@ export class IncidentConsolidatedService {
 
 
 }
+
 

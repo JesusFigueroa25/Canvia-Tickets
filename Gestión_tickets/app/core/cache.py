@@ -14,6 +14,7 @@ from uuid import UUID
 
 from app.core.cache_keys import CacheKey
 from app.core.config import settings
+from app.core.resolutor_horas_cache_namespaces import NAMESPACES_HORAS
 from app.core.parallel_profile import enabled as parallel_profile_enabled, logger as profile_logger
 
 logger = getLogger(__name__)
@@ -337,6 +338,7 @@ dashboard_cache = DashboardCache(
     max_bytes_per_module=settings.CANVIA_CACHE_MAX_BYTES_PER_MODULE,
     max_inflight=settings.CANVIA_CACHE_MAX_INFLIGHT,
     max_per_namespace={
+        **{nombre: settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED for nombre in NAMESPACES_HORAS},
         'incident_consolidated': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'requirement_consolidated': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
         'incident_sla': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
@@ -353,6 +355,7 @@ dashboard_cache = DashboardCache(
         'requirement_categorization_audit': settings.CANVIA_CACHE_MAX_ENTRIES_CONSOLIDATED,
     },
 )
+
 
 
 

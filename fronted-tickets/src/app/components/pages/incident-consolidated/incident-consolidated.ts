@@ -1,3 +1,5 @@
+import type { ResolutorIdentidadHora, ResolutorMetrica } from '../../../models/resolutor-dashboard';
+import { identidadDesdeHoras, nombreAsignado, filtrosMetrica, seleccionVisible, opcionesMetrica, avisoIdentidad } from '../../../utils/resolutor-metrica';
 import { withCanviaChartTheme } from '../../charts/chart-theme';
 import type { ChartOptions } from 'chart.js';
 import { ThemeService } from '../../../services/theme.service';
@@ -1035,6 +1037,36 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   paginaResolutores = 1;
   tamanoResolutores = 5;
   resolutorSeleccionado: string | null = null;
+  metricaResolutores: ResolutorMetrica = 'tickets';
+  // Metadato de la única selección global, no un segundo filtro independiente.
+  private identidadResolutorHoras: ResolutorIdentidadHora | null = null;
+
+  get resolutorVisible(): string | null {
+    return seleccionVisible(this.metricaResolutores, this.resolutorSeleccionado,
+      this.identidadResolutorHoras, this.rendimientoResolutores);
+  }
+
+  get opcionesResolutoresMetrica(): string[] {
+    return opcionesMetrica(this.metricaResolutores, this.opcionesFiltros.nombres_resolutores,
+      this.rendimientoResolutores, this.resolutorVisible);
+  }
+
+  get avisoResolutorIdentidad(): string {
+    return avisoIdentidad(this.identidadResolutorHoras,
+      this.metricaResolutores === 'horas' ? this.rendimientoResolutores : null);
+  }
+
+  cambiarMetricaResolutores(metrica: ResolutorMetrica): void {
+    if (!['tickets', 'horas'].includes(metrica) || metrica === this.metricaResolutores) return;
+    this.metricaResolutores = metrica;
+    this.paginaResolutores = 1;
+    // No relanzar otros indicadores ni mostrar los datos de la métrica anterior.
+    this.rendimientoResolutores = null;
+    this.ticketsPorResolutor = null;
+    this.cargarRendimientoResolutores();
+    this.cargarTicketsPorResolutor();
+    this.changeDetector.markForCheck();
+  }
   private solicitudRendimientoResolutores = 0;
 
   // EXPLORADOR POR DESCRIPCIONES
@@ -1390,6 +1422,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     };
 
     this.proyectoSeleccionado = null;
+    this.identidadResolutorHoras = null;
     this.resolutorSeleccionado = null;
     this.descripcionSeleccionada = null;
     this.tiposIncidenteSeleccionados = [];
@@ -1424,6 +1457,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     this.establecerFechasPorDefecto();
 
     this.proyectoSeleccionado = null;
+    this.identidadResolutorHoras = null;
     this.resolutorSeleccionado = null;
     this.descripcionSeleccionada = null;
 
@@ -1800,9 +1834,9 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
     this.cargandoRendimientoResolutores = true;
     this.incidentConsolidatedService
       .obtenerRendimientoResolutores(
-        { ...this.filtrosActuales },
+        filtrosMetrica(this.filtrosActuales, this.metricaResolutores, this.identidadResolutorHoras),
         this.paginaResolutores,
-        this.tamanoResolutores
+        this.tamanoResolutores, this.metricaResolutores
       )
       .subscribe({
 
@@ -1829,6 +1863,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
             return;
           }
 
+          if (this.metricaResolutores === 'horas') this.rendimientoResolutores = null;
           this.registrarError(
             'Error obteniendo rendimiento por resolutor:',
             error
@@ -1860,16 +1895,18 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
   // FILTRO GLOBAL POR RESOLUTOR
   cambiarResolutor(resolutor: string | null): void {
-
-    if (this.resolutorSeleccionado === resolutor) {
-      return;
-    }
-
-    this.resolutorSeleccionado = resolutor;
+    const identidad = this.metricaResolutores === 'horas' && resolutor
+      ? identidadDesdeHoras(resolutor, this.rendimientoResolutores) : null;
+    const seleccion = identidad ? nombreAsignado(identidad) : resolutor;
+    if (this.resolutorSeleccionado === seleccion &&
+      (this.metricaResolutores === 'tickets' ||
+        this.identidadResolutorHoras?.nombre_resolutor === identidad?.nombre_resolutor)) return;
+    this.identidadResolutorHoras = identidad;
+    this.resolutorSeleccionado = seleccion;
 
     this.filtrosActuales = {
       ...this.filtrosActuales,
-      nombre_resolutor: resolutor ?? undefined
+      nombre_resolutor: seleccion ?? undefined
     };
 
     this.reiniciarBusquedaDescripciones();
@@ -2299,8 +2336,8 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
 
     this.incidentConsolidatedService
       .obtenerTicketsPorResolutor(
-        { ...this.filtrosActuales },
-        this.limiteTicketsPorResolutor
+        filtrosMetrica(this.filtrosActuales, this.metricaResolutores, this.identidadResolutorHoras),
+        this.limiteTicketsPorResolutor, this.metricaResolutores
       )
       .subscribe({
 
@@ -2777,6 +2814,7 @@ export class IncidentConsolidated implements OnInit, OnDestroy {
   }
 
 }
+
 
 
 

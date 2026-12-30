@@ -8,11 +8,20 @@
     <div class="chart-header canvia-chart-header-v2">
         <div class="chart-title">
 
-            <h2>{{ titulo }}</h2>
+            <h2>{{ metrica === 'horas' ? 'Horas por Resolutor' : titulo }}</h2>
 
-            <p>{{ descripcion }}</p>
+            <p>{{ metrica === 'horas' ? 'Comparación mensual de horas registradas por especialista, según inicio de acción.' : descripcion }}</p>
 
         </div>
+        <div class="resolver-chart-controls">
+            <label class="resolver-metric-control">
+                <span>Indicador</span>
+                <select aria-label="Indicador" [value]="metrica" [disabled]="cargando"
+                    (change)="cambiarMetrica($any($event.target).value)">
+                    <option value="tickets">Tickets</option>
+                    <option value="horas">Horas (HH)</option>
+                </select>
+            </label>
         <!-- SELECCIONAR CANTIDAD DE RESOLUTORES -->
         <div class="resolver-limit-control">
             <label for="resolver-top-limit">Mostrar</label>
@@ -25,6 +34,7 @@
                 </option>
 
             </select>
+        </div>
         </div>
     </div>
 
@@ -43,7 +53,7 @@
     <!-- CARGA -->
     <div class="loading-message" *ngIf="cargando">
         <mat-icon>hourglass_top</mat-icon>
-        Actualizando número de tickets por resolutor...
+        Actualizando {{ metrica === 'horas' ? 'horas' : 'número de tickets' }} por resolutor...
     </div>
 
     <!-- GRÁFICO -->
@@ -68,10 +78,11 @@
         <mat-icon>bar_chart</mat-icon>
 
         <span>
-            No se encontraron tickets por resolutor
+            No se encontraron {{ metrica === 'horas' ? 'horas' : 'tickets' }} por resolutor
             para los filtros seleccionados.
         </span>
 
     </div>
 
 </section>
+

@@ -1,3 +1,5 @@
+import type { ResolutorIdentidadHora, ResolutorMetrica } from '../../../models/resolutor-dashboard';
+import { identidadDesdeHoras, nombreAsignado, filtrosMetrica, seleccionVisible, opcionesMetrica, avisoIdentidad } from '../../../utils/resolutor-metrica';
 import { ThemeService } from '../../../services/theme.service';
 
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../../../models/resolutor-dashboard';
@@ -76,6 +78,36 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
   tamanoResolutores = 5;
   limiteTicketsPorResolutor = 5;
   resolutorSeleccionado: string | null = null;
+  metricaResolutores: ResolutorMetrica = 'tickets';
+  // Metadato de la única selección global, no un segundo filtro independiente.
+  private identidadResolutorHoras: ResolutorIdentidadHora | null = null;
+
+  get resolutorVisible(): string | null {
+    return seleccionVisible(this.metricaResolutores, this.resolutorSeleccionado,
+      this.identidadResolutorHoras, this.rendimientoResolutores);
+  }
+
+  get opcionesResolutoresMetrica(): string[] {
+    return opcionesMetrica(this.metricaResolutores, this.opcionesFiltros.nombres_resolutores,
+      this.rendimientoResolutores, this.resolutorVisible);
+  }
+
+  get avisoResolutorIdentidad(): string {
+    return avisoIdentidad(this.identidadResolutorHoras,
+      this.metricaResolutores === 'horas' ? this.rendimientoResolutores : null);
+  }
+
+  cambiarMetricaResolutores(metrica: ResolutorMetrica): void {
+    if (!['tickets', 'horas'].includes(metrica) || metrica === this.metricaResolutores) return;
+    this.metricaResolutores = metrica;
+    this.paginaResolutores = 1;
+    // No relanzar otros indicadores ni mostrar los datos de la métrica anterior.
+    this.rendimientoResolutores = null;
+    this.ticketsPorResolutor = null;
+    this.cargarRendimientoResolutores();
+    this.cargarTicketsPorResolutor();
+    this.changeDetector.markForCheck();
+  }
   private readonly cancelarRendimientoResolutores$ = new Subject<void>();
   private readonly cancelarTicketsPorResolutor$ = new Subject<void>();
 
@@ -433,6 +465,7 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
         : undefined
     };
 
+    this.identidadResolutorHoras = null;
     this.resolutorSeleccionado = null;
     this.cargarDashboard();
   }
@@ -452,6 +485,7 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
     this.incluirSoloValidacion = true;
 
     this.restablecerFormulario();
+    this.identidadResolutorHoras = null;
     this.resolutorSeleccionado = null;
     this.aplicarFiltros();
   }
@@ -1222,9 +1256,9 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
     this.errorRendimientoResolutores = null;
 
     this.changeConsolidatedService.obtenerRendimientoResolutores(
-      { ...this.filtrosActuales },
+      filtrosMetrica(this.filtrosActuales, this.metricaResolutores, this.identidadResolutorHoras),
       this.paginaResolutores,
-      this.tamanoResolutores
+      this.tamanoResolutores, this.metricaResolutores
     ).pipe(takeUntil(this.cancelarRendimientoResolutores$))
       .subscribe({
         next: datos => {
@@ -1250,8 +1284,8 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
     this.errorTicketsPorResolutor = null;
 
     this.changeConsolidatedService.obtenerTicketsPorResolutor(
-      { ...this.filtrosActuales },
-      this.limiteTicketsPorResolutor
+      filtrosMetrica(this.filtrosActuales, this.metricaResolutores, this.identidadResolutorHoras),
+      this.limiteTicketsPorResolutor, this.metricaResolutores
     ).pipe(takeUntil(this.cancelarTicketsPorResolutor$))
       .subscribe({
         next: datos => {
@@ -1264,7 +1298,7 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
           this.ticketsPorResolutor = null;
           this.cargandoTicketsPorResolutor = false;
           this.errorTicketsPorResolutor =
-            'No se pudo cargar el gráfico de tickets por resolutor.';
+            'No se pudo cargar el gráfico por resolutor.';
           this.changeDetector.markForCheck();
         }
       });
@@ -1291,11 +1325,15 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
   }
 
   cambiarResolutor(resolutor: string | null): void {
-    const seleccion = resolutor?.trim() || null;
-    if (this.resolutorSeleccionado === seleccion) {
-      return;
-    }
+    const identidad = this.metricaResolutores === 'horas' && resolutor
+      ? identidadDesdeHoras(resolutor, this.rendimientoResolutores) : null;
+    const seleccion = identidad ? nombreAsignado(identidad) : resolutor?.trim() || null;
+    if (this.resolutorSeleccionado === seleccion &&
+      (this.metricaResolutores === 'tickets' ||
+        this.identidadResolutorHoras?.nombre_resolutor === identidad?.nombre_resolutor)) return;
+    this.identidadResolutorHoras = identidad;
     this.resolutorSeleccionado = seleccion;
+
     this.filtrosActuales = {
       ...this.filtrosActuales,
       nombre_resolutor: seleccion ?? undefined
@@ -1325,3 +1363,4 @@ export class ChangeConsolidated implements OnInit, OnDestroy {
 
 
 }
+

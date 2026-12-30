@@ -1,3 +1,4 @@
+import type { ResolutorMesItem, ResolutorRendimientoItem, ResolutorMetadatosHoras } from './resolutor-dashboard';
 import type { GrupoResolutorFiltro } from '../utils/grupos-resolutores';
 
 export interface IncidentConsolidatedFilters {
@@ -150,16 +151,16 @@ export interface IncidentConsolidatedRendimientoPeriodoItem {
   mes: number;
   periodo: string;
 }
-export interface IncidentConsolidatedRendimientoMesItem {
+export interface IncidentConsolidatedRendimientoMesItem extends ResolutorMesItem {
   periodo: string;
   tickets: number;
 }
-export interface IncidentConsolidatedRendimientoResolutorItem {
+export interface IncidentConsolidatedRendimientoResolutorItem extends ResolutorRendimientoItem {
   nombre_resolutor: string;
   total_tickets: number;
   mensual: IncidentConsolidatedRendimientoMesItem[];
 }
-export interface IncidentConsolidatedRendimientoOut {
+export interface IncidentConsolidatedRendimientoOut extends ResolutorMetadatosHoras {
   periodos: IncidentConsolidatedRendimientoPeriodoItem[];
   resolutores: IncidentConsolidatedRendimientoResolutorItem[];
   totales_mensuales: IncidentConsolidatedRendimientoMesItem[];
@@ -251,7 +252,9 @@ export interface IncidentConsolidatedTopDetallesOut {
 
 // 7. NUMERO DE TICKETS POR RESOLUTOR
 
-export interface IncidentConsolidatedTicketsPorResolutorOut {
+export interface IncidentConsolidatedTicketsPorResolutorOut extends ResolutorMetadatosHoras {
+  totales_mensuales?: IncidentConsolidatedRendimientoMesItem[];
+  total_resolutores?: number;
   total_general: number;
   limite: number;
   periodos: IncidentConsolidatedRendimientoPeriodoItem[];
@@ -616,6 +619,7 @@ export interface IncidentConsolidatedMitigacionIAOut {
   alertas: IncidentConsolidatedAlertaMitigacionIA[];
   metodologia: string;
 }
+
 
 
 

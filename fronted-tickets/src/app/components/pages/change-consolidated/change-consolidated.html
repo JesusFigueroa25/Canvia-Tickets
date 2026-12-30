@@ -752,7 +752,7 @@
   <section id="resolutor-change-consolidated" class="chart-full-width">
     <header class="section-heading canvia-dashboard-heading canvia-heading-sunset">
       <h2>Resolutor</h2>
-      <p>Rendimiento mensual y distribución de tickets por resolutor en cambios.</p>
+      <p>Rendimiento mensual y distribución de {{ metricaResolutores === 'horas' ? 'horas' : 'tickets' }} por resolutor en cambios.</p>
     </header>
 
     <div class="chart-full-width table-expandable canvia-extension-host"
@@ -775,8 +775,8 @@
                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-resolutor-performance-table [darkMode]="darkMode" [datos]="rendimientoResolutores"
-        [opcionesResolutores]="opcionesFiltros.nombres_resolutores" [resolutorSeleccionado]="resolutorSeleccionado"
+      </div><app-resolutor-performance-table [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [avisoIdentidad]="avisoResolutorIdentidad" [darkMode]="darkMode" [datos]="rendimientoResolutores"
+        [opcionesResolutores]="opcionesResolutoresMetrica" [resolutorSeleccionado]="resolutorVisible"
         [cargando]="cargandoRendimientoResolutores" titulo="Rendimiento por Resolutor"
         descripcion="Distribución mensual de cambios por resolutor. Selecciona uno para filtrar el dashboard."
         [habilitarPantallaCompleta]="true"
@@ -815,7 +815,7 @@
                 class="canvia-skeleton__block"></span></div>
           </div>
         </div>
-      </div><app-resolver-monthly-tickets [darkMode]="darkMode" [datos]="ticketsPorResolutor"
+      </div><app-resolver-monthly-tickets [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [darkMode]="darkMode" [datos]="ticketsPorResolutor"
         [cargando]="cargandoTicketsPorResolutor" [limite]="limiteTicketsPorResolutor"
         [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores" titulo="Número de Tickets por Resolutor"
         descripcion="Comparación mensual de cambios por resolutor, según su fecha de creación."

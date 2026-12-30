@@ -1,20 +1,22 @@
-<section class="table-card canvia-table-v3" aria-label="Detalle de tickets con registros manuales" [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
+<section class="table-card canvia-table-v3" aria-label="Detalle de tickets con registros manuales"
+  [class.canvia-shared-theme]="darkMode" [class.canvia-theme-surface]="darkMode" [class.canvia-tokens]="darkMode">
   <header class="table-header">
     <div class="header-copy">
       <h2>Detalle por Resolutor</h2>
       <p>Distribución de requerimientos con actualizaciones manuales. Búsqueda local sobre los registros de la página
         actual.</p>
     </div>
-    <mat-form-field appearance="outline" class="resolver-search canvia-tokens canvia-material-project" [class.canvia-material-dark]="darkMode" [class.canvia-theme-surface]="darkMode">
-      <mat-label>Buscar resolutor asignado</mat-label>
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput type="search" [value]="textoBusqueda" (input)="actualizarBusqueda($event)"
-        placeholder="Nombre o apellido" aria-label="Buscar resolutor asignado">
-      <button type="button" mat-icon-button matSuffix *ngIf="textoBusqueda" (click)="limpiarBusqueda()"
-        aria-label="Limpiar búsqueda">
-        <mat-icon>close</mat-icon>
+    <div class="table-actions">
+      <label class="search-control">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" placeholder="Buscar resolutor asignado" aria-label="Buscar resolutor asignado"
+          [value]="textoBusqueda" (input)="actualizarBusqueda($event)">
+      </label>
+
+      <button type="button" class="clear-search" *ngIf="textoBusqueda" (click)="limpiarBusqueda()">
+        Limpiar
       </button>
-    </mat-form-field>
+    </div>
   </header>
 
   <div class="table-status" *ngIf="cargando" role="status">Actualizando resultados...</div>

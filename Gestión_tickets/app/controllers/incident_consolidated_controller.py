@@ -1,3 +1,8 @@
+from typing import Annotated as ResolverAnnotated
+from app.schemas.resolutor_dashboard_schema import (
+    ResolverMetrica, ResolverRendimientoHorasOut, ResolverTopHorasOut,
+)
+from app.services.resolutor_horas_service import validar_filtros_horas
 from app.core.grupos_resolutores import MAX_GRUPOS_RESOLUTORES
 from typing import Annotated
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
@@ -137,23 +142,31 @@ def obtener_tipos(
 #--------------------------------------------------------------------
 
 #Rendimiento por Resolutor
-@router.get("/rendimiento-resolutores",response_model=IncidentConsolidatedRendimientoOut)
+@router.get("/rendimiento-resolutores",response_model=ResolverRendimientoHorasOut | IncidentConsolidatedRendimientoOut)
 def obtener_rendimiento_resolutores(
     pagina: int = Query(1,ge=1),
     tamano: int = Query(20,ge=1,le=100),
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
-    db: Session = Depends(get_sqlserver_db)
+    db: Session = Depends(get_sqlserver_db),
+    metrica: ResolverAnnotated[ResolverMetrica, Query(description="tickets: resolutor asignado y apertura/creación; horas: autor Report Times, fecha inicio de acción, segundos registrados y doble grupo.")] = "tickets",
 ):
+    if metrica == "horas":
+        validar_filtros_horas(filtros)
+        return incident_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True, metrica="horas")
     return incident_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
 #Número de Tickets por Resolutor
-@router.get("/tickets-por-resolutor",response_model=IncidentConsolidatedTicketsPorResolutorOut)
+@router.get("/tickets-por-resolutor",response_model=ResolverTopHorasOut | IncidentConsolidatedTicketsPorResolutorOut)
 def obtener_tickets_por_resolutor(
     tamano: int = Query(5, ge=1, le=20),
     filtros: IncidentConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
-    db: Session = Depends(get_sqlserver_db)
+    db: Session = Depends(get_sqlserver_db),
+    metrica: ResolverAnnotated[ResolverMetrica, Query(description="tickets: resolutor asignado y apertura/creación; horas: autor Report Times, fecha inicio de acción, segundos registrados y doble grupo.")] = "tickets",
 ):
+    if metrica == "horas":
+        validar_filtros_horas(filtros)
+        return incident_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True, metrica="horas")
     return incident_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
 
 
@@ -559,4 +572,5 @@ def generar_reporte_alertas_recurrentes_ia(
         solicitud=solicitud,
         db=db,
     )
+
 

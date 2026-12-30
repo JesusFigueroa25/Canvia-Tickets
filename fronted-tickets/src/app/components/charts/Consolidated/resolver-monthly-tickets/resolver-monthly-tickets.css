@@ -526,3 +526,51 @@
 :host-context([data-canvia-theme="dark"]) .canvia-shared-theme {
   color-scheme: dark;
 }
+
+
+/* PRD 1.1 — mismo selector compacto en ambos componentes. */
+.resolver-metric-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+  color: light-dark(#475467, #94A3B8);
+}
+.resolver-metric-control select {
+  width: 128px;
+  min-width: 128px;
+  min-height: 38px;
+  border: 1px solid light-dark(#B7DCCA, #40594F);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  color: light-dark(#12633F, #63B891);
+  background: light-dark(#FFFFFF, #1C2532);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.resolver-metric-control select:focus-visible {
+  outline: 2px solid light-dark(#12633F, #63B891);
+  outline-offset: 2px;
+}
+.resolver-metric-control select:disabled {
+  cursor: default;
+  opacity: .65;
+}
+
+.resolver-chart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  .resolver-chart-controls { justify-content: flex-end; }
+}
+@media (max-width: 520px) {
+  .resolver-chart-controls { justify-content: flex-start; }
+}

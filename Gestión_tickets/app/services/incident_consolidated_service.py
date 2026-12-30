@@ -506,7 +506,12 @@ def obtener_prioridad_mensual(
 
 
 # 8. RENDIMIENTO POR RESOLUTOR
-def obtener_rendimiento_resolutores(db: Session, filtros: IncidentConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False):
+def obtener_rendimiento_resolutores(db: Session, filtros: IncidentConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False, metrica: str = "tickets"):
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_rendimiento_horas
+        return obtener_rendimiento_horas(db, "incident_consolidated", filtros, pagina, tamano, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     if cache_dashboard:
         resultados = cached_consolidated_read(
             db, 'incident_consolidated', 'resolutores_agregado', filtros, {},
@@ -875,7 +880,12 @@ def obtener_top_detalles(
 
 
 # 14. NÚMERO DE TICKETS POR RESOLUTOR
-def obtener_tickets_por_resolutor(db: Session, filtros: IncidentConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False):
+def obtener_tickets_por_resolutor(db: Session, filtros: IncidentConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False, metrica: str = "tickets"):
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_top_horas
+        return obtener_top_horas(db, "incident_consolidated", filtros, limite, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     resultado = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
 
     return {
@@ -2105,4 +2115,5 @@ def obtener_conclusiones(
         ),
         "conclusiones": conclusiones
     }
+
 
