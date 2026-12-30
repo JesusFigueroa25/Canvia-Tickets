@@ -1779,6 +1779,12 @@ button.canvia-hero-action:focus-visible {
   line-height: 1.6;
 }
 
+/* Resumen de alcance encima de cada visualización, también en pantalla completa. */
+.ocupabilidad-alcance {
+  margin: 0 0 8px;
+  padding-inline-end: 56px;
+}
+
 .ocupabilidad-panel {
   position: relative;
   width: 100%;

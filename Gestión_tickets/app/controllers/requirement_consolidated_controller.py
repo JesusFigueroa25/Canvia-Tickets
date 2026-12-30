@@ -330,7 +330,7 @@ def obtener_volumen_mensual_tipos(
     _validar_filtros_ocupabilidad(filtros)
     return cached_consolidated_read(
         db, 'requirement_ocupabilidad', 'obtener_volumen_mensual_tipos', filtros,
-        {'filtro_pam': filtro_pam},
+        {'filtro_pam': filtro_pam, 'version_alcance_tipos': 1},
         lambda: requirement_consolidated_service.obtener_volumen_mensual_tipos(db, filtros, filtro_pam),
     )
 
@@ -344,7 +344,7 @@ def obtener_horas_por_tipo(
     _validar_filtros_ocupabilidad(filtros)
     return cached_consolidated_read(
         db, 'requirement_ocupabilidad', 'obtener_horas_por_tipo', filtros,
-        {'filtro_pam': filtro_pam},
+        {'filtro_pam': filtro_pam, 'version_alcance_tipos': 1},
         lambda: requirement_consolidated_service.obtener_horas_por_tipo(db, filtros, filtro_pam),
     )
 
@@ -359,8 +359,8 @@ def obtener_horas_clientes_tipos(
     _validar_filtros_ocupabilidad(filtros)
     return cached_consolidated_read(
         db, 'requirement_ocupabilidad', 'obtener_horas_clientes_tipos', filtros,
-        {'filtro_pam': filtro_pam, 'limite': limite},
+        # Versionar únicamente esta respuesta: evita reutilizar el Top 0 anterior
+        # sin invalidar la caché de otros endpoints ni cambiar sus dependencias.
+        {'filtro_pam': filtro_pam, 'limite': limite, 'version_criterio_cliente': 2, 'version_alcance_tipos': 1},
         lambda: requirement_consolidated_service.obtener_horas_clientes_tipos(db, filtros, filtro_pam, limite),
     )
-
-

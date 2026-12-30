@@ -8,6 +8,7 @@ import { RequirementOcupabilidadClientesOut, RequirementOcupabilidadFiltroPam, R
 export class RequirementClientHoursTable implements OnChanges {
   @Input() darkMode = false;
   @Input() datos: RequirementOcupabilidadClientesOut | null = null;
+  @Input() proyectoSeleccionado: string | null = null;
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Input() mostrarFiltroPam = true;
@@ -30,10 +31,11 @@ export class RequirementClientHoursTable implements OnChanges {
     return this.horasProyecto.get(item.proyecto)?.get(tipo) ?? 0;
   }
   totalTipo(tipo: string): number { return this.horasTotales.get(tipo) ?? 0; }
+  get modoIndividual(): boolean {
+    return Boolean(this.proyectoSeleccionado?.trim());
+  }
   get coberturaElegibles(): number {
     const d = this.datos;
     return d && d.total_horas_elegibles > 0 ? d.resumen.total_horas * 100 / d.total_horas_elegibles : 0;
   }
 }
-
-

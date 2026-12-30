@@ -1280,8 +1280,10 @@ def obtener_tickets_por_resolutor(db: Session, filtros: RequirementConsolidatedD
 
 # OCUPABILIDAD DBA - DISTRIBUCIÓN MENSUAL, HORAS Y ALCANCE
 _OCUP_CERO = Decimal(0)
-_OCUP_HORAS_FTE = 189
+_OCUP_HORAS_FTE = 180
 _OCUP_SALARIO = Decimal(3500)
+# Costo salarial anual deshabilitado temporalmente por indicación de Walter.
+_OCUP_MOSTRAR_COSTO_ANUAL = False
 
 # Cantidad predeterminada de tipos para ocupabilidad.
 _OCUP_TOP_TIPOS = 5
@@ -1345,8 +1347,7 @@ def _ocup_base(db, filtros, filtro_pam="todos"):
         "periodos": periodos,
     }
 
-    # 2. Resolver los tipos:
-    # selección manual o Top 10 predeterminado.
+    # 2. Resolver solo la selección explícita. Vacía = todas las categorías.
     filtros_ocupabilidad = _ocup_resolver_filtros_tipos(
         db,
         filtros
@@ -1354,12 +1355,10 @@ def _ocup_base(db, filtros, filtro_pam="todos"):
 
     nombres = {}
 
-    # 3. Procesar solamente los tipos considerados.
-    # Si no hay categorías, evitar consultar todos los tipos.
+    # 3. Una sola consulta de hechos V3 para todo el alcance de cálculo.
     if (
         desde is None
         or hasta is None
-        or not filtros_ocupabilidad.tipo_requerimiento
     ):
         filas = []
     else:
@@ -1422,6 +1421,18 @@ def _ocup_orden(nombres, totales):
     return sorted(nombres, key=lambda k: (-totales[k]["tickets"], nombres[k].casefold()))
 
 
+def _ocup_tipos_visibles(filtros, nombres, totales):
+    """Top por aperturas incluidas V3, después de unificar los alias.
+    La selección explícita no se recorta; una categoría solo con HH también
+    puede aparecer cuando quedan plazas. Las filas de auditoría sin actividad
+    no consumen plazas del Top predeterminado.
+    """
+    orden = _ocup_orden(nombres, totales)
+    if any(tipo and tipo.strip() for tipo in filtros.tipo_requerimiento):
+        return orden
+    return [k for k in orden if totales[k]["tickets"] > 0 or totales[k]["horas"] != 0][:_OCUP_TOP_TIPOS]
+
+
 def obtener_volumen_mensual_tipos(db: Session, filtros: RequirementConsolidatedDashboardFilters,
                                     filtro_pam: str = "todos"):
     rango, filas, nombres = _ocup_base(db, filtros, filtro_pam)
@@ -1442,7 +1453,7 @@ def obtener_volumen_mensual_tipos(db: Session, filtros: RequirementConsolidatedD
         "tipo_requerimiento": nombres[k], "total_tickets": totales[k]["tickets"],
         "total_horas": _ocup_num(totales[k]["horas"]),
         "mensual": [punto_out(p, mensual[k, p]) for p in rango["periodos"]],
-    } for k in _ocup_orden(nombres, totales)]
+    } for k in _ocup_tipos_visibles(filtros, nombres, totales)]
     # El mes top se determina por la métrica global seleccionada, no por un tipo individual.
     puntos = [{"periodo": p,
                "tickets": sum(mensual[k, p]["tickets"] for k in nombres),
@@ -1480,7 +1491,8 @@ def obtener_horas_por_tipo(db: Session, filtros: RequirementConsolidatedDashboar
               "promedio_horas_mes": _ocup_num(_ocup_ratio(totales[k]["horas"], meses)),
               "porcentaje_horas_dba": _ocup_num(_ocup_ratio(totales[k]["horas"] * 100, dba)),
               "revision_textual": auditoria[k]}
-             for k in sorted(nombres, key=lambda k: (-totales[k]["horas"], nombres[k].casefold()))]
+             for k in sorted(_ocup_tipos_visibles(filtros, nombres, totales),
+                             key=lambda k: (-totales[k]["horas"], nombres[k].casefold()))]
     total = sum((x["horas"] for x in totales.values()), _OCUP_CERO)
     total_tickets = sum(x["tickets"] for x in totales.values())
     return {**rango, "items": items, "total_tickets": total_tickets,
@@ -1495,10 +1507,17 @@ def obtener_horas_clientes_tipos(db: Session, filtros: RequirementConsolidatedDa
     rango, filas, nombres = _ocup_base(db, filtros, filtro_pam)
     meses = rango["meses"]
     totales = _ocup_totales(filas, nombres)
-    orden = _ocup_orden(nombres, totales)
+    orden = _ocup_tipos_visibles(filtros, nombres, totales)
+    ocultos = [k for k in nombres if k not in orden]
+    # La base ya aplica el filtro de proyecto, las categorías y el filtro PAM.
+    # Solo el ranking general exige que el cliente esté admitido.
+    modo_individual = bool((filtros.proyecto or "").strip())
     proyectos = {}
     for fila in filas:
-        if (fila["tipo_cliente"] or "").strip().casefold() != "admitido":
+        tipo_cliente = (fila["tipo_cliente"] or "").strip().casefold()
+        if tipo_cliente != "admitido" and not (
+            modo_individual and tipo_cliente in ("excluido", "sin alcance")
+        ):
             continue
         pam = (fila["tipo_pam"] or "Sin información").strip()
         if filtro_pam == "con_pam" and pam.casefold() != "con pam":
@@ -1516,33 +1535,53 @@ def obtener_horas_clientes_tipos(db: Session, filtros: RequirementConsolidatedDa
         item["total"] += h
     elegibles = sorted((p for p in proyectos.values() if p["total"] > 0),
                        key=lambda p: (-p["total"], p["proyecto"].casefold()))
-    ranking = elegibles[:limite]
+    # La selección explícita no participa del ranking Top N.
+    ranking = elegibles if modo_individual else elegibles[:limite]
     total_categorias = sum((x["horas"] for x in totales.values()), _OCUP_CERO)
     total_elegibles = sum((p["total"] for p in elegibles), _OCUP_CERO)
     total = sum((p["total"] for p in ranking), _OCUP_CERO)
     pam = sum((p["total"] for p in ranking if p["tipo_pam"].casefold() == "con pam"), _OCUP_CERO)
 
-    def tipo_out(k, h):
-        return {"tipo_requerimiento": nombres[k], "total_horas": _ocup_num(h),
+    # La columna residual se arma desde las horas originales, no restando
+    # importes redondeados. No modifica el ranking ni los totales.
+    mostrar_otros = any(totales[k]["tickets"] > 0 or totales[k]["horas"] != 0 for k in ocultos)
+    nombre_otros = "Otros tipos"
+    while nombre_otros.casefold() in {nombres[k].casefold() for k in orden}:
+        nombre_otros += " (no visibles)"
+
+    def tipo_out(nombre, h):
+        return {"tipo_requerimiento": nombre, "total_horas": _ocup_num(h),
                 "promedio_horas_mes": _ocup_num(_ocup_ratio(h, meses))}
 
+    def columnas(proyectos_bloque):
+        columnas_visibles = [
+            tipo_out(nombres[k], sum((p["horas"][k] for p in proyectos_bloque), _OCUP_CERO))
+            for k in orden
+        ]
+        if mostrar_otros:
+            columnas_visibles.append(tipo_out(
+                nombre_otros, sum((p["horas"][k] for p in proyectos_bloque for k in ocultos), _OCUP_CERO)
+            ))
+        return columnas_visibles
+
     items = [{**{k: p[k] for k in ("proyecto", "tipo_cliente", "tipo_pam", "tipo_vpn", "tipo_motor")},
-              "tipos": [tipo_out(k, p["horas"][k]) for k in orden],
+              "tipos": columnas([p]),
               "total_horas": _ocup_num(p["total"]),
               "promedio_horas_mes": _ocup_num(_ocup_ratio(p["total"], meses)),
               "porcentaje_bloque": _ocup_num(_ocup_ratio(p["total"] * 100, total))}
              for p in ranking]
     promedio = _ocup_ratio(total, meses)
     fte = _ocup_ratio(promedio, _OCUP_HORAS_FTE)
-    return {**rango, "tipos": [nombres[k] for k in orden], "items": items,
-            "total_considerado": [tipo_out(k, sum((p["horas"][k] for p in ranking), _OCUP_CERO)) for k in orden],
+    return {**rango, "tipos": [nombres[k] for k in orden] + ([nombre_otros] if mostrar_otros else []), "items": items,
+            "total_considerado": columnas(ranking),
             "total_proyectos_elegibles": len(elegibles), "total_proyectos_mostrados": len(ranking),
             "total_horas_categorias": _ocup_num(total_categorias), "total_horas_elegibles": _ocup_num(total_elegibles),
             "filtro_pam": filtro_pam,
             "resumen": {"total_horas": _ocup_num(total), "promedio_horas_mes": _ocup_num(promedio),
                         "horas_por_fte": _OCUP_HORAS_FTE, "fte": _ocup_num(fte),
                         "salario_mensual": _ocup_num(_OCUP_SALARIO),
-                        "costo_anual": round(float(fte * _OCUP_SALARIO * 12), 2),
+                        
+                        "costo_anual": round(float(fte * _OCUP_SALARIO * 12), 2) if _OCUP_MOSTRAR_COSTO_ANUAL else 0.0,
                         "promedio_horas_pam_mes": _ocup_num(_ocup_ratio(pam, meses)),
                         "porcentaje_horas_pam": _ocup_num(_ocup_ratio(pam * 100, total)),
                         "porcentaje_cobertura": _ocup_num(_ocup_ratio(total * 100, total_categorias))}}
@@ -1552,69 +1591,6 @@ def _ocup_resolver_filtros_tipos(
     db: Session,
     filtros: RequirementConsolidatedDashboardFilters,
 ) -> RequirementConsolidatedDashboardFilters:
-
-    repo = requirement_consolidated_repository
-
-    # 1. Respetar la selección explícita del usuario.
-    tipos_seleccionados = [
-        tipo.strip()
-        for tipo in filtros.tipo_requerimiento
-        if tipo and tipo.strip()
-    ]
-
-    if tipos_seleccionados:
-        filtros_seleccionados = filtros.model_copy(
-            update={
-                "tipo_requerimiento": tipos_seleccionados
-            }
-        )
-
-        return _ocup_filtros_tipos(
-            filtros_seleccionados
-        )
-
-    # 2. Obtener el ranking de tipos.
-    # Mantener los filtros globales y el alcance DBA.
-    filtros_ranking = filtros.model_copy(
-        update={
-            "tipo_requerimiento": [],
-            "grupo_resolutor": (
-                filtros.grupo_resolutor
-                or "BASE DE DATOS Y EBS"
-            ),
-        }
-    )
-
-    # Con varios grupos, el Top de Ocupabilidad se calcula sobre la
-    # intersección con DBA, no sobre las otras torres. Se conserva el
-    # comportamiento histórico para cero o un grupo seleccionado.
-    opciones_ranking = (
-        {"solo_dba": True}
-        if len(grupos_resolutores(filtros.grupo_resolutor)) > 1 else {}
-    )
-    ranking = repo.obtener_tipos(
-        db=db,
-        filtros=filtros_ranking,
-        limite=_OCUP_TOP_TIPOS,
-        **opciones_ranking,
-    )
-
-    # 3. Extraer los nombres del Top 10.
-    tipos_top = [
-        fila["tipo_requerimiento"]
-        for fila in ranking
-        if fila["tipo_requerimiento"]
-    ]
-
-    # 4. Crear una copia de los filtros.
-    # No modificar los filtros originales del dashboard.
-    filtros_top = filtros.model_copy(
-        update={
-            "tipo_requerimiento": tipos_top
-        }
-    )
-
-    # 5. Conservar la agrupación de Checklist Diario.
-    return _ocup_filtros_tipos(filtros_top)
-
-
+    """Sin selección explícita, no restringir la consulta SQL por tipo."""
+    tipos = [tipo.strip() for tipo in filtros.tipo_requerimiento if tipo and tipo.strip()]
+    return _ocup_filtros_tipos(filtros.model_copy(update={"tipo_requerimiento": tipos}))
