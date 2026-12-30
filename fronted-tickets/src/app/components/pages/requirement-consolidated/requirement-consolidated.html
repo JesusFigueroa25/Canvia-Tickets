@@ -80,7 +80,8 @@
 
                 <label> Prioridad </label>
 
-                <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                <mat-form-field appearance="outline"
+                    class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
                     <mat-select formControlName="prioridad" placeholder="Todas"
                         panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                         <mat-option [value]="null">
@@ -98,7 +99,8 @@
             <!-- MOTIVO DE ESTADO -->
             <div class="filter-field">
                 <label>Motivo de Estado</label>
-                <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                <mat-form-field appearance="outline"
+                    class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
                     <mat-select formControlName="motivo_estado" placeholder="Todos"
                         panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                         <mat-option [value]="null">
@@ -116,7 +118,8 @@
             <!-- MOTIVO DE RESOLUCIÓN -->
             <div class="filter-field">
                 <label>Motivo de Resolución </label>
-                <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                <mat-form-field appearance="outline"
+                    class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
                     <mat-select formControlName="motivo_resolucion" placeholder="Todos"
                         panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                         <mat-option [value]="null">Todos </mat-option>
@@ -131,8 +134,10 @@
             <!-- GRUPO RESOLUTOR -->
             <div class="filter-field">
                 <label>Grupo Resolutor </label>
-                <mat-form-field appearance="outline" class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
-                    <mat-select formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores" placeholder="Todos"
+                <mat-form-field appearance="outline"
+                    class="full-width canvia-tokens canvia-material-project canvia-material-dark canvia-theme-surface">
+                    <mat-select formControlName="grupo_resolutor" multiple aria-label="Grupos resolutores"
+                        placeholder="Todos"
                         panelClass="daily-report-project-panel canvia-tokens canvia-filter-panel canvia-material-dark canvia-theme-surface">
                         <mat-select-trigger>{{ resumenGruposResolutores }}</mat-select-trigger>
                         <mat-option *ngFor="let grupo of opcionesFiltros.grupos_resolutores" [value]="grupo">
@@ -144,7 +149,8 @@
                         (click)="limpiarSeleccionGruposResolutores($event)">
                         <mat-icon>close</mat-icon>
                     </button>
-                    <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos. Sin selección se incluyen todos.</mat-error>
+                    <mat-error *ngIf="filtrosForm.get('grupo_resolutor')?.hasError('maxlength')">Máximo 200 grupos. Sin
+                        selección se incluyen todos.</mat-error>
                 </mat-form-field>
                 <span *ngIf="cargandoFiltros" class="canvia-filter-placeholder" aria-hidden="true"></span>
             </div>
@@ -155,14 +161,18 @@
                     <span class="canvia-filter-placeholder"></span>
                     <span class="canvia-filter-placeholder"></span>
                 </div>
-                <button mat-button type="button" class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface" (click)="limpiarFiltros()">
+                <button mat-button type="button"
+                    class="clear-button canvia-material-dark canvia-tokens canvia-theme-surface"
+                    (click)="limpiarFiltros()">
                     <mat-icon>
                         restart_alt
                     </mat-icon>
                     Limpiar
                 </button>
 
-                <button mat-flat-button type="submit" class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface" [disabled]="filtrosForm.invalid">
+                <button mat-flat-button type="submit"
+                    class="apply-button canvia-material-dark canvia-tokens canvia-theme-surface"
+                    [disabled]="filtrosForm.invalid">
                     <mat-icon>
                         filter_alt
                     </mat-icon>
@@ -193,8 +203,8 @@
     <!-- KPIs --->
     <span class="canvia-extension-sr" role="status"><span
             *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis">Cargando indicadores…</span></span>
-    <section class="kpis-section canvia-tokens canvia-theme-surface" *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis"
-        aria-hidden="true">
+    <section class="kpis-section canvia-tokens canvia-theme-surface"
+        *ngIf="((cargandoFiltros) || (cargandoKpis)) && !kpis && !errorKpis" aria-hidden="true">
         <div class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi"><span
                 class="canvia-skeleton__block canvia-skeleton__icon"></span>
             <div class="canvia-skeleton__copy"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span
@@ -219,20 +229,20 @@
 
     <section class="kpis-section" *ngIf="kpis">
 
-        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total de Requerimientos"
-            [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Total de Requerimientos" [valor]="kpis.total_tickets" icono="confirmation_number" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Total de Proyectos" [valor]="kpis.total_proyectos"
-            icono="business" color="green">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Total de Proyectos" [valor]="kpis.total_proyectos" icono="business" color="green">
         </app-kpi-card>
 
-        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Alta Criticidad" [valor]="kpis.alta_criticidad"
-            icono="priority_high" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="Alta Criticidad" [valor]="kpis.alta_criticidad" icono="priority_high" color="orange">
         </app-kpi-card>
 
-        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="% Alta Criticidad"
-            [valor]="kpis.porcentaje_alta_criticidad + '%'" icono="percent" color="orange">
+        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+            titulo="% Alta Criticidad" [valor]="kpis.porcentaje_alta_criticidad + '%'" icono="percent" color="orange">
         </app-kpi-card>
 
     </section>
@@ -356,10 +366,11 @@
                                 </div>
                             </div>
                         </div>
-                    </div><app-project-explorer-table [darkMode]="darkMode" modo="consolidado" entidadConsolidado="requerimientos"
-                        modoBusqueda="combo" [datosConsolidados]="proyectos" [opcionesProyectos]="opcionesProyectos"
-                        [proyectoSeleccionado]="proyectoSeleccionado" (proyectoChange)="cambiarProyecto($event)"
-                        [habilitarExclusionProyectos]="true" [proyectosExcluidos]="proyectosExcluidos"
+                    </div><app-project-explorer-table [darkMode]="darkMode" modo="consolidado"
+                        entidadConsolidado="requerimientos" modoBusqueda="combo" [datosConsolidados]="proyectos"
+                        [opcionesProyectos]="opcionesProyectos" [proyectoSeleccionado]="proyectoSeleccionado"
+                        (proyectoChange)="cambiarProyecto($event)" [habilitarExclusionProyectos]="true"
+                        [proyectosExcluidos]="proyectosExcluidos"
                         (proyectosExcluidosChange)="cambiarProyectosExcluidos($event)"
                         [habilitarPantallaCompleta]="true"
                         [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-proyectos-req'"
@@ -418,8 +429,9 @@
                         </div>
                     </div>
                 </div>
-                <app-project-monthly-top [darkMode]="darkMode" entidadConsolidado="requerimientos" [datos]="topProyectos"
-                    [proyectoSeleccionado]="proyectoSeleccionado" [periodoSeleccionado]="periodoSeleccionado"
+                <app-project-monthly-top [darkMode]="darkMode" entidadConsolidado="requerimientos"
+                    [datos]="topProyectos" [proyectoSeleccionado]="proyectoSeleccionado"
+                    [periodoSeleccionado]="periodoSeleccionado"
                     [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTopProyectos))"
                     [attr.inert]="((cargandoFiltros) || ((cargandoTopProyectos))) ? '' : null">
                 </app-project-monthly-top>
@@ -536,7 +548,8 @@
                             </div>
                         </div>
                     </div>
-                </div><app-priority-monthly-stack [darkMode]="darkMode" entidadConsolidado="requerimientos" [datos]="prioridadMensual"
+                </div><app-priority-monthly-stack [darkMode]="darkMode" entidadConsolidado="requerimientos"
+                    [datos]="prioridadMensual"
                     [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoPrioridadMensual))"
                     [attr.inert]="((cargandoFiltros) || ((cargandoPrioridadMensual))) ? '' : null">
                 </app-priority-monthly-stack>
@@ -693,8 +706,8 @@
             </div>
             <span class="canvia-extension-sr" role="status"
                 *ngIf="cargandoFiltros || cargandoHorasClientesTipos">Cargando esfuerzo considerado…</span>
-            <div class="ocupabilidad-kpis canvia-tokens canvia-theme-surface" *ngIf="cargandoFiltros || cargandoHorasClientesTipos"
-                aria-hidden="true">
+            <div class="ocupabilidad-kpis canvia-tokens canvia-theme-surface"
+                *ngIf="cargandoFiltros || cargandoHorasClientesTipos" aria-hidden="true">
                 <div *ngFor="let i of [1, 2, 3]" class="canvia-skeleton canvia-skeleton--kpi canvia-extension-kpi">
                     <span class="canvia-skeleton__block canvia-skeleton__icon"></span>
                     <div class="canvia-skeleton__copy"><span
@@ -705,13 +718,16 @@
             <ng-container *ngIf="!cargandoFiltros && !cargandoHorasClientesTipos && !errorHorasClientesTipos">
                 <ng-container *ngIf="horasClientesTipos as clientes">
                     <div class="ocupabilidad-kpis">
-                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" [titulo]="proyectoSeleccionado ? 'HH/mes del proyecto' : 'HH/mes considerados'"
+                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+                            [titulo]="proyectoSeleccionado ? 'HH/mes del proyecto' : 'HH/mes considerados'"
                             [valor]="(clientes.resumen.promedio_horas_mes | number:'1.2-2') || '0'" icono="schedule"
                             color="green"></app-kpi-card>
-                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" [titulo]="proyectoSeleccionado ? 'FTE del proyecto' : 'FTE considerado'"
+                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+                            [titulo]="proyectoSeleccionado ? 'FTE del proyecto' : 'FTE considerado'"
                             [valor]="(clientes.resumen.fte | number:'1.2-2') || '0'" icono="groups"
                             color="orange"></app-kpi-card>
-                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface" titulo="Costo salarial anual"
+                        <app-kpi-card [themeEnabled]="true" class="canvia-kpi-soft canvia-tokens canvia-theme-surface"
+                            titulo="Costo salarial anual"
                             [valor]="'S/ ' + (clientes.resumen.costo_anual | number:'1.2-2')" icono="payments"
                             color="orange"></app-kpi-card>
                     </div>
@@ -720,17 +736,22 @@
                             <strong>Análisis individual:</strong> {{ proyectoSeleccionado }}
                             <ng-container *ngIf="clientes.items.length">
                                 · {{ clientes.items[0].tipo_cliente }}
-                                <ng-container *ngIf="clientes.items[0].tipo_cliente !== 'Admitido'"> (fuera del ranking general)</ng-container>
+                                <ng-container *ngIf="clientes.items[0].tipo_cliente !== 'Admitido'"> (fuera del ranking
+                                    general)</ng-container>
                             </ng-container>
-                            <ng-container *ngIf="!clientes.items.length"> · Sin horas consideradas para los filtros actuales</ng-container>
+                            <ng-container *ngIf="!clientes.items.length"> · Sin horas consideradas para los filtros
+                                actuales</ng-container>
                             · {{ clientes.meses }} mes(es)
                         </ng-container>
                         <ng-template #notaRankingOcupabilidad>
-                            Top {{ clientes.total_proyectos_mostrados }} de {{ clientes.total_proyectos_elegibles }} proyectos elegibles
+                            Top {{ clientes.total_proyectos_mostrados }} de {{ clientes.total_proyectos_elegibles }}
+                            proyectos elegibles
                         </ng-template>
-                        · {{ clientes.resumen.horas_por_fte }} HH/mes por FTE · S/ {{ clientes.resumen.salario_mensual | number:'1.0-2' }}
+                        · {{ clientes.resumen.horas_por_fte }} HH/mes por FTE · S/ {{ clientes.resumen.salario_mensual |
+                        number:'1.0-2' }}
                         de salario mensual base. Los indicadores cambian con el filtro PAM.
-                        · {{ seleccionExplicitaOcupabilidad ? 'Categorías seleccionadas' : 'Todas las categorías analizadas' }}.
+                        · {{ seleccionExplicitaOcupabilidad ? 'Categorías seleccionadas' : 'Todas las categorías
+                        analizadas' }}.
                     </p>
                 </ng-container>
             </ng-container>
@@ -744,11 +765,13 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-chart' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
-                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
+                <div class="ocupabilidad-nota ocupabilidad-alcance"
+                    *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
                     <strong>Total de categorías analizadas:</strong>
                     {{ ocupabilidadMensual.resumen.total_tickets | number:'1.0-0' }} tickets ·
                     {{ ocupabilidadMensual.resumen.total_horas | number:'1.2-2' }} HH.
-                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)'
+                        }}:</strong>
                     {{ totalMensualVisible.tickets | number:'1.0-0' }} tickets ·
                     {{ totalMensualVisible.horas | number:'1.2-2' }} HH.
                 </div>
@@ -767,11 +790,13 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-monthly-table' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
-                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
+                <div class="ocupabilidad-nota ocupabilidad-alcance"
+                    *ngIf="ocupabilidadMensual && !cargandoFiltros && !cargandoOcupabilidadMensual && !errorOcupabilidadMensual">
                     <strong>Total de categorías analizadas:</strong>
                     {{ ocupabilidadMensual.resumen.total_tickets | number:'1.0-0' }} tickets ·
                     {{ ocupabilidadMensual.resumen.total_horas | number:'1.2-2' }} HH.
-                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)'
+                        }}:</strong>
                     {{ totalMensualVisible.tickets | number:'1.0-0' }} tickets ·
                     {{ totalMensualVisible.horas | number:'1.2-2' }} HH (antes de la búsqueda local).
                 </div>
@@ -788,13 +813,15 @@
                     <mat-icon>{{ graficoExpandido === 'fullscreen-requirement-type-hours-table' ? 'fullscreen_exit' :
                         'fullscreen' }}</mat-icon>
                 </button>
-                <div class="ocupabilidad-nota ocupabilidad-alcance" *ngIf="horasPorTipo && horasPorTipoVisible && !cargandoFiltros && !cargandoHorasPorTipo && !errorHorasPorTipo">
+                <div class="ocupabilidad-nota ocupabilidad-alcance"
+                    *ngIf="horasPorTipo && horasPorTipoVisible && !cargandoFiltros && !cargandoHorasPorTipo && !errorHorasPorTipo">
                     <strong>Total de categorías analizadas:</strong>
                     {{ horasPorTipo.total_tickets | number:'1.0-0' }} tickets ·
                     {{ horasPorTipo.total_horas | number:'1.2-2' }} HH ·
                     {{ horasPorTipo.promedio_horas_mes | number:'1.2-2' }} HH/mes ·
                     {{ horasPorTipo.porcentaje_horas_dba | number:'1.2-2' }}% horas DBA.
-                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)' }}:</strong>
+                    <strong>{{ seleccionExplicitaOcupabilidad ? 'Total visible (selección)' : 'Total visible (Top 5)'
+                        }}:</strong>
                     {{ horasPorTipoVisible.total_tickets | number:'1.0-0' }} tickets ·
                     {{ horasPorTipoVisible.total_horas | number:'1.2-2' }} HH (pie de tabla).
                 </div>
@@ -826,7 +853,7 @@
     <section id="resolutor-requirement-consolidated" class="chart-full-width ticket-explorer-section">
         <header class="ticket-explorer-header canvia-dashboard-heading canvia-heading-sunset">
             <h2>Resolutor</h2>
-            <p>Rendimiento mensual y distribución de tickets por resolutor en requerimientos.</p>
+            <p>Rendimiento mensual y distribución de {{ metricaResolutores === 'horas' ? 'horas' : 'tickets' }} por resolutor en requerimientos.</p>
         </header>
 
         <div class="chart-full-width table-expandable canvia-extension-host"
@@ -848,9 +875,9 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-resolutor-performance-table [darkMode]="darkMode" [datos]="rendimientoResolutores"
-                [opcionesResolutores]="opcionesFiltros.nombres_resolutores"
-                [resolutorSeleccionado]="resolutorSeleccionado" [cargando]="cargandoRendimientoResolutores"
+            </div><app-resolutor-performance-table [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [avisoIdentidad]="avisoResolutorIdentidad" [darkMode]="darkMode" [datos]="rendimientoResolutores"
+                [opcionesResolutores]="opcionesResolutoresMetrica"
+                [resolutorSeleccionado]="resolutorVisible" [cargando]="cargandoRendimientoResolutores"
                 titulo="Rendimiento por Resolutor"
                 descripcion="Distribución mensual de requerimientos por resolutor. Selecciona uno para filtrar el dashboard."
                 [habilitarPantallaCompleta]="true"
@@ -890,9 +917,9 @@
                     </div>
                 </div>
             </div>
-            <app-resolver-monthly-tickets [darkMode]="darkMode" [datos]="ticketsPorResolutor" [cargando]="cargandoTicketsPorResolutor"
-                [limite]="limiteTicketsPorResolutor" [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores"
-                titulo="Número de Tickets por Resolutor"
+            <app-resolver-monthly-tickets [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [darkMode]="darkMode" [datos]="ticketsPorResolutor"
+                [cargando]="cargandoTicketsPorResolutor" [limite]="limiteTicketsPorResolutor"
+                [mostrarMesesEnEjeX]="mostrarMesesEnEjeXResolutores" titulo="Número de Tickets por Resolutor"
                 descripcion="Comparación mensual de requerimientos por resolutor, según su fecha de apertura."
                 (limiteChange)="cambiarLimiteTicketsPorResolutor($event)"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"
@@ -942,10 +969,10 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-productivity-evolution [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="productividad?.grafico ?? null"
-                [resumen]="productividad?.resumen ?? null" [granularidad]="granularidadProductividad"
-                [cargando]="cargandoProductividad" [error]="errorProductividad"
-                (granularidadChange)="cambiarGranularidadProductividad($event)"
+            <app-requirement-productivity-evolution [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="productividad?.grafico ?? null" [resumen]="productividad?.resumen ?? null"
+                [granularidad]="granularidadProductividad" [cargando]="cargandoProductividad"
+                [error]="errorProductividad" (granularidadChange)="cambiarGranularidadProductividad($event)"
                 [class.canvia-extension-pending]="cargandoFiltros || (cargandoProductividad && !errorProductividad)"
                 [attr.inert]="(cargandoFiltros || (cargandoProductividad && !errorProductividad)) ? '' : null">
             </app-requirement-productivity-evolution>
@@ -978,8 +1005,8 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-productivity-table [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="productividad?.tabla ?? null"
-                [cargando]="cargandoProductividad" [error]="errorProductividad"
+            <app-requirement-productivity-table [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="productividad?.tabla ?? null" [cargando]="cargandoProductividad" [error]="errorProductividad"
                 (paginaChange)="cambiarPaginaProductividad($event)"
                 [class.canvia-extension-pending]="cargandoFiltros || (cargandoProductividad && !errorProductividad)"
                 [attr.inert]="(cargandoFiltros || (cargandoProductividad && !errorProductividad)) ? '' : null">
@@ -1021,13 +1048,15 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-resolvers-monthly-chart [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="dotacion?.grafico ?? null"
-                [resumen]="dotacion?.resumen ?? null" [cargando]="cargandoDotacion" [error]="errorDotacion"
+            <app-requirement-resolvers-monthly-chart [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="dotacion?.grafico ?? null" [resumen]="dotacion?.resumen ?? null" [cargando]="cargandoDotacion"
+                [error]="errorDotacion"
                 [class.canvia-extension-pending]="cargandoFiltros || (cargandoDotacion && !errorDotacion)"
                 [attr.inert]="(cargandoFiltros || (cargandoDotacion && !errorDotacion)) ? '' : null">
             </app-requirement-resolvers-monthly-chart>
         </div>
 
+        <!--
         <div class="productivity-table table-expandable canvia-extension-host" id="fullscreen-tabla-dotacion-req"
             #tablaDotacionReqFs [attr.aria-busy]="cargandoFiltros || (cargandoDotacion && !errorDotacion)">
             <button *ngIf="filtrosListos" type="button" class="productivity-table-expand-btn"
@@ -1055,14 +1084,16 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-resolvers-monthly-table [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="dotacion?.tabla ?? null"
-                [periodosDisponibles]="dotacion?.grafico?.periodos ?? []" [cargando]="cargandoDotacion"
-                [error]="errorDotacion" (paginaChange)="cambiarPaginaDotacion($event)"
+            <app-requirement-resolvers-monthly-table [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="dotacion?.tabla ?? null" [periodosDisponibles]="dotacion?.grafico?.periodos ?? []"
+                [cargando]="cargandoDotacion" [error]="errorDotacion" (paginaChange)="cambiarPaginaDotacion($event)"
                 [class.canvia-extension-pending]="cargandoFiltros || (cargandoDotacion && !errorDotacion)"
                 [attr.inert]="(cargandoFiltros || (cargandoDotacion && !errorDotacion)) ? '' : null">
             </app-requirement-resolvers-monthly-table>
 
-        </div>
+        </div>  
+      -->
+
     </section>
 
 
@@ -1101,13 +1132,16 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-manual-updates-chart [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="actualizacionesManuales"
-                [cargando]="cargandoActualizacionesManuales" [error]="errorActualizacionesManuales"
+            <app-requirement-manual-updates-chart [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="actualizacionesManuales" [cargando]="cargandoActualizacionesManuales"
+                [error]="errorActualizacionesManuales"
                 [class.canvia-extension-pending]="cargandoFiltros || (cargandoActualizacionesManuales && !errorActualizacionesManuales)"
                 [attr.inert]="(cargandoFiltros || (cargandoActualizacionesManuales && !errorActualizacionesManuales)) ? '' : null">
             </app-requirement-manual-updates-chart>
         </div>
 
+      <!---->
+        
         <div class="productivity-table table-expandable canvia-extension-host"
             id="fullscreen-tabla-actualizaciones-manuales-req" #tablaActualizacionesManualesReqFs
             [attr.aria-busy]="cargandoFiltros || (cargandoActualizacionesManuales && !errorActualizacionesManuales)">
@@ -1136,7 +1170,8 @@
                     </div>
                 </div>
             </div>
-            <app-requirement-manual-updates-table [darkMode]="darkMode" *ngIf="filtrosListos" [datos]="actualizacionesManuales?.tabla ?? null"
+            <app-requirement-manual-updates-table [darkMode]="darkMode" *ngIf="filtrosListos"
+                [datos]="actualizacionesManuales?.tabla ?? null"
                 [resolutorSeleccionado]="resolutorActualizacionesManuales" [cargando]="cargandoActualizacionesManuales"
                 [error]="errorActualizacionesManuales" (paginaChange)="cambiarPaginaActualizacionesManuales($event)"
                 (resolutorChange)="cambiarResolutorActualizacionesManuales($event)"
@@ -1270,10 +1305,10 @@
                                 class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div>
                     </div>
                 </div>
-            </div><app-ticket-explorer-table [darkMode]="darkMode" [tipoDashboard]="'requirement-consolidated'" [datos]="ticketsDetalle"
-                [cargando]="cargandoTickets" [error]="errorTickets" [ticketIdSeleccionado]="ticketIdSeleccionado"
-                (paginaChange)="cambiarPaginaTickets($event)" (ticketIdChange)="cambiarTicketId($event)"
-                [habilitarPantallaCompleta]="true"
+            </div><app-ticket-explorer-table [darkMode]="darkMode" [tipoDashboard]="'requirement-consolidated'"
+                [datos]="ticketsDetalle" [cargando]="cargandoTickets" [error]="errorTickets"
+                [ticketIdSeleccionado]="ticketIdSeleccionado" (paginaChange)="cambiarPaginaTickets($event)"
+                (ticketIdChange)="cambiarTicketId($event)" [habilitarPantallaCompleta]="true"
                 [pantallaCompletaActiva]="graficoExpandido === 'fullscreen-tabla-tickets-req'"
                 (pantallaCompletaSolicitada)="alternarPantallaCompleta(tablaTicketsReqFs)"
                 [class.canvia-extension-pending]="(cargandoFiltros) || ((cargandoTickets) && !(errorTickets))"

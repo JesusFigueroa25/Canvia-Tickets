@@ -1,3 +1,8 @@
+from typing import Annotated as ResolverAnnotated
+from app.schemas.resolutor_dashboard_schema import (
+    ResolverMetrica, ResolverRendimientoHorasOut, ResolverTopHorasOut,
+)
+from app.services.resolutor_horas_service import validar_filtros_horas
 from app.services.consolidated_dashboard_cache import cached_consolidated_read
 import logging
 from datetime import date
@@ -278,21 +283,30 @@ def obtener_horas_mensuales(
 
 
 # PRD 06 - RESOLUTORES: tabla mensual paginada y ranking.
-@router.get("/rendimiento-resolutores", response_model=ResolverRendimientoOut)
+@router.get("/rendimiento-resolutores", response_model=ResolverRendimientoHorasOut | ResolverRendimientoOut)
 def obtener_rendimiento_resolutores(
     pagina: int = Query(1, ge=1),
     tamano: int = Query(20, ge=1, le=100),
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
+    metrica: ResolverAnnotated[ResolverMetrica, Query(description="tickets: resolutor asignado y apertura/creación; horas: autor Report Times, fecha inicio de acción, segundos registrados y doble grupo.")] = "tickets",
 ):
+    if metrica == "horas":
+        validar_filtros_horas(filtros)
+        return change_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True, metrica="horas")
     return change_consolidated_service.obtener_rendimiento_resolutores(db, filtros, pagina=pagina, tamano=tamano, cache_dashboard=True)
 
 
-@router.get("/tickets-por-resolutor", response_model=ResolverTicketsPorResolutorOut)
+@router.get("/tickets-por-resolutor", response_model=ResolverTopHorasOut | ResolverTicketsPorResolutorOut)
 def obtener_tickets_por_resolutor(
     tamano: int = Query(5, ge=1, le=20),
     filtros: ChangeConsolidatedDashboardFilters = Depends(_obtener_filtros_dashboard),
     db: Session = Depends(get_sqlserver_db),
+    metrica: ResolverAnnotated[ResolverMetrica, Query(description="tickets: resolutor asignado y apertura/creación; horas: autor Report Times, fecha inicio de acción, segundos registrados y doble grupo.")] = "tickets",
 ):
+    if metrica == "horas":
+        validar_filtros_horas(filtros)
+        return change_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True, metrica="horas")
     return change_consolidated_service.obtener_tickets_por_resolutor(db, filtros, limite=tamano, cache_dashboard=True)
+
 

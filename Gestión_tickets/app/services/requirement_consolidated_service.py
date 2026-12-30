@@ -1263,7 +1263,12 @@ def obtener_actualizaciones_manuales(
 
 
 # PRD 06 - SERVICIO COMPARTIDO DE RESOLUTORES.
-def obtener_rendimiento_resolutores(db: Session, filtros: RequirementConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False) -> dict:
+def obtener_rendimiento_resolutores(db: Session, filtros: RequirementConsolidatedDashboardFilters, pagina: int=1, tamano: int=20, *, cache_dashboard: bool=False, metrica: str = "tickets") -> dict:
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_rendimiento_horas
+        return obtener_rendimiento_horas(db, "requirement_consolidated", filtros, pagina, tamano, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     if cache_dashboard:
         filas = cached_consolidated_read(
             db, 'requirement_consolidated', 'resolutores_agregado', filtros, {},
@@ -1274,7 +1279,12 @@ def obtener_rendimiento_resolutores(db: Session, filtros: RequirementConsolidate
     return construir_rendimiento_resolutores(filas, pagina=pagina, tamano=tamano)
 
 
-def obtener_tickets_por_resolutor(db: Session, filtros: RequirementConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False) -> dict:
+def obtener_tickets_por_resolutor(db: Session, filtros: RequirementConsolidatedDashboardFilters, limite: int=5, *, cache_dashboard: bool=False, metrica: str = "tickets") -> dict:
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_top_horas
+        return obtener_top_horas(db, "requirement_consolidated", filtros, limite, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
 
@@ -1594,3 +1604,4 @@ def _ocup_resolver_filtros_tipos(
     """Sin selección explícita, no restringir la consulta SQL por tipo."""
     tipos = [tipo.strip() for tipo in filtros.tipo_requerimiento if tipo and tipo.strip()]
     return _ocup_filtros_tipos(filtros.model_copy(update={"tipo_requerimiento": tipos}))
+

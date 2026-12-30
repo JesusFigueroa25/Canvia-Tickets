@@ -1,6 +1,7 @@
+import { valorMensual, valorTotal, duracionExacta } from '../../../../utils/resolutor-metrica';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
-import { ResolutorRendimientoOut, ResolutorRendimientoItem } from '../../../../models/resolutor-dashboard';
+import { ResolutorRendimientoOut, ResolutorRendimientoItem, ResolutorMesItem, ResolutorMetrica } from '../../../../models/resolutor-dashboard';
 
 @Component({
   selector: 'app-resolutor-performance-table',
@@ -12,6 +13,39 @@ export class ResolverPerformanceTable implements OnChanges {
 
   /** Contrato compartido por los seis dashboards. Compatible estructuralmente con Incidentes Consolidados. */
   @Input() darkMode = false;
+
+  @Input() metrica: ResolutorMetrica = 'tickets';
+  @Output() metricaChange = new EventEmitter<ResolutorMetrica>();
+  @Input() avisoIdentidad = '';
+
+  get formatoNumero(): string { return this.metrica === 'horas' ? '1.2-2' : '1.0-0'; }
+
+  cambiarMetrica(metrica: string): void {
+    if (!this.cargando && (metrica === 'tickets' || metrica === 'horas') && metrica !== this.metrica) {
+      this.metricaChange.emit(metrica);
+    }
+  }
+
+  valorMes(mes: ResolutorMesItem | undefined): number {
+    return valorMensual(mes, this.metrica);
+  }
+
+  totalFila(fila: ResolutorRendimientoItem): number {
+    return valorTotal(fila, this.metrica);
+  }
+
+  get totalGeneral(): number {
+    return this.metrica === 'horas' ? this.datos?.total_general_horas ?? 0 : this.datos?.total_general ?? 0;
+  }
+
+  intensidad(fila: ResolutorRendimientoItem, mes: ResolutorMesItem | undefined): number {
+    const total = this.totalFila(fila);
+    return total > 0 ? this.valorMes(mes) / total : 0;
+  }
+
+  tooltipDuracion(segundos: number | undefined): string | null {
+    return this.metrica === 'horas' ? duracionExacta(segundos) || null : null;
+  }
 
   @Input() datos: ResolutorRendimientoOut | null = null;
   /** Por defecto conserva los textos originales del dashboard de Incidentes Consolidados. */
@@ -105,3 +139,4 @@ export class ResolverPerformanceTable implements OnChanges {
     });
   }
 }
+

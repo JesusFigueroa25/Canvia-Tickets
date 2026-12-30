@@ -1,10 +1,11 @@
+import { valorMensual, valorTotal, duracionExacta } from '../../../../utils/resolutor-metrica';
 import { withCanviaChartTheme } from '../../chart-theme';
 import { auroraSoftChart } from '../../aurora-soft-chart';
 
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ChartData, ChartOptions, Plugin } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
-import { ResolutorTicketsPorResolutorOut } from '../../../../models/resolutor-dashboard';
+import { ResolutorTicketsPorResolutorOut, ResolutorMetrica } from '../../../../models/resolutor-dashboard';
 
 interface GrupoResolutor {
   nombre: string;
@@ -15,7 +16,9 @@ interface GrupoResolutor {
 interface DetalleBarra {
   nombre: string;
   periodo: string;
-  tickets: number;
+  valor: number;
+  segundos?: number;
+  totalSegundos?: number;
   total: number;
 }
 
@@ -28,6 +31,27 @@ interface DetalleBarra {
 export class ResolverMonthlyTickets implements OnChanges {
 
   /** Modelo común de los seis dashboards. Conserva compatibilidad estructural con el original. */
+  @Input() metrica: ResolutorMetrica = 'tickets';
+  @Output() metricaChange = new EventEmitter<ResolutorMetrica>();
+
+  cambiarMetrica(metrica: string): void {
+    if (!this.cargando && (metrica === 'tickets' || metrica === 'horas') && metrica !== this.metrica) {
+      this.metricaChange.emit(metrica);
+    }
+  }
+
+  private formato(valor: number): string {
+    return this.metrica === 'horas'
+      ? valor.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : valor.toLocaleString('es-PE');
+  }
+
+  private etiquetaValor(valor: number, segundos?: number): string {
+    if (this.metrica === 'tickets') return this.formato(valor) + ' tickets';
+    const duracion = duracionExacta(segundos);
+    return this.formato(valor) + ' HH' + (duracion ? ' (' + duracion + ')' : '');
+  }
+
   @Input() datos: ResolutorTicketsPorResolutorOut | null = null;
   /** Título y subtítulo configurables por página, con valores originales por defecto. */
   @Input() titulo = 'Número de Tickets por Resolutor';
@@ -294,46 +318,25 @@ export class ResolverMonthlyTickets implements OnChanges {
 
 
           label: (context) => {
-
-            const tickets = Number(context.parsed.y ?? 0);
-
+            const valor = Number(context.parsed.y ?? 0);
             if (this.mostrarMesesEnEjeX) {
-
               const barra = this.detalleBarras[context.dataIndex];
-
-              return (
-                `${barra?.periodo ?? ''}: ` +
-                `${tickets.toLocaleString('es-PE')} tickets`
-              );
+              return barra ? `${barra.periodo}: ${this.etiquetaValor(valor, barra.segundos)}` : '';
             }
-
-            // Sin filtros: cada dataset representa un mes
             const periodo = context.dataset.label ?? '';
-
-            return (
-              `${periodo}: ` +
-              `${tickets.toLocaleString('es-PE')} tickets`
-            );
+            const mes = this.datos?.resolutores[context.dataIndex]?.mensual.find(item => item.periodo === periodo);
+            return `${periodo}: ${this.etiquetaValor(valor, mes?.segundos)}`;
           },
 
-
           footer: (items) => {
-
             const indice = items[0]?.dataIndex;
-
-            if (indice === undefined) {
-              return '';
-            }
-
-            const total = this.mostrarMesesEnEjeX
-              ? this.detalleBarras[indice]?.total ?? 0
-              : this.datos?.resolutores[indice]
-                ?.total_tickets ?? 0;
-
-            return (
-              `Total del resolutor: ` +
-              total.toLocaleString('es-PE')
-            );
+            if (indice === undefined) return '';
+            const barra = this.detalleBarras[indice];
+            const fila = this.datos?.resolutores[indice];
+            const total = this.mostrarMesesEnEjeX ? barra?.total ?? 0 : valorTotal(fila, this.metrica);
+            const segundos = this.mostrarMesesEnEjeX ? barra?.totalSegundos : fila?.total_segundos;
+            return 'Total del resolutor: ' + (this.metrica === 'horas'
+              ? this.etiquetaValor(total, segundos) : this.formato(total));
           }
         }
       },
@@ -364,7 +367,7 @@ export class ResolverMonthlyTickets implements OnChanges {
 
         formatter: (valor: number | null) => {
           return typeof valor === 'number'
-            ? valor.toLocaleString('es-PE')
+            ? this.formato(valor)
             : '';
         }
       }
@@ -393,7 +396,7 @@ export class ResolverMonthlyTickets implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
 
     if (
-      changes['datos'] ||
+      changes['datos'] || changes['metrica'] ||
       changes['mostrarMesesEnEjeX']
     ) {
       this.actualizarGrafico();
@@ -403,6 +406,8 @@ export class ResolverMonthlyTickets implements OnChanges {
 
   private actualizarGrafico(): void {
 
+    // Actualizar también opciones si el resultado es vacío.
+    this.actualizarEspacioInferior();
     const periodos = this.datos?.periodos ?? [];
     const resolutores = this.datos?.resolutores ?? [];
 
@@ -461,7 +466,7 @@ export class ResolverMonthlyTickets implements OnChanges {
                 item => item.periodo === periodo.periodo
               );
 
-              return mes?.tickets ?? 0;
+              return valorMensual(mes, this.metrica);
             }),
 
             backgroundColor: color,
@@ -476,8 +481,6 @@ export class ResolverMonthlyTickets implements OnChanges {
           };
         })
       };
-
-      this.actualizarEspacioInferior();
 
       return;
     }
@@ -500,13 +503,13 @@ export class ResolverMonthlyTickets implements OnChanges {
           item => item.periodo === periodo.periodo
         );
 
-        const tickets = registro?.tickets ?? 0;
+        const valor = valorMensual(registro, this.metrica);
 
         etiquetas.push(
           periodo.periodo.replace('-', '/')
         );
 
-        valores.push(tickets);
+        valores.push(valor);
 
         // IMPORTANTE: asignar color a cada barra.
         colores.push(
@@ -518,8 +521,10 @@ export class ResolverMonthlyTickets implements OnChanges {
         this.detalleBarras.push({
           nombre: resolutor.nombre_resolutor || 'Sin especificar',
           periodo: periodo.periodo,
-          tickets,
-          total: resolutor.total_tickets
+          valor,
+          segundos: registro?.segundos,
+          totalSegundos: resolutor.total_segundos,
+          total: valorTotal(resolutor, this.metrica)
         });
 
       });
@@ -558,7 +563,7 @@ export class ResolverMonthlyTickets implements OnChanges {
 
       datasets: [
         {
-          label: 'Tickets',
+          label: this.metrica === 'horas' ? 'Horas (HH)' : 'Tickets',
 
           data: valores,
 
@@ -577,7 +582,6 @@ export class ResolverMonthlyTickets implements OnChanges {
       ]
     };
 
-    this.actualizarEspacioInferior();
   }
 
   // ESPACIO PARA NOMBRES DE RESOLUTORES
@@ -585,6 +589,29 @@ export class ResolverMonthlyTickets implements OnChanges {
 
     this.chartOptionsLight = {
       ...this.chartOptionsLight,
+      scales: {
+        ...this.chartOptionsLight.scales,
+        y: {
+          stacked: false,
+          beginAtZero: true,
+          grace: '15%',
+          border: { dash: [2, 5], display: false },
+          grid: { color: '#DCE8E2' },
+          ticks: {
+            color: '#667085',
+            precision: this.metrica === 'horas' ? 2 : 0,
+            maxTicksLimit: 7,
+            font: { size: 11 },
+            ...(this.metrica === 'horas' ? { callback: (value: string | number) => this.formato(Number(value)) } : {})
+          },
+          title: {
+            display: true,
+            text: this.metrica === 'horas' ? 'Horas (HH)' : 'Número de tickets',
+            color: '#667085',
+            font: { size: 11, weight: 'normal' }
+          }
+        }
+      },
 
       layout: {
         padding: {
@@ -696,3 +723,4 @@ export class ResolverMonthlyTickets implements OnChanges {
     ];
   }
 }
+

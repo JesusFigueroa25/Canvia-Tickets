@@ -665,8 +665,13 @@ def obtener_rendimiento_resolutores(
     pagina: int = 1,
     tamano: int = 20,
     *,
-    cache_dashboard: bool = False,
+    cache_dashboard: bool = False, metrica: str = "tickets"
 ) -> dict:
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_rendimiento_horas
+        return obtener_rendimiento_horas(db, "incident_sla", filtros, pagina, tamano, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     if cache_dashboard:
         filas = cached_consolidated_read(
             db, 'incident_sla', 'resolutores_agregado', filtros, {},
@@ -682,9 +687,15 @@ def obtener_tickets_por_resolutor(
     filtros: IncidentSLADashboardFilters,
     limite: int = 5,
     *,
-    cache_dashboard: bool = False,
+    cache_dashboard: bool = False, metrica: str = "tickets"
 ) -> dict:
+    if metrica == "horas":
+        from app.services.resolutor_horas_service import obtener_top_horas
+        return obtener_top_horas(db, "incident_sla", filtros, limite, cache_dashboard=cache_dashboard)
+    if metrica != "tickets":
+        raise ValueError("Métrica de resolutores inválida")
     rendimiento = obtener_rendimiento_resolutores(db, filtros, pagina=1, tamano=limite, cache_dashboard=cache_dashboard)
     return construir_tickets_por_resolutor(rendimiento, limite=limite)
+
 
 

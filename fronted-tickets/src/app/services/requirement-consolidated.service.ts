@@ -1,3 +1,4 @@
+import type { ResolutorMetrica } from '../models/resolutor-dashboard';
 import { normalizarGruposResolutores } from '../utils/grupos-resolutores';
 import { Injectable } from '@angular/core';
 import { ResolutorRendimientoOut, ResolutorTicketsPorResolutorOut } from '../models/resolutor-dashboard';
@@ -346,11 +347,13 @@ export class RequirementConsolidatedService {
     obtenerRendimientoResolutores(
         filtros: RequirementConsolidatedDashboardFilters = {},
         pagina: number = 1,
-        tamano: number = 20
+        tamano: number = 20,
+        metrica: ResolutorMetrica = 'tickets'
     ): Observable<ResolutorRendimientoOut> {
         const params = this.construirParametros(filtros)
             .set('pagina', String(pagina))
-            .set('tamano', String(tamano));
+            .set('tamano', String(tamano))
+            .set('metrica', metrica);
 
         return this.http.get<ResolutorRendimientoOut>(
             `${this.apiUrl}/rendimiento-resolutores`,
@@ -361,10 +364,12 @@ export class RequirementConsolidatedService {
     // PRD 06 - Ranking de tickets por resolutor (Top 5/10/15/20).
     obtenerTicketsPorResolutor(
         filtros: RequirementConsolidatedDashboardFilters = {},
-        limite: number = 5
+        limite: number = 5,
+        metrica: ResolutorMetrica = 'tickets'
     ): Observable<ResolutorTicketsPorResolutorOut> {
         const params = this.construirParametros(filtros)
-            .set('tamano', String(limite));
+            .set('tamano', String(limite))
+            .set('metrica', metrica);
 
         return this.http.get<ResolutorTicketsPorResolutorOut>(
             `${this.apiUrl}/tickets-por-resolutor`,
@@ -418,5 +423,6 @@ export class RequirementConsolidatedService {
     }
 
 }
+
 
 

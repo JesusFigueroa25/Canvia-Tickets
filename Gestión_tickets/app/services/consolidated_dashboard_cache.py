@@ -7,6 +7,7 @@ from logging import getLogger
 from app.core.cache import dashboard_cache
 from app.core.cache_keys import build_cache_key
 from app.core.config import settings
+from app.core.resolutor_horas_cache_namespaces import MODULO_POR_HORAS, NAMESPACES_HORAS
 
 logger = getLogger("uvicorn.error.canvia.consolidated_cache")
 _PHASE13 = frozenset({'incident_sla', 'requirement_sla', 'task_consolidated', 'change_consolidated'})
@@ -18,7 +19,7 @@ _PHASE14 = frozenset({
     'n1_cedsp'
 })
 _PHASE15 = frozenset({'daily_report', 'home', 'requirement_categorization_audit'})
-_NAMESPACES = frozenset({'incident_consolidated', 'requirement_consolidated'}) | _PHASE13 | _PHASE14 | _PHASE15
+_NAMESPACES = frozenset({'incident_consolidated', 'requirement_consolidated'}) | _PHASE13 | _PHASE14 | _PHASE15 | NAMESPACES_HORAS
 _VERSION = 'consolidated-aggregates-v1'
 
 
@@ -27,7 +28,14 @@ def cached_consolidated_read(db, namespace, operation, filtros, params, loader, 
         raise ValueError('Namespace de consolidados no admitido')
     if not cache.enabled or namespace not in cache.modules:
         return loader()
-    if namespace in _PHASE15:
+    modulo_base = MODULO_POR_HORAS.get(namespace, namespace)
+    if namespace in NAMESPACES_HORAS and (
+        not settings.CANVIA_CACHE_PHASE14_LOCAL_COHERENCE
+        or not settings.CANVIA_CACHE_SQL_DETECTION
+    ):
+        logger.info("[CONSOLIDATED CACHE] BYPASS | module=%s | reason=report_times_coherence", namespace)
+        return loader()
+    if modulo_base in _PHASE15:
         coherence = settings.CANVIA_CACHE_PHASE15_LOCAL_COHERENCE
         scope_name = 'phase15_cache_scope'
         shared = settings.CANVIA_PHASE15_SHARED_CACHE
@@ -35,7 +43,7 @@ def cached_consolidated_read(db, namespace, operation, filtros, params, loader, 
         if namespace == 'requirement_categorization_audit' and not settings.CANVIA_CACHE_AUDIT_LOCAL_COHERENCE:
             logger.info("[CONSOLIDATED CACHE] BYPASS | module=%s | reason=audit_coherence", namespace)
             return loader()
-    elif namespace in _PHASE14:
+    elif modulo_base in _PHASE14:
         coherence = settings.CANVIA_CACHE_PHASE14_LOCAL_COHERENCE
         scope_name = 'phase14_cache_scope'
         shared = settings.CANVIA_PHASE14_SHARED_CACHE
@@ -43,7 +51,7 @@ def cached_consolidated_read(db, namespace, operation, filtros, params, loader, 
         if namespace == 'requirement_ocupabilidad' and not settings.CANVIA_CACHE_PROJECT_CATALOG_LOCAL_COHERENCE:
             logger.info("[CONSOLIDATED CACHE] BYPASS | module=%s | reason=project_catalog_coherence", namespace)
             return loader()
-    elif namespace in _PHASE13:
+    elif modulo_base in _PHASE13:
         coherence = settings.CANVIA_CACHE_PHASE13_LOCAL_COHERENCE
         scope_name = 'phase13_cache_scope'
         shared = settings.CANVIA_PHASE13_SHARED_CACHE

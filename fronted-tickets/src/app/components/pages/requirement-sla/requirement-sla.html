@@ -630,15 +630,15 @@
   <section id="resolutor-requirement-sla" class="dashboard-section">
     <header class="section-header canvia-dashboard-heading">
       <h1>Resolutor</h1>
-      <p>Rendimiento mensual y distribución de tickets por resolutor en requerimientos SLA.</p>
+      <p>Rendimiento mensual y distribución de {{ metricaResolutores === 'horas' ? 'horas' : 'tickets' }} por resolutor en requerimientos SLA.</p>
     </header>
 
     <div class="chart-full-width table-expandable canvia-extension-host" id="fullscreen-tabla-resolutores-requirement-sla"
       #tablaResolutoresFs>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance-table [darkMode]="darkMode"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-table canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoRendimientoResolutores) && !(errorRendimientoResolutores))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--table"><span class="canvia-skeleton__block canvia-skeleton__label"></span><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div><div class="canvia-skeleton__row"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolutor-performance-table [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [avisoIdentidad]="avisoResolutorIdentidad" [darkMode]="darkMode"
         [datos]="rendimientoResolutores"
-        [opcionesResolutores]="opcionesFiltros.nombres_resolutores"
-        [resolutorSeleccionado]="resolutorSeleccionado"
+        [opcionesResolutores]="opcionesResolutoresMetrica"
+        [resolutorSeleccionado]="resolutorVisible"
         [cargando]="cargandoRendimientoResolutores"
         titulo="Rendimiento por Resolutor"
         descripcion="Distribución mensual de requerimientos SLA por resolutor. Selecciona uno para filtrar el dashboard."
@@ -666,7 +666,7 @@
             ? 'fullscreen_exit' : 'fullscreen' }}
         </mat-icon>
       </button>
-      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolver-monthly-tickets [darkMode]="darkMode"
+      <div class="canvia-tokens canvia-extension-placeholder canvia-extension-bars canvia-extension-overlay canvia-theme-surface" *ngIf="(cargandoFiltros) || ((cargandoTicketsPorResolutor) && !(errorTicketsPorResolutor))"><div aria-hidden="true"><div class="canvia-skeleton canvia-skeleton--chart"><span class="canvia-skeleton__block canvia-skeleton__label"></span><span class="canvia-skeleton__block canvia-skeleton__short"></span><div class="canvia-skeleton__plot canvia-skeleton__bars"><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span><span class="canvia-skeleton__block"></span></div></div></div></div><app-resolver-monthly-tickets [metrica]="metricaResolutores" (metricaChange)="cambiarMetricaResolutores($event)" [darkMode]="darkMode"
         [datos]="ticketsPorResolutor"
         [cargando]="cargandoTicketsPorResolutor"
         [limite]="limiteTicketsPorResolutor"
@@ -711,6 +711,7 @@
 
 
 </div>
+
 
 
 
