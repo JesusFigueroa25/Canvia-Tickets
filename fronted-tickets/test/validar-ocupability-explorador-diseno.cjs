@@ -45,7 +45,7 @@ function fixture() {
   let closes = 0;
   Object.assign(c, { datos: { items, total: 99, pagina: 2, tamano: 25 },
     consulta:{pagina:2,tamano:25,buscar_ticket:'ABC'}, buscar:'ABC', buscarResolutor:'', tipoTicket:'',
-    tiposTicket:['Incident','Task Ticket','Service Request'], cargando:false, tamanosPagina:[10,25,50,100],
+    tiposTicket:['Incident','Task Ticket','Service Request'], motivosTicket:['Resolved','Cierre técnico','Cierre tecnico','Sin especificar'], motivosSeleccionados:[], cargando:false, tamanosPagina:[10,25,50,100],
     cambio:{emit:v=>{emitted.push(v);c.consulta=v;}},
     cerrarDetalle:{emit:()=>{closes++;c.ticketSeleccionado=null;}} });
   return {c, emitted, closes:()=>closes};
@@ -120,4 +120,48 @@ test('plantillas: filtros solo en explorador general, paginadores y acciones int
   assert.match(html,/\[dataSource\]="filas"/); assert.match(html,/cambiarBusquedaResolutor/); assert.match(html,/filtrarTipoTicket/); assert.doesNotMatch(html,/coincidencias en esta página|No hay coincidencias\s+en esta página/);
   assert.match(html,/abrirDetalle\(fila\)/); assert.match(htmlDialog,/mostrarIntervenciones\(t\)/);
   for(const h of [html,htmlDialog]) { assert.doesNotMatch(h,/<mat-paginator/); assert.match(h,/irPagina\(0\)/); assert.match(h,/cambiarTamano\(\$event\)/); }
+});
+
+test('Motivo múltiple: inmediato, combina el texto pendiente y conserva categorías distintas', async () => {
+  const {c, emitted}=fixture();
+  c.cargando=true;
+  c.cambiarBusquedaResolutor('Nem');
+  c.alternarMotivo('Cierre técnico',true);
+  c.alternarMotivo('Cierre tecnico',true);
+  assert.equal(emitted.length,2);
+  assert.equal(emitted[1].pagina,1);
+  assert.equal(emitted[1].buscar_ticket,'ABC');
+  assert.equal(emitted[1].buscar_resolutor,'Nem');
+  assert.deepEqual(Array.from(emitted[1].motivos),['Cierre tecnico','Cierre técnico']);
+  assert.deepEqual(Array.from(emitted[0].motivos),['Cierre técnico']);
+  c.alternarMotivo('Cierre técnico',true);
+  await sleep(350); assert.equal(emitted.length,2);
+  assert.equal(c.busquedaPendiente,false);
+});
+test('Motivo permanece al paginar, abrir detalle y se limpia sin conservar parámetros', () => {
+  const {c, emitted}=fixture();
+  c.alternarMotivo('Sin especificar',true);
+  c.filtrarTipoTicket('Incident');
+  c.irPagina(2);
+  assert.equal(emitted[2].pagina,3);
+  assert.deepEqual(Array.from(emitted[2].motivos),['Sin especificar']);
+  let ticket; c.verDetalle={emit:v=>ticket=v}; c.abrirDetalle(items[0]); assert.equal(ticket,'A');
+  c.limpiarMotivos();
+  assert.equal(emitted[3].pagina,1);
+  assert.equal(emitted[3].motivos,undefined);
+  assert.equal(emitted[3].tipo_ticket,'Incident');
+  c.alternarMotivo('Resolved',true);
+  c.limpiarBusqueda();
+  assert.equal(emitted.at(-1).motivos,undefined);
+  assert.equal(emitted.at(-1).buscar_ticket,'');
+  assert.equal(emitted.at(-1).tipo_ticket,'');
+  assert.deepEqual(ids(c),['A','B','C','D']);
+});
+test('Motivo se ubica después de tipo, con opciones remotas y sin afectar drilldown', () => {
+  const tipo=html.indexOf('filtrarTipoTicket'), motivo=html.indexOf('class="motivo-menu"');
+  assert.ok(tipo>=0 && motivo>tipo && motivo<html.indexOf('limpiarBusqueda()'));
+  assert.match(html,/let motivo of motivosTicket/);
+  assert.match(html,/alternarMotivo\(motivo,/);
+  assert.match(html,/consulta\.motivos\?\.length/);
+  assert.doesNotMatch(htmlDialog,/motivosTicket|alternarMotivo/);
 });

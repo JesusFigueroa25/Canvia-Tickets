@@ -239,6 +239,7 @@ export interface TicketsOcupabilidadFiltrosOut {
   prioridades: string[];
   estados: string[];
   tipos_ticket: string[];
+  motivos_ticket: string[];
 }
 export interface TicketsOcupabilidadKPIOut {
   total_tickets: number;
@@ -294,6 +295,7 @@ export interface TicketsOcupabilidadConsultaExplorador {
   buscar_ticket: string;
   buscar_resolutor?: string;
   tipo_ticket?: string;
+  motivos?: string[];
 }
 
 export interface TicketsOcupabilidadExploradorResumen {

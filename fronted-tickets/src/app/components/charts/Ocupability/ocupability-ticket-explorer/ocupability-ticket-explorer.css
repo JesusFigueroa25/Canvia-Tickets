@@ -1207,3 +1207,91 @@ mat-paginator {
   height: 18px;
   font-size: 18px;
 }
+
+/* Motivo: selector múltiple local con el mismo control compacto de Aurora.
+   El panel pertenece a la tabla; no depende de un overlay externo al fullscreen. */
+.motivo-control {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.motivo-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.motivo-menu[open] {
+  z-index: 110;
+}
+
+.motivo-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1px solid light-dark(#A8DCC2, #40594F);
+  border-radius: 10px;
+  background: light-dark(#FFFFFF, #1C2532);
+  color: light-dark(#12633F, #63B891);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.motivo-menu summary::-webkit-details-marker { display: none; }
+.motivo-menu summary:focus-visible {
+  outline: 2px solid light-dark(#12633F, #63B891);
+  outline-offset: 2px;
+}
+.motivo-menu summary mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.motivo-menu[open] summary mat-icon { transform: rotate(180deg); }
+
+.motivo-opciones {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 68px));
+  max-height: min(280px, 48vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 25px light-dark(rgba(0, 52, 33, .14), rgba(0, 0, 0, .36));
+}
+
+.motivo-todos, .motivo-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+
+.motivo-todos {
+  border: 0;
+  background: transparent;
+  color: light-dark(#12633F, #63B891);
+  font-weight: 600;
+}
+.motivo-opcion { cursor: pointer; overflow-wrap: anywhere; }
+.motivo-opcion:hover, .motivo-opcion:focus-within, .motivo-todos:hover:not(:disabled) { background: var(--soft); }
+.motivo-opcion input { flex: 0 0 auto; margin: 0; accent-color: #16835B; cursor: pointer; }
+.motivo-vacio { display: block; padding: 8px; color: var(--muted); }
+
+@media (max-width: 840px) {
+  .motivo-control { flex-basis: 100%; }
+  .motivo-opciones { inset-inline-end: auto; inset-inline-start: 0; width: min(300px, calc(100vw - 116px)); }
+}

@@ -240,11 +240,13 @@ export class TicketsReportTimesService {
   }
 
   private parametrosLocalesExplorador(p: HttpParams,
-    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket'>): HttpParams {
+    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket' | 'motivos'>): HttpParams {
     const resolutor = q?.buscar_resolutor?.trim();
     const tipo = q?.tipo_ticket?.trim();
     if (resolutor) p = p.set('buscar_resolutor', resolutor);
     if (tipo && tipo.toLowerCase() !== 'todos') p = p.set('tipo_ticket', tipo);
+    const motivos = [...new Set((q?.motivos ?? []).map(m => m.replace(/^ +| +$/g, '')).filter(Boolean))].sort();
+    for (const motivo of motivos) p = p.append('motivos', motivo);
     return p;
   }
 
@@ -257,7 +259,7 @@ export class TicketsReportTimesService {
   }
 
   obtenerIntervencionesOcupabilidad(f: TicketsOcupabilidadFiltros, ticketId: string,
-    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket'>): Observable<TicketsOcupabilidadIntervencionesOut> {
+    q?: Pick<TicketsOcupabilidadConsultaExplorador, 'buscar_resolutor' | 'tipo_ticket' | 'motivos'>): Observable<TicketsOcupabilidadIntervencionesOut> {
     return this.http.get<TicketsOcupabilidadIntervencionesOut>(
       `${this.ocupabilidadUrl}/tickets/${encodeURIComponent(ticketId)}/intervenciones`,
       { params: this.parametrosLocalesExplorador(this.parametrosOcupabilidad(f), q) });

@@ -278,7 +278,7 @@
       </header>
       <div class="oc-expandable" id="oc-ticket-explorer" #ticketExplorerFs>
         <app-ocupability-ticket-explorer [darkMode]="darkMode" [datos]="explorador.datos"
-          [consulta]="consultaExplorador" [tiposTicket]="filtros.datos?.tipos_ticket ?? []" [cargando]="filtros.cargando || explorador.cargando"
+          [consulta]="consultaExplorador" [tiposTicket]="filtros.datos?.tipos_ticket ?? []" [motivosTicket]="filtros.datos?.motivos_ticket ?? []" [cargando]="filtros.cargando || explorador.cargando"
           [error]="explorador.error" [ticketSeleccionado]="ticketSeleccionado" [detalle]="intervenciones.datos"
           [cargandoDetalle]="intervenciones.cargando" [errorDetalle]="intervenciones.error"
           [pantallaCompletaActiva]="graficoExpandido === 'oc-ticket-explorer'"
