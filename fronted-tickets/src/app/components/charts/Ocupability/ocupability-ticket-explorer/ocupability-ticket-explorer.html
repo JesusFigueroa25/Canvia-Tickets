@@ -21,8 +21,33 @@
           <option *ngFor="let tipo of tiposTicket" [value]="tipo" [selected]="tipo === tipoTicket">{{ tipo }}</option>
         </select>
       </label>
+      <div class="metric-control motivo-control">
+        <span id="oc-motivo-label">Motivo</span>
+        <!-- Menú nativo dentro de la tabla: también funciona en pantalla completa. -->
+        <details #menuMotivos class="motivo-menu"
+          (keydown.escape)="cerrarMenuMotivos($event, menuMotivos)"
+          (focusout)="cerrarMenuMotivosAlSalir($event, menuMotivos)">
+          <summary [attr.aria-label]="'Motivo: ' + (motivosSeleccionados.length ? motivosSeleccionados.length + (motivosSeleccionados.length === 1 ? ' seleccionado' : ' seleccionados') : 'Todos los motivos')"
+            [title]="motivosSeleccionados.join(', ') || 'Todos los motivos'">
+            <span>{{ motivosSeleccionados.length ? motivosSeleccionados.length + (motivosSeleccionados.length === 1 ? ' seleccionado' : ' seleccionados') : 'Todos los motivos' }}</span>
+            <mat-icon aria-hidden="true">expand_more</mat-icon>
+          </summary>
+          <div class="motivo-opciones" role="group" aria-labelledby="oc-motivo-label">
+            <button type="button" class="motivo-todos" (click)="limpiarMotivos()" [disabled]="!motivosSeleccionados.length">
+              Todos los motivos
+            </button>
+            <label class="motivo-opcion" *ngFor="let motivo of motivosTicket">
+              <input type="checkbox" [checked]="motivosSeleccionados.includes(motivo)"
+                [disabled]="motivosSeleccionados.length >= 100 && !motivosSeleccionados.includes(motivo)"
+                (change)="alternarMotivo(motivo, $any($event.target).checked)">
+              <span>{{ motivo }}</span>
+            </label>
+            <span class="motivo-vacio" *ngIf="!motivosTicket.length">No hay motivos disponibles.</span>
+          </div>
+        </details>
+      </div>
       <button type="button" class="clear-button"
-        *ngIf="buscar || buscarResolutor || tipoTicket || consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket"
+        *ngIf="buscar || buscarResolutor || tipoTicket || motivosSeleccionados.length || consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket || consulta.motivos?.length"
         (click)="limpiarBusqueda()">
         <mat-icon>close</mat-icon>Limpiar
       </button>
@@ -36,11 +61,12 @@
   </header>
 
   <p class="search-error" *ngIf="errorBusqueda" role="alert">{{errorBusqueda}}</p>
-  <div class="active-filter" *ngIf="consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket">
+  <div class="active-filter" *ngIf="consulta.buscar_ticket || consulta.buscar_resolutor || consulta.tipo_ticket || consulta.motivos?.length">
     <mat-icon>filter_alt</mat-icon><span>Filtros del explorador:
       <strong *ngIf="consulta.buscar_ticket"> ID: {{consulta.buscar_ticket}}</strong>
       <strong *ngIf="consulta.buscar_resolutor"> · Resolutor: {{consulta.buscar_resolutor}}</strong>
-      <strong *ngIf="consulta.tipo_ticket"> · Tipo: {{consulta.tipo_ticket}}</strong></span>
+      <strong *ngIf="consulta.tipo_ticket"> · Tipo: {{consulta.tipo_ticket}}</strong>
+      <strong *ngIf="consulta.motivos?.length" [title]="consulta.motivos.join(', ')"> · Motivo: {{consulta.motivos.length === 1 ? consulta.motivos[0] : consulta.motivos.length + ' seleccionados'}}</strong></span>
   </div>
   <div *ngIf="cargando || (busquedaPendiente && !errorBusqueda)" class="oc-skeleton" role="status"
     aria-label="Cargando tickets">

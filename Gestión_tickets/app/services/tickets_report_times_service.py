@@ -485,6 +485,9 @@ def obtener_opciones_ocupabilidad(db: Session):
         "prioridades": prioridades,
         "estados": catalogo([*filas, *originales], "estado"),
         "tipos_ticket": catalogo(originales, "tipo_ticket"),
+        # SQL ya distingue las categorías según la colación de Motivo.
+        # No aplicar normalización de resolutores ni agrupar otras categorías.
+        "motivos_ticket": sorted({r["motivo"] for r in originales if r.get("motivo")}, key=lambda v: (v.lower(), v)),
         "periodos": _ocup_meses(desde, hasta), "semanas": semanas,
     }
 
@@ -632,12 +635,14 @@ def _resumen_explorador(tickets, intervenciones, resolutores, segundos):
                 minutos_totales=_ocup_numero(segundos / Decimal(60)), horas_totales=_ocup_horas(segundos))
 
 
-def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket='', *, buscar_resolutor='', tipo_ticket=None):
+def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket='', *, buscar_resolutor='', tipo_ticket=None, motivos=None):
     criterios = {}
     if buscar_resolutor:
         criterios["buscar_resolutor"] = buscar_resolutor
     if tipo_ticket:
         criterios["tipo_ticket"] = tipo_ticket
+    if motivos:
+        criterios["motivos"] = motivos
     filas = repository.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, **criterios)
     primero = filas[0] if filas else {}
     resumen = _resumen_explorador(primero.get('resumen_tickets'), primero.get('resumen_intervenciones'),
@@ -656,12 +661,14 @@ def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket='', 
                 total_paginas=(total + tamano - 1) // tamano)
 
 
-def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, *, buscar_resolutor='', tipo_ticket=None):
+def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, *, buscar_resolutor='', tipo_ticket=None, motivos=None):
     criterios = {}
     if buscar_resolutor:
         criterios["buscar_resolutor"] = buscar_resolutor
     if tipo_ticket:
         criterios["tipo_ticket"] = tipo_ticket
+    if motivos:
+        criterios["motivos"] = motivos
     filas = repository.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, **criterios)
     segundos = sum((_ocup_decimal(r['Segundos_Calculo']) for r in filas), Decimal(0))
     resumen = _resumen_explorador(len({r['Ticket_ID'] for r in filas}), len(filas),

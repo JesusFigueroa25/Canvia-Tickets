@@ -162,15 +162,19 @@ export class Ocupability implements OnInit, OnDestroy {
     const buscar_resolutor = (q.buscar_resolutor ?? '').trim();
     const tipo = (q.tipo_ticket ?? '').trim();
     const tipo_ticket = tipo.toLowerCase() === 'todos' ? '' : tipo;
+    const motivos = [...new Set((q.motivos ?? []).map(m => m.replace(/^ +| +$/g, '')).filter(Boolean))].sort();
+    if (motivos.length > 100 || motivos.some(m => m.length > 250)) return;
     if (!Number.isInteger(q.pagina) || q.pagina < 1 || !Number.isInteger(q.tamano) ||
         q.tamano < 1 || q.tamano > 100 || buscar_ticket.length > 20 ||
         buscar_resolutor.length > 301 || tipo_ticket.length > 50) return;
     const anterior = this.consultaExplorador;
     const reiniciar = q.tamano !== anterior.tamano || buscar_ticket !== anterior.buscar_ticket ||
-      buscar_resolutor !== (anterior.buscar_resolutor ?? '') || tipo_ticket !== (anterior.tipo_ticket ?? '');
+      buscar_resolutor !== (anterior.buscar_resolutor ?? '') || tipo_ticket !== (anterior.tipo_ticket ?? '') ||
+      JSON.stringify(motivos) !== JSON.stringify(anterior.motivos ?? []);
     const pagina = reiniciar ? 1 : q.pagina;
     if (!reiniciar && pagina === anterior.pagina) return;
-    this.consultaExplorador = { pagina, tamano: q.tamano, buscar_ticket, buscar_resolutor, tipo_ticket };
+    this.consultaExplorador = { pagina, tamano: q.tamano, buscar_ticket, buscar_resolutor, tipo_ticket,
+      ...(motivos.length ? { motivos } : {}) };
     this.cargarExplorador();
   }
 
@@ -178,7 +182,10 @@ export class Ocupability implements OnInit, OnDestroy {
     if (this.explorador.cargando || this.explorador.error || !this.explorador.datos?.items.some(t => t.Ticket_ID === ticketId)) return;
     this.ticketSeleccionado = ticketId;
     this.pedir('intervenciones', this.intervenciones,
-      this.servicio.obtenerIntervencionesOcupabilidad(this.aplicados, ticketId, { ...this.consultaExplorador }));
+      this.servicio.obtenerIntervencionesOcupabilidad(this.aplicados, ticketId, {
+        ...this.consultaExplorador,
+        ...(this.consultaExplorador.motivos ? { motivos: [...this.consultaExplorador.motivos] } : {})
+      }));
   }
 
   cerrarDetalleExplorador(): void {

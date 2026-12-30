@@ -16,13 +16,15 @@ DETALLE = (*METADATOS, 'Resolutor_Apellido', 'Resolutor_Nombre', 'Nombre_Resolut
 
 
 def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=False, con_busqueda=False,
-                                  con_estados=False, con_resolutor=False, con_tipo_ticket=False):
+                                  con_estados=False, con_resolutor=False, con_tipo_ticket=False, con_motivos=False):
     if tipo not in ('tickets', 'intervenciones', 'prioridades', 'catalogo'):
         raise ValueError('Consulta de explorador inválida')
     nombre = _nombre('r.Nombre_Resolutor')
     prioridad = _prioridad('r.Prioridad')
     estado = _estado('r.Estado')
     tipo_ticket = _estado('r.Ticket_type')
+    # Misma normalización en catálogo, filtro y representación de la acción.
+    motivo = _estado('r.Motivo')
     condiciones = ["r.Action_Start_Date >= :desde", "r.Action_Start_Date < :hasta_exclusiva",
                    _tipo('r'), "(r.Grupo_Resolutor = :grupo OR (r.Grupo_Resolutor = :grupo_n1 AND b.PrimeraBD < r.Action_Start_Date))"]
     if con_proyectos:
@@ -33,6 +35,8 @@ def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=Fa
         condiciones.append(f'({estado}) IN :estados')
     if con_tipo_ticket:
         condiciones.append(f'({tipo_ticket}) = :tipo_ticket')
+    if con_motivos and tipo in ('tickets', 'intervenciones'):
+        condiciones.append(f'({motivo}) IN :motivos')
     if con_resolutor:
         # Alias y nombre canónico de la misma identidad, sin multiplicar filas.
         termino = _nombre(':buscar_resolutor')
@@ -57,7 +61,8 @@ def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=Fa
            CAST(p.Resolutor AS nvarchar(301)) COLLATE Latin1_General_100_CI_AI AS ResolutorCanonico,
            CAST(COALESCE(r.Segundos,r.Horas*3600) AS decimal(28,8)) AS SegundosCalculo,
            {prioridad} AS PrioridadFiltro,
-           {estado} AS EstadoFiltro, {tipo_ticket} AS TipoFiltro
+           {estado} AS EstadoFiltro, {tipo_ticket} AS TipoFiltro,
+           {motivo} AS MotivoFiltro
     FROM dbo.tickets_report_times r
     CROSS APPLY (VALUES ({nombre})) n(Resolutor)
     LEFT JOIN BD b ON b.Resolutor=n.Resolutor
@@ -65,11 +70,11 @@ def construir_consulta_explorador(tipo, *, con_proyectos=False, con_prioridad=Fa
     WHERE {where}
 )"""
     if tipo == 'catalogo':
-        return base + '\nSELECT PrioridadFiltro AS prioridad, EstadoFiltro AS estado, TipoFiltro AS tipo_ticket FROM Base GROUP BY GROUPING SETS ((PrioridadFiltro),(EstadoFiltro),(TipoFiltro)) ORDER BY prioridad, estado, tipo_ticket;'
+        return base + '\nSELECT PrioridadFiltro AS prioridad, EstadoFiltro AS estado, TipoFiltro AS tipo_ticket, MotivoFiltro AS motivo FROM Base GROUP BY GROUPING SETS ((PrioridadFiltro),(EstadoFiltro),(TipoFiltro),(MotivoFiltro)) ORDER BY prioridad, estado, tipo_ticket, motivo;'
     if tipo == 'prioridades':
         return base + '\nSELECT DISTINCT PrioridadFiltro AS prioridad FROM Base ORDER BY prioridad;'
     if tipo == 'intervenciones':
-        cols = ', '.join({'Estado': 'b.EstadoFiltro AS Estado', 'Ticket_type': 'b.TipoFiltro AS Ticket_type'}.get(c, 'r.' + c) for c in DETALLE)
+        cols = ', '.join({'Estado': 'b.EstadoFiltro AS Estado', 'Ticket_type': 'b.TipoFiltro AS Ticket_type', 'Motivo': 'b.MotivoFiltro AS Motivo'}.get(c, 'r.' + c) for c in DETALLE)
         return base + f"""
 SELECT b.Report_Time_ID,b.Ticket_ID,{cols},b.SegundosCalculo AS Segundos_Calculo,b.ResolutorCanonico
 FROM Base b JOIN dbo.tickets_report_times r ON r.Report_Time_ID=b.Report_Time_ID
@@ -77,7 +82,7 @@ ORDER BY r.Action_Start_Date,r.Report_Time_ID;"""
     # El total se calcula antes de paginar. LEFT JOIN devuelve resumen incluso
     # si no hay tickets o la página solicitada está fuera del rango.
     cols = ', '.join({'Prioridad': f'{prioridad} AS Prioridad', 'Estado': f'{estado} AS Estado',
-                      'Ticket_type': f'{tipo_ticket} AS Ticket_type'}.get(c, 'r.' + c) for c in METADATOS)
+                      'Ticket_type': f'{tipo_ticket} AS Ticket_type', 'Motivo': f'{motivo} AS Motivo'}.get(c, 'r.' + c) for c in METADATOS)
     return base + f""",
 Ordenadas AS (
     SELECT *, ROW_NUMBER() OVER (PARTITION BY Ticket_ID ORDER BY Action_Start_Date DESC, Report_Time_ID DESC) AS rn
@@ -106,7 +111,7 @@ ORDER BY a.Ultimo_Inicio DESC,a.Ticket_ID ASC;"""
 
 
 def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticket='', ticket_id=None,
-                         buscar_resolutor='', tipo_ticket=None):
+                         buscar_resolutor='', tipo_ticket=None, motivos=None):
     desde, hasta = limites(filtros)
     if desde >= hasta:
         return []
@@ -122,12 +127,15 @@ def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticke
     tipo_ticket = (tipo_ticket or '').strip()
     if tipo_ticket.casefold() == 'todos':
         tipo_ticket = ''
+    # LTRIM/RTRIM de SQL Server recorta espacios normales; conservar tildes,
+    # signos y demás caracteres de los motivos. No convertirlos en comodines.
+    motivos = sorted({m.strip(' ') for m in (motivos or []) if m.strip(' ')})
     if tipo not in ('tickets', 'intervenciones'):
-        buscar_resolutor, tipo_ticket = '', ''
+        buscar_resolutor, tipo_ticket, motivos = '', '', []
     stmt = text(construir_consulta_explorador(tipo, con_proyectos=bool(proyectos),
                                             con_prioridad=bool(prioridad), con_busqueda=bool(buscar_ticket),
                                             con_estados=bool(estados), con_resolutor=bool(buscar_resolutor),
-                                            con_tipo_ticket=bool(tipo_ticket)))
+                                            con_tipo_ticket=bool(tipo_ticket), con_motivos=bool(motivos)))
     params = dict(grupo=filtros.grupo_resolutor, grupo_n1=GRUPO_N1, desde=desde, hasta_exclusiva=hasta)
     if proyectos:
         stmt = stmt.bindparams(bindparam('proyectos', expanding=True))
@@ -141,6 +149,9 @@ def consultar_explorador(db, filtros, tipo, *, pagina=1, tamano=25, buscar_ticke
         params['buscar_resolutor'] = buscar_resolutor_original
     if tipo_ticket:
         params['tipo_ticket'] = tipo_ticket
+    if motivos:
+        stmt = stmt.bindparams(bindparam('motivos', expanding=True))
+        params['motivos'] = motivos
     if buscar_ticket:
         params['buscar_ticket'] = buscar_ticket
     if tipo == 'tickets':

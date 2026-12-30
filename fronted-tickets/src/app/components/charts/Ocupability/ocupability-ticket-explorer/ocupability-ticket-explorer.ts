@@ -31,6 +31,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
   @Input() datos: TicketsOcupabilidadTicketsOut | null = null;
   @Input() consulta: TicketsOcupabilidadConsultaExplorador = { pagina: 1, tamano: 25, buscar_ticket: '' };
   @Input() tiposTicket: string[] = [];
+  @Input() motivosTicket: string[] = [];
   @Input() cargando = false;
   @Input() error: string | null = null;
   @Input() ticketSeleccionado: string | null = null;
@@ -49,6 +50,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
   buscar = '';
   buscarResolutor = '';
   tipoTicket = '';
+  motivosSeleccionados: string[] = [];
   private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
   readonly duracionHHMMSS = duracionHHMMSS;
   errorBusqueda = '';
@@ -82,6 +84,7 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
       this.buscar = this.consulta.buscar_ticket;
       this.buscarResolutor = this.consulta.buscar_resolutor ?? '';
       this.tipoTicket = this.consulta.tipo_ticket ?? '';
+      this.motivosSeleccionados = [...(this.consulta.motivos ?? [])];
       this.errorBusqueda = '';
     }
     if (changes['ticketSeleccionado']) {
@@ -154,7 +157,8 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
   get busquedaPendiente(): boolean {
     return this.buscar.trim() !== this.consulta.buscar_ticket ||
       this.buscarResolutor.trim() !== (this.consulta.buscar_resolutor ?? '') ||
-      this.tipoTicket !== (this.consulta.tipo_ticket ?? '');
+      this.tipoTicket !== (this.consulta.tipo_ticket ?? '') ||
+      JSON.stringify(this.motivosSeleccionados) !== JSON.stringify(this.consulta.motivos ?? []);
   }
   private cancelarBusquedaPendiente(): void {
     if (this.temporizadorBusqueda !== undefined) clearTimeout(this.temporizadorBusqueda);
@@ -178,6 +182,26 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
   filtrarTipoTicket(valor: string): void {
     this.tipoTicket = valor;
     this.buscarAplicar();
+  }
+  alternarMotivo(motivo: string, seleccionado: boolean): void {
+    if (!this.motivosTicket.includes(motivo)) return;
+    if (seleccionado && !this.motivosSeleccionados.includes(motivo) && this.motivosSeleccionados.length >= 100) return;
+    this.motivosSeleccionados = seleccionado
+      ? [...new Set([...this.motivosSeleccionados, motivo])].sort()
+      : this.motivosSeleccionados.filter(m => m !== motivo);
+    this.buscarAplicar();
+  }
+  limpiarMotivos(): void {
+    this.motivosSeleccionados = [];
+    this.buscarAplicar();
+  }
+  cerrarMenuMotivos(evento: Event, menu: HTMLDetailsElement): void {
+    evento.preventDefault();
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
+  cerrarMenuMotivosAlSalir(evento: FocusEvent, menu: HTMLDetailsElement): void {
+    if (!menu.contains(evento.relatedTarget as Node | null)) menu.open = false;
   }
   cambiarTamano(e: Event): void {
     const d = this.datos;
@@ -204,10 +228,13 @@ export class OcupabilityTicketExplorer implements OnChanges, AfterViewInit, OnDe
     this.errorBusqueda = '';
     if (!this.busquedaPendiente) return;
     if (this.ticketSeleccionado) this.cerrarDetalle.emit();
-    this.cambio.emit({ ...this.consulta, pagina: 1, buscar_ticket, buscar_resolutor, tipo_ticket });
+    const consulta = { ...this.consulta, pagina: 1, buscar_ticket, buscar_resolutor, tipo_ticket };
+    if (this.motivosSeleccionados.length) consulta.motivos = [...this.motivosSeleccionados];
+    else delete consulta.motivos;
+    this.cambio.emit(consulta);
   }
   limpiarBusqueda(): void {
-    this.buscar = ''; this.buscarResolutor = ''; this.tipoTicket = '';
+    this.buscar = ''; this.buscarResolutor = ''; this.tipoTicket = ''; this.motivosSeleccionados = [];
     this.buscarAplicar();
   }
   cambiarPagina(e: PageEvent): void {

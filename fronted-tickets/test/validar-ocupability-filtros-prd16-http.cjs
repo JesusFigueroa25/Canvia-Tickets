@@ -171,3 +171,40 @@ test('selector multiestado, catálogo remoto y snapshots de Estado del PNG/drill
   assert.match(reportHtml,/<b>Estado:<\/b>/);
   assert.match(reportHtml,/\(d\.filtros\.estados \?\? \[\]\)\.join/);
 });
+
+test('Motivo viaja repetido solo al listado y detalle; vacío se omite',()=>{
+  const {service:s}=serviceFixture();
+  const q={...local,motivos:[' Cierre técnico ','Resolved','Cierre tecnico','Resolved',' ','Sin especificar']};
+  const before=JSON.stringify(q);
+  for(const r of [s.obtenerTicketsOcupabilidad(globalFilters,q),s.obtenerIntervencionesOcupabilidad(globalFilters,'500-1',q)]){
+    assertStates(r.params); assert.equal(r.params.get('tipo_ticket'),'Task Ticket');
+    assert.deepEqual(r.params.getAll('motivos'),['Cierre tecnico','Cierre técnico','Resolved','Sin especificar']);
+  }
+  assert.equal(JSON.stringify(q),before);
+  assert.equal(s.obtenerTicketsOcupabilidad(globalFilters,{...q,motivos:[]}).params.getAll('motivos'),null);
+  assert.equal(s.obtenerIntervencionesOcupabilidad(globalFilters,'500-1').params.getAll('motivos'),null);
+  assert.equal(s.obtenerKpisOcupabilidad({...globalFilters,motivos:q.motivos}).params.getAll('motivos'),null);
+  assert.equal(s.obtenerOcupabilidadResolutores(globalFilters,{...matrix,motivos:q.motivos}).params.getAll('motivos'),null);
+  assert.equal(s.obtenerDrilldownOcupabilidad(globalFilters,{...q,resolutor:'Pedro',dia:'2026-12-28',semana_desde:'2026-12-28'}).params.getAll('motivos'),null);
+});
+test('padre reinicia página, cancela solicitudes anteriores y conserva selección en detalle',()=>{
+  const {p,calls}=pageFixture();
+  const elegido=['Resolved','Closed','Resolved'];
+  p.cambiarConsultaExplorador({...p.consultaExplorador,motivos:elegido});
+  assert.equal(p.consultaExplorador.pagina,1);
+  assert.deepEqual(p.consultaExplorador.motivos,['Closed','Resolved']);
+  elegido.pop(); elegido.pop(); assert.deepEqual(p.consultaExplorador.motivos,['Closed','Resolved']);
+  assert.equal(calls.length,1);
+  p.cambiarConsultaExplorador({...p.consultaExplorador,motivos:['Resolved','Closed']});assert.equal(calls.length,1);
+  p.cambiarConsultaExplorador({...p.consultaExplorador,pagina:2});
+  assert(calls[0].sub.closed);
+  assert.deepEqual(calls[1].args[1].motivos,['Closed','Resolved']);
+  calls[1].next({items:[{Ticket_ID:'500-2'}],total_paginas:3});
+  p.abrirDetalleExplorador('500-2');
+  assert.deepEqual(calls[2].args[2].motivos,['Closed','Resolved']);
+  assert.notEqual(calls[2].args[2].motivos,p.consultaExplorador.motivos);
+  p.cambiarConsultaExplorador({...p.consultaExplorador,motivos:[]});
+  assert.equal(p.consultaExplorador.pagina,1);assert.equal(p.consultaExplorador.motivos,undefined);
+  assert(calls[2].sub.closed); assert.equal(calls[3].name,'obtenerTicketsOcupabilidad');
+  assert.match(pageHtml,/\[motivosTicket\]="filtros\.datos\?\.motivos_ticket/);
+});

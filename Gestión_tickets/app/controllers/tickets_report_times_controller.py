@@ -234,7 +234,7 @@ from app.schemas.tickets_report_times_schema import (
     TicketsOcupabilidadFiltros, TicketsOcupabilidadFiltrosOut,
     TicketsOcupabilidadKPIOut, TicketsOcupabilidadTablaOut,
     TicketsOcupabilidadGraficoOut, TicketsOcupabilidadTicketsOut,
-    TicketsOcupabilidadIntervencionesOut,
+    TicketsOcupabilidadIntervencionesOut, MotivoTicket,
 )
 
 
@@ -351,10 +351,11 @@ def obtener_tickets_ocupabilidad(
     buscar_ticket: str = Query(default="", max_length=20),
     buscar_resolutor: str = Query(default="", max_length=301, description="Nombre parcial o alias del resolutor; filtra intervenciones antes de paginar."),
     tipo_ticket: str | None = Query(default=None, max_length=50, description="Tipo exacto de ticket; vacío = todos."),
+    motivos: list[MotivoTicket] | None = Query(default=None, max_length=100, description="Motivos repetidos de Report Times; sin selección = todos. Para nulos/vacíos: Sin especificar."),
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
-    return tickets_report_times_service.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
+    return tickets_report_times_service.obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket, motivos=motivos)
 
 
 @router.get("/ocupabilidad/tickets/{ticket_id}/intervenciones", response_model=TicketsOcupabilidadIntervencionesOut)
@@ -362,12 +363,13 @@ def obtener_intervenciones_ocupabilidad(
     ticket_id: str,
     buscar_resolutor: str = Query(default="", max_length=301, description="Nombre parcial o alias del resolutor; filtra intervenciones antes de paginar."),
     tipo_ticket: str | None = Query(default=None, max_length=50, description="Tipo exacto de ticket; vacío = todos."),
+    motivos: list[MotivoTicket] | None = Query(default=None, max_length=100, description="Motivos repetidos de Report Times; sin selección = todos. Para nulos/vacíos: Sin especificar."),
     filtros: TicketsOcupabilidadFiltros = Depends(_filtros_ocupabilidad),
     db: Session = Depends(get_sqlserver_db),
 ):
     if not ticket_id or len(ticket_id) > 20:
         raise HTTPException(status_code=422, detail="Ticket ID inválido")
-    return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
+    return tickets_report_times_service.obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket, motivos=motivos)
 
 
 from app.schemas.tickets_report_times_schema import TicketsOcupabilidadDrilldownOut

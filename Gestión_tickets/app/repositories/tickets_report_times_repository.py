@@ -882,18 +882,18 @@ from app.repositories.tickets_ocupabilidad_explorador_sql import consultar_explo
 
 
 def obtener_prioridades_explorador_ocupabilidad(db, filtros):
-    # Nombre histórico: devuelve también estados y tipos para el catálogo.
+    # Nombre histórico: devuelve también estados, tipos y motivos originales para el catálogo.
     return consultar_explorador(db, filtros, 'catalogo')
 
 
-def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, *, buscar_resolutor='', tipo_ticket=None):
+def obtener_tickets_ocupabilidad(db, filtros, pagina, tamano, buscar_ticket, *, buscar_resolutor='', tipo_ticket=None, motivos=None):
     return consultar_explorador(db, filtros, 'tickets', pagina=pagina, tamano=tamano, buscar_ticket=buscar_ticket,
-                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
+                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket, motivos=motivos)
 
 
-def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, *, buscar_resolutor='', tipo_ticket=None):
+def obtener_intervenciones_ocupabilidad(db, filtros, ticket_id, *, buscar_resolutor='', tipo_ticket=None, motivos=None):
     return consultar_explorador(db, filtros, 'intervenciones', ticket_id=ticket_id,
-                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket)
+                               buscar_resolutor=buscar_resolutor, tipo_ticket=tipo_ticket, motivos=motivos)
 
 
 # Drill-down de la matriz efectiva; independiente del explorador original.

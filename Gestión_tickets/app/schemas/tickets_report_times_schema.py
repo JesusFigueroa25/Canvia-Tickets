@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 from datetime import date
 
@@ -246,6 +246,11 @@ class TicketsOcupabilidadSemana(BaseModel):
     periodos: list[str]
 
 
+# Motivo pertenece al explorador original, no a TicketsOcupabilidadFiltros.
+# El modelo SQL define Motivo como Unicode(250).
+MotivoTicket = Annotated[str, Field(max_length=250)]
+
+
 class TicketsOcupabilidadFiltrosOut(BaseModel):
     fecha_min: date | None = None
     fecha_max: date | None = None
@@ -256,6 +261,7 @@ class TicketsOcupabilidadFiltrosOut(BaseModel):
     prioridades: list[str] = Field(default_factory=list)
     estados: list[str] = Field(default_factory=list)
     tipos_ticket: list[str] = Field(default_factory=list)
+    motivos_ticket: list[str] = Field(default_factory=list)
 
 
 class TicketsOcupabilidadKPIOut(BaseModel):
